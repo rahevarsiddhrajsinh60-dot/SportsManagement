@@ -1,0 +1,61 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SportsManagement</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/SportsManagement.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-container">
+        <!-- Dark Blue Sidebar -->
+        <aside class="sidebar">
+            <div class="text-center mb-4">
+                <h3 class="text-white fw-bold">
+                    <i class="bi bi-trophy text-warning"></i> SPORTIFY
+                </h3>
+            </div>
+
+            <!-- Navigation Links -->
+            <ul class="nav flex-column px-3">
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-white" asp-area="" asp-controller="Home" asp-action="Index">
+                        <i class="bi bi-grid-1x2"></i> Dashboard
+                    </a>
+                </li>
+                <!-- We will add the rest of the links (Sports, Players, Teams) here next -->
+            </ul>
+        </aside>
+
+        <!-- Main Content Area (Navbar + Page Content) -->
+        <div class="main-content">
+            <header class="bg-white shadow-sm py-3 px-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <!-- Search Bar placeholder -->
+                    <div class="search-bar">
+                        <input type="text" class="form-control rounded-pill" placeholder="Search..." />
+                    </div>
+                    <!-- User Profile placeholder -->
+                    <div class="user-profile">
+                        <span class="fw-bold">Admin <i class="bi bi-chevron-down"></i></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- This is where individual page content loads -->
+            <main role="main" class="px-4 pb-3">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
