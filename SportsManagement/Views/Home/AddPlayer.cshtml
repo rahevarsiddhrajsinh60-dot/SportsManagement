@@ -1,0 +1,43 @@
+﻿@{
+    ViewData["Title"] = "Add New Player";
+}
+
+<div class="card border-0 shadow-sm rounded-3 mt-4 p-4" style="max-width: 600px;">
+    <h3 class="fw-bold mb-4">Add a New Player</h3>
+    
+    <!-- Form submits back to our new POST method -->
+    <form asp-action="AddPlayer" method="post">
+        
+        <div class="mb-3">
+            <label class="form-label fw-medium">Full Name</label>
+            <input type="text" class="form-control" name="FullName" required placeholder="Enter player name" />
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label fw-medium">Assign Team</label>
+            <select class="form-select" name="TeamId">
+                <option value="">-- No Team / Free Agent --</option>
+                @foreach (var team in ViewBag.Teams)
+                {
+                    <option value="@team.TeamId">@team.TeamName</option>
+                }
+            </select>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-medium">Total Runs</label>
+                <input type="number" class="form-control" name="TotalRuns" value="0" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label fw-medium">Total Wickets</label>
+                <input type="number" class="form-control" name="TotalWickets" value="0" />
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary px-4">Save Player</button>
+            <a asp-action="Index" class="btn btn-outline-secondary ms-2 px-4">Cancel</a>
+        </div>
+    </form>
+</div>
