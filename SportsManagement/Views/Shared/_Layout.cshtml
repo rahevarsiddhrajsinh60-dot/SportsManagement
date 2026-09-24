@@ -3,60 +3,321 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - SportsManagement</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - SPORTIFY PRO</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/SportsManagement.styles.css" asp-append-version="true" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+            /* COLOR THEMES (Light & Dark) */
+            :root {
+                --bg-body: #f8fafc;
+                --nav-bg: rgba(255, 255, 255, 0.85);
+                --text-primary: #1e293b;
+                --text-secondary: #64748b;
+                --search-bg: #f1f5f9;
+                --search-focus-bg: #ffffff;
+                --border-color: rgba(226, 232, 240, 0.8);
+                --sidebar-bg: linear-gradient(195deg, #1e293b, #0f172a);
+                /* Overrides for Bootstrap elements in Index.cshtml */
+                --card-bg: #ffffff;
+                --table-color: #212529;
+                --table-border: #dee2e6;
+            }
+
+            body.dark-mode {
+                --bg-body: #0f172a; /* Deep Slate Background */
+                --nav-bg: rgba(15, 23, 42, 0.85);
+                --text-primary: #f8fafc; /* Crisp White Text */
+                --text-secondary: #94a3b8;
+                --search-bg: #1e293b;
+                --search-focus-bg: #0f172a;
+                --border-color: rgba(255, 255, 255, 0.08);
+                --sidebar-bg: linear-gradient(195deg, #020617, #0b1120);
+                /* Overrides to automatically make your existing dashboard dark */
+                --card-bg: #1e293b;
+                --table-color: #f8fafc;
+                --table-border: rgba(255, 255, 255, 0.1);
+            }
+
+            body {
+                background-color: var(--bg-body);
+                color: var(--text-primary);
+                font-family: 'Inter', sans-serif;
+                overflow-x: hidden;
+                transition: background-color 0.4s ease, color 0.4s ease;
+            }
+
+            @@keyframes fadeInScale {
+                from {
+                    opacity: 0;
+                    transform: scale(0.98) translateY(15px);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: scale(1) translateY(0);
+                }
+            }
+
+            /* SIDEBAR DESIGN */
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 270px;
+                height: 100vh;
+                background: var(--sidebar-bg);
+                box-shadow: 4px 0 15px rgba(0,0,0,0.05);
+                overflow-y: auto;
+                z-index: 1000;
+            }
+
+            .sidebar-brand {
+                color: #ffffff;
+                font-weight: 800;
+                font-size: 1.5rem;
+                padding: 25px 20px;
+                border-bottom: 1px solid rgba(255,255,255,0.05);
+                display: flex;
+                align-items: center;
+                letter-spacing: 1px;
+            }
+
+            .menu-heading {
+                color: #64748b;
+                font-size: 0.75rem;
+                text-transform: uppercase;
+                letter-spacing: 1.5px;
+                font-weight: 600;
+                margin: 25px 20px 10px;
+            }
+
+            .sidebar a {
+                color: #94a3b8;
+                text-decoration: none;
+                padding: 12px 20px;
+                margin: 4px 15px;
+                border-radius: 10px;
+                display: flex;
+                align-items: center;
+                font-size: 0.95rem;
+                font-weight: 500;
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+                .sidebar a:hover {
+                    background: rgba(255,255,255,0.08);
+                    color: #ffffff;
+                    transform: translateX(5px);
+                }
+
+            .sidebar .active {
+                background: linear-gradient(118deg, #3b82f6, #2563eb);
+                color: white;
+                box-shadow: 0 4px 15px rgba(37, 99, 235, 0.35);
+            }
+
+            .sidebar-icon {
+                font-size: 1.25rem;
+                margin-right: 14px;
+            }
+
+            /* MAIN WRAPPER & NAVBAR */
+            .main-wrapper {
+                margin-left: 270px;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .top-navbar {
+                position: sticky;
+                top: 0;
+                z-index: 999;
+                background: var(--nav-bg);
+                backdrop-filter: blur(12px);
+                border-bottom: 1px solid var(--border-color);
+                padding: 15px 30px;
+                transition: background 0.4s ease, border-color 0.4s ease;
+            }
+
+            .search-container {
+                position: relative;
+            }
+
+                .search-container i {
+                    position: absolute;
+                    left: 16px;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    color: var(--text-secondary);
+                }
+
+            .search-input {
+                background-color: var(--search-bg);
+                border: 1px solid var(--border-color);
+                color: var(--text-primary);
+                border-radius: 30px;
+                padding: 8px 20px 8px 45px;
+                width: 320px;
+                font-size: 0.95rem;
+                transition: all 0.4s ease;
+            }
+
+                .search-input:focus {
+                    width: 380px;
+                    outline: none;
+                    background-color: var(--search-focus-bg);
+                    border-color: #3b82f6;
+                    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+                    color: var(--text-primary);
+                }
+
+            .content-area {
+                animation: fadeInScale 0.6s ease-out forwards;
+            }
+
+            /*
+                           MAGIC CSS: Automatically overrides Bootstrap cards and typography
+                           in dark mode, without touching the HTML!
+                        */
+            body.dark-mode .card {
+                background-color: var(--card-bg) !important;
+                border-color: var(--border-color) !important;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
+            }
+
+            body.dark-mode h1, body.dark-mode h2, body.dark-mode h3,
+            body.dark-mode h4, body.dark-mode h5, body.dark-mode h6,
+            body.dark-mode .text-dark, body.dark-mode .card-body {
+                color: var(--text-primary) !important;
+            }
+
+            body.dark-mode .text-muted {
+                color: var(--text-secondary) !important;
+            }
+
+            body.dark-mode .table {
+                color: var(--table-color) !important;
+                border-color: var(--table-border) !important;
+            }
+
+                body.dark-mode .table td, body.dark-mode .table th {
+                    border-color: var(--table-border) !important;
+                    background-color: transparent !important;
+                    color: var(--table-color) !important;
+                }
+
+            body.dark-mode .bg-light, body.dark-mode .bg-white {
+                background-color: #1e293b !important;
+            }
+    </style>
 </head>
 <body>
-    <div class="app-container">
-        <!-- Dark Blue Sidebar -->
-        <aside class="sidebar">
-            <div class="text-center mb-4">
-                <h3 class="text-white fw-bold">
-                    <i class="bi bi-trophy text-warning"></i> SPORTIFY
-                </h3>
+
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-hexagon-fill text-primary me-2 fs-3"></i> SPORTIFY
+        </div>
+
+        <div class="menu-heading">Main Menu</div>
+        <div class="menu-list">
+            <a asp-controller="Home" asp-action="Index" class="active">
+                <i class="bi bi-grid-1x2-fill sidebar-icon"></i> Dashboard
+            </a>
+            <a href="#"><i class="bi bi-controller sidebar-icon"></i> Sports</a>
+            <a href="#"><i class="bi bi-person-bounding-box sidebar-icon"></i> Players</a>
+            <a href="#"><i class="bi bi-people-fill sidebar-icon"></i> Teams</a>
+            <a href="#"><i class="bi bi-trophy-fill sidebar-icon"></i> Tournaments</a>
+        </div>
+
+        <div class="menu-heading">Management</div>
+        <div class="menu-list">
+            <a href="#"><i class="bi bi-calendar2-week-fill sidebar-icon"></i> Matches</a>
+            <a href="#"><i class="bi bi-clipboard2-data-fill sidebar-icon"></i> Results</a>
+            <a href="#"><i class="bi bi-geo-alt-fill sidebar-icon"></i> Venues</a>
+        </div>
+
+        <div class="menu-heading">Settings</div>
+        <div class="menu-list">
+            <a href="#"><i class="bi bi-gear-fill sidebar-icon"></i> Preferences</a>
+            <a href="#" class="text-danger mt-2"><i class="bi bi-box-arrow-right sidebar-icon"></i> Logout</a>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <header class="top-navbar d-flex justify-content-between align-items-center">
+            <div class="search-container">
+                <i class="bi bi-search"></i>
+                <input type="text" class="search-input" placeholder="Search players, teams, or matches...">
             </div>
 
-            <!-- Navigation Links -->
-            <ul class="nav flex-column px-3">
-                <li class="nav-item mb-2">
-                    <a class="nav-link text-white" asp-area="" asp-controller="Home" asp-action="Index">
-                        <i class="bi bi-grid-1x2"></i> Dashboard
-                    </a>
-                </li>
-                <!-- We will add the rest of the links (Sports, Players, Teams) here next -->
-            </ul>
-        </aside>
-
-        <!-- Main Content Area (Navbar + Page Content) -->
-        <div class="main-content">
-            <header class="bg-white shadow-sm py-3 px-4 mb-4">
-                <div class="d-flex justify-content-between align-items-center">
-                    <!-- Search Bar placeholder -->
-                    <div class="search-bar">
-                        <input type="text" class="form-control rounded-pill" placeholder="Search..." />
-                    </div>
-                    <!-- User Profile placeholder -->
-                    <div class="user-profile">
-                        <span class="fw-bold">Admin <i class="bi bi-chevron-down"></i></span>
-                    </div>
+            <div class="d-flex align-items-center">
+                <!-- THEME TOGGLE BUTTON -->
+                <div class="me-4 cursor-pointer" onclick="toggleTheme()" style="cursor: pointer;" title="Toggle Light/Dark Mode">
+                    <i class="bi bi-moon-stars-fill fs-5 transition theme-icon" style="color: var(--text-secondary);"></i>
                 </div>
-            </header>
 
-            <!-- This is where individual page content loads -->
-            <main role="main" class="px-4 pb-3">
-                @RenderBody()
-            </main>
-        </div>
+                <div class="position-relative me-4 cursor-pointer" style="cursor: pointer;">
+                    <i class="bi bi-bell-fill fs-5 transition" style="color: var(--text-secondary);"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
+                </div>
+
+                <div class="d-flex align-items-center" style="cursor: pointer;">
+                    <div class="text-end me-3 d-none d-md-block">
+                        <div class="fw-bold lh-1" style="font-size: 0.9rem; color: var(--text-primary);">Admin User</div>
+                        <small style="font-size: 0.75rem; color: var(--text-secondary);">System Manager</small>
+                    </div>
+                    <img src="https://ui-avatars.com/api/?name=Admin+User&background=3b82f6&color=fff&rounded=true" width="40" class="shadow-sm" alt="Admin">
+                </div>
+            </div>
+        </header>
+
+        <main role="main" class="p-4 p-md-5 flex-grow-1 content-area">
+            @RenderBody()
+        </main>
     </div>
 
-    <!-- Scripts -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- SCRIPT FOR DARK MODE TOGGLE & LOCAL STORAGE -->
+    <script>
+            function toggleTheme() {
+                const body = document.body;
+                const icon = document.querySelector('.theme-icon');
+
+                body.classList.toggle('dark-mode');
+
+                if (body.classList.contains('dark-mode')) {
+                    localStorage.setItem('sportify_theme', 'dark');
+                    icon.classList.remove('bi-moon-stars-fill');
+                    icon.classList.add('bi-sun-fill');
+                    icon.style.color = '#fbbf24'; // Sun yellow color
+                } else {
+                    localStorage.setItem('sportify_theme', 'light');
+                    icon.classList.remove('bi-sun-fill');
+                    icon.classList.add('bi-moon-stars-fill');
+                    icon.style.color = 'var(--text-secondary)';
+                }
+            }
+
+            // Apply saved theme instantly when page loads
+            document.addEventListener('DOMContentLoaded', () => {
+                const savedTheme = localStorage.getItem('sportify_theme');
+                const icon = document.querySelector('.theme-icon');
+
+                if (savedTheme === 'dark') {
+                    document.body.classList.add('dark-mode');
+                    icon.classList.remove('bi-moon-stars-fill');
+                    icon.classList.add('bi-sun-fill');
+                    icon.style.color = '#fbbf24';
+                }
+            });
+    </script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
