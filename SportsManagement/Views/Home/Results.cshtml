@@ -1,0 +1,92 @@
+﻿@{
+    ViewData["Title"] = "Match Results";
+}
+
+<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+    <div>
+        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Match Results</h2>
+        <p class="text-muted mb-0">Check out the latest scores and match outcomes.</p>
+    </div>
+    <button class="btn btn-outline-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
+        <i class="bi bi-funnel me-2"></i> Filter Results
+    </button>
+</div>
+
+<!-- Results Grid -->
+<div class="row row-cols-1 row-cols-lg-2 g-4 fade-in-up" style="animation-delay: 0.1s;">
+
+    <!-- Result Card 1 -->
+    <div class="col">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
+            <div class="card-header bg-transparent border-0 pt-4 pb-0 text-center">
+                <span class="text-muted small fw-bold text-uppercase">Summer Cricket League - Final</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center">
+
+                    <!-- Team 1 -->
+                    <div class="text-center w-25">
+                        <div class="rounded-circle bg-success text-white d-flex justify-content-center align-items-center mx-auto mb-2 shadow-sm" style="width: 50px; height: 50px;">
+                            <i class="bi bi-trophy-fill fs-5"></i>
+                        </div>
+                        <h6 class="fw-bold mb-0">NCC Warriors</h6>
+                        <span class="badge bg-success bg-opacity-10 text-success mt-1">Winner</span>
+                    </div>
+
+                    <!-- Score -->
+                    <div class="text-center w-50 px-2">
+                        <h3 class="fw-bolder mb-0 text-primary" style="font-size: 2rem;">210/4 <span class="text-muted fs-5">-</span> 205/8</h3>
+                        <p class="text-muted small mt-1 mb-0">NCC Warriors won by 5 runs</p>
+                    </div>
+
+                    <!-- Team 2 -->
+                    <div class="text-center w-25">
+                        <div class="rounded-circle bg-secondary bg-opacity-10 text-muted d-flex justify-content-center align-items-center mx-auto mb-2" style="width: 50px; height: 50px;">
+                            <i class="bi bi-shield-fill fs-5"></i>
+                        </div>
+                        <h6 class="fw-bold mb-0 text-muted">City College</h6>
+                        <span class="small text-muted mt-1 d-block">Loser</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Card 2 -->
+    <div class="col">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
+            <div class="card-header bg-transparent border-0 pt-4 pb-0 text-center">
+                <span class="text-muted small fw-bold text-uppercase">City Football Cup - Semi Final</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center">
+
+                    <!-- Team 1 -->
+                    <div class="text-center w-25">
+                        <div class="rounded-circle bg-primary text-white d-flex justify-content-center align-items-center mx-auto mb-2 shadow-sm" style="width: 50px; height: 50px;">
+                            <i class="bi bi-star-fill fs-5"></i>
+                        </div>
+                        <h6 class="fw-bold mb-0">United FC</h6>
+                        <span class="badge bg-primary bg-opacity-10 text-primary mt-1">Winner</span>
+                    </div>
+
+                    <!-- Score -->
+                    <div class="text-center w-50 px-2">
+                        <h3 class="fw-bolder mb-0 text-primary" style="font-size: 2rem;">3 <span class="text-muted fs-5">-</span> 1</h3>
+                        <p class="text-muted small mt-1 mb-0">United FC won easily</p>
+                    </div>
+
+                    <!-- Team 2 -->
+                    <div class="text-center w-25">
+                        <div class="rounded-circle bg-secondary bg-opacity-10 text-muted d-flex justify-content-center align-items-center mx-auto mb-2" style="width: 50px; height: 50px;">
+                            <i class="bi bi-shield-fill fs-5"></i>
+                        </div>
+                        <h6 class="fw-bold mb-0 text-muted">Royal Strikers</h6>
+                        <span class="small text-muted mt-1 d-block">Loser</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

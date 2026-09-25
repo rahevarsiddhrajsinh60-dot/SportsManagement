@@ -1,0 +1,102 @@
+﻿@{
+    ViewData["Title"] = "Venues & Stadiums";
+}
+
+<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+    <div>
+        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Venues</h2>
+        <p class="text-muted mb-0">Manage stadiums, arenas, and sports grounds.</p>
+    </div>
+    <button class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
+        <i class="bi bi-plus-lg me-2"></i> Add New Venue
+    </button>
+</div>
+
+<!-- Venues Grid -->
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 fade-in-up" style="animation-delay: 0.1s;">
+
+    <!-- Venue Card 1 -->
+    <div class="col">
+        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
+            <div class="bg-primary bg-opacity-10 d-flex justify-content-center align-items-center" style="height: 120px;">
+                <i class="bi bi-building fs-1 text-primary"></i>
+            </div>
+            <div class="card-body p-4 position-relative">
+                <div class="position-absolute top-0 end-0 mt-3 me-4">
+                    <span class="badge bg-success text-white rounded-pill">Available</span>
+                </div>
+                <h4 class="fw-bold mb-1">Central Cricket Stadium</h4>
+                <p class="text-muted small mb-3"><i class="bi bi-geo-alt-fill me-1"></i> Downtown City, North Zone</p>
+
+                <div class="d-flex gap-3 mb-3">
+                    <div>
+                        <span class="text-muted small d-block">Capacity</span>
+                        <strong class="text-primary">15,000</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted small d-block">Sport</span>
+                        <strong>Cricket</strong>
+                    </div>
+                </div>
+                <button class="btn btn-outline-primary w-100 rounded-pill fw-medium btn-sm">Book Venue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Venue Card 2 -->
+    <div class="col">
+        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
+            <div class="bg-info bg-opacity-10 d-flex justify-content-center align-items-center" style="height: 120px;">
+                <i class="bi bi-geo-alt fs-1 text-info"></i>
+            </div>
+            <div class="card-body p-4 position-relative">
+                <div class="position-absolute top-0 end-0 mt-3 me-4">
+                    <span class="badge bg-warning text-dark rounded-pill">Maintenance</span>
+                </div>
+                <h4 class="fw-bold mb-1">City Football Arena</h4>
+                <p class="text-muted small mb-3"><i class="bi bi-geo-alt-fill me-1"></i> West End, Sports Complex</p>
+
+                <div class="d-flex gap-3 mb-3">
+                    <div>
+                        <span class="text-muted small d-block">Capacity</span>
+                        <strong class="text-primary">22,000</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted small d-block">Sport</span>
+                        <strong>Football</strong>
+                    </div>
+                </div>
+                <button class="btn btn-outline-info w-100 rounded-pill fw-medium btn-sm" disabled>Unavailable</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Venue Card 3 -->
+    <div class="col">
+        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
+            <div class="bg-warning bg-opacity-10 d-flex justify-content-center align-items-center" style="height: 120px;">
+                <i class="bi bi-dribbble fs-1 text-warning"></i>
+            </div>
+            <div class="card-body p-4 position-relative">
+                <div class="position-absolute top-0 end-0 mt-3 me-4">
+                    <span class="badge bg-success text-white rounded-pill">Available</span>
+                </div>
+                <h4 class="fw-bold mb-1">Indoor Sports Complex</h4>
+                <p class="text-muted small mb-3"><i class="bi bi-geo-alt-fill me-1"></i> University Campus</p>
+
+                <div class="d-flex gap-3 mb-3">
+                    <div>
+                        <span class="text-muted small d-block">Capacity</span>
+                        <strong class="text-primary">3,500</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted small d-block">Sport</span>
+                        <strong>Basketball</strong>
+                    </div>
+                </div>
+                <button class="btn btn-outline-primary w-100 rounded-pill fw-medium btn-sm">Book Venue</button>
+            </div>
+        </div>
+    </div>
+
+</div>

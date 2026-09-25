@@ -1,43 +1,188 @@
-﻿@{
+﻿@model SportsManagement.Models.Player
+
+@{
     ViewData["Title"] = "Add New Player";
 }
 
-<div class="card border-0 shadow-sm rounded-3 mt-4 p-4" style="max-width: 600px;">
-    <h3 class="fw-bold mb-4">Add a New Player</h3>
-    
-    <!-- Form submits back to our new POST method -->
-    <form asp-action="AddPlayer" method="post">
-        
-        <div class="mb-3">
-            <label class="form-label fw-medium">Full Name</label>
-            <input type="text" class="form-control" name="FullName" required placeholder="Enter player name" />
-        </div>
-        
-        <div class="mb-3">
-            <label class="form-label fw-medium">Assign Team</label>
-            <select class="form-select" name="TeamId">
-                <option value="">-- No Team / Free Agent --</option>
-                @foreach (var team in ViewBag.Teams)
-                {
-                    <option value="@team.TeamId">@team.TeamName</option>
-                }
-            </select>
-        </div>
+<style>
+    /* NEXT-LEVEL PREMIUM FORM UI */
+    .premium-card {
+        border-radius: 20px;
+        background-color: var(--card-bg);
+        border: 1px solid var(--border-color);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+    }
 
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label class="form-label fw-medium">Total Runs</label>
-                <input type="number" class="form-control" name="TotalRuns" value="0" />
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label fw-medium">Total Wickets</label>
-                <input type="number" class="form-control" name="TotalWickets" value="0" />
-            </div>
-        </div>
+    body.dark-mode .premium-card {
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
 
-        <div class="mt-4">
-            <button type="submit" class="btn btn-primary px-4">Save Player</button>
-            <a asp-action="Index" class="btn btn-outline-secondary ms-2 px-4">Cancel</a>
+    .form-label {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    /* Custom Input Wrapper for seamless icons */
+    .premium-input-wrapper {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+
+        .premium-input-wrapper i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            transition: color 0.3s ease;
+            pointer-events: none; /* So clicks pass through to input */
+        }
+
+    .premium-input {
+        width: 100%;
+        padding: 14px 20px 14px 50px; /* Space for the floating icon */
+        border-radius: 14px;
+        border: 2px solid transparent;
+        background-color: var(--search-bg);
+        color: var(--text-primary);
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+        .premium-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .premium-input:focus {
+            border-color: #3b82f6;
+            background-color: var(--search-focus-bg);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+            outline: none;
+        }
+
+    /* Make icon turn blue when typing */
+    .premium-input-wrapper:focus-within i {
+        color: #3b82f6;
+    }
+
+    /* Gradient Button */
+    .gradient-btn {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        border: none;
+        border-radius: 14px;
+        padding: 14px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: white;
+        transition: all 0.3s ease;
+    }
+
+        .gradient-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.4);
+        }
+</style>
+
+<!-- Page Header -->
+<div class="mb-4 fade-in-up">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h3 class="fw-bold mb-1">Add New Player</h3>
+            <p class="text-muted">Register a new athlete into the system.</p>
         </div>
-    </form>
+        <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 shadow-sm fw-medium d-flex align-items-center">
+            <i class="bi bi-arrow-left me-2"></i> Back
+        </a>
+    </div>
 </div>
+
+<!-- Form Card -->
+<div class="row fade-in-up" style="animation-delay: 0.1s;">
+    <div class="col-md-8 col-lg-7">
+        <div class="premium-card p-4 p-md-5">
+
+            <form asp-action="AddPlayer" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-4 fw-medium"></div>
+
+                <!-- Full Name -->
+                <div>
+                    <label asp-for="FullName" class="form-label">Full Name</label>
+                    <div class="premium-input-wrapper">
+                        <i class="bi bi-person-bounding-box"></i>
+                        <input asp-for="FullName" class="premium-input" placeholder="e.g. Virat Kohli" required />
+                    </div>
+                    <span asp-validation-for="FullName" class="text-danger small d-block mt-n2 mb-3"></span>
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label asp-for="Email" class="form-label">Email Address (Optional)</label>
+                    <div class="premium-input-wrapper">
+                        <i class="bi bi-envelope-at"></i>
+                        <input asp-for="Email" type="email" class="premium-input" placeholder="player@example.com" />
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger small d-block mt-n2 mb-3"></span>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <label asp-for="TotalRuns" class="form-label">Total Runs</label>
+                        <div class="premium-input-wrapper">
+                            <i class="bi bi-graph-up-arrow"></i>
+                            <input asp-for="TotalRuns" type="number" class="premium-input" value="0" min="0" required />
+                        </div>
+                        <span asp-validation-for="TotalRuns" class="text-danger small d-block mt-n2 mb-3"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="TotalWickets" class="form-label">Total Wickets</label>
+                        <div class="premium-input-wrapper">
+                            <i class="bi bi-bullseye"></i>
+                            <input asp-for="TotalWickets" type="number" class="premium-input" value="0" min="0" required />
+                        </div>
+                        <span asp-validation-for="TotalWickets" class="text-danger small d-block mt-n2 mb-3"></span>
+                    </div>
+                </div>
+
+                <!-- Team Selection -->
+                <div>
+                    <label asp-for="TeamId" class="form-label">Assign Team</label>
+                    <div class="premium-input-wrapper">
+                        <i class="bi bi-shield-check"></i>
+                        <select asp-for="TeamId" class="premium-input form-select" style="padding-left: 50px;">
+                            <option value="">-- Select a Team (Optional) --</option>
+                            @if (ViewBag.Teams != null)
+                            {
+                                foreach (var team in ViewBag.Teams)
+                                {
+                                    <option value="@team.TeamId">@team.TeamName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <span asp-validation-for="TeamId" class="text-danger small d-block mt-n2 mb-3"></span>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="d-grid mt-4 pt-2">
+                    <button type="submit" class="gradient-btn d-flex justify-content-center align-items-center">
+                        <i class="bi bi-check2-circle me-2 fs-5"></i> Confirm & Save Player
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

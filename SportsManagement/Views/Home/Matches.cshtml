@@ -1,0 +1,109 @@
+﻿@{
+    ViewData["Title"] = "Match Schedule";
+}
+
+<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+    <div>
+        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Matches & Fixtures</h2>
+        <p class="text-muted mb-0">Manage upcoming games, live scores, and past results.</p>
+    </div>
+    <button class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
+        <i class="bi bi-plus-lg me-2"></i> Schedule Match
+    </button>
+</div>
+
+<!-- Tabs for Match Status -->
+<ul class="nav nav-pills mb-4 fade-in-up" style="animation-delay: 0.1s;">
+    <li class="nav-item me-2">
+        <a class="nav-link active rounded-pill px-4" href="#">Upcoming</a>
+    </li>
+    <li class="nav-item me-2">
+        <a class="nav-link rounded-pill px-4 text-muted" style="background-color: var(--card-bg);" href="#">Live Now <span class="badge bg-danger ms-1">1</span></a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link rounded-pill px-4 text-muted" style="background-color: var(--card-bg);" href="#">Completed</a>
+    </li>
+</ul>
+
+<!-- Matches List -->
+<div class="d-flex flex-column gap-3 fade-in-up" style="animation-delay: 0.2s;">
+
+    <!-- Match Card 1 -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
+        <div class="card-body p-0">
+            <div class="row g-0 align-items-center text-center text-md-start">
+                <!-- Date & Time -->
+                <div class="col-md-3 p-4 border-end border-opacity-25" style="border-color: var(--border-color) !important;">
+                    <span class="badge bg-primary bg-opacity-10 text-primary mb-2">Tomorrow</span>
+                    <h5 class="fw-bold mb-1">Oct 15, 2026</h5>
+                    <p class="text-muted small mb-0"><i class="bi bi-clock me-1"></i> 14:30 IST</p>
+                </div>
+
+                <!-- Teams vs -->
+                <div class="col-md-6 p-4">
+                    <div class="d-flex justify-content-center align-items-center">
+                        <div class="text-end me-4">
+                            <h5 class="fw-bold mb-0">NCC Warriors</h5>
+                            <span class="text-muted small">Cricket</span>
+                        </div>
+
+                        <div class="rounded-circle bg-secondary bg-opacity-10 d-flex justify-content-center align-items-center text-muted fw-bold shadow-sm" style="width: 45px; height: 45px; min-width: 45px;">
+                            VS
+                        </div>
+
+                        <div class="text-start ms-4">
+                            <h5 class="fw-bold mb-0">Royal Strikers</h5>
+                            <span class="text-muted small">Cricket</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Venue & Actions -->
+                <div class="col-md-3 p-4 border-start border-opacity-25 text-md-end" style="border-color: var(--border-color) !important;">
+                    <p class="text-muted small mb-2"><i class="bi bi-geo-alt-fill me-1"></i> Central Stadium</p>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-medium">Update Status</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Match Card 2 -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
+        <div class="card-body p-0">
+            <div class="row g-0 align-items-center text-center text-md-start">
+                <!-- Date & Time -->
+                <div class="col-md-3 p-4 border-end border-opacity-25" style="border-color: var(--border-color) !important;">
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary mb-2">Next Week</span>
+                    <h5 class="fw-bold mb-1">Oct 20, 2026</h5>
+                    <p class="text-muted small mb-0"><i class="bi bi-clock me-1"></i> 18:00 IST</p>
+                </div>
+
+                <!-- Teams vs -->
+                <div class="col-md-6 p-4">
+                    <div class="d-flex justify-content-center align-items-center">
+                        <div class="text-end me-4">
+                            <h5 class="fw-bold mb-0">City College</h5>
+                            <span class="text-muted small">Football</span>
+                        </div>
+
+                        <div class="rounded-circle bg-secondary bg-opacity-10 d-flex justify-content-center align-items-center text-muted fw-bold shadow-sm" style="width: 45px; height: 45px; min-width: 45px;">
+                            VS
+                        </div>
+
+                        <div class="text-start ms-4">
+                            <h5 class="fw-bold mb-0">United FC</h5>
+                            <span class="text-muted small">Football</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Venue & Actions -->
+                <div class="col-md-3 p-4 border-start border-opacity-25 text-md-end" style="border-color: var(--border-color) !important;">
+                    <p class="text-muted small mb-2"><i class="bi bi-geo-alt-fill me-1"></i> City Arena</p>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-medium">Update Status</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

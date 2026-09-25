@@ -1,0 +1,80 @@
+﻿@{
+    ViewData["Title"] = "Active Tournaments";
+}
+
+<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+    <div>
+        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Tournaments</h2>
+        <p class="text-muted mb-0">Manage and track ongoing sports leagues and cups.</p>
+    </div>
+    <button class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
+        <i class="bi bi-plus-circle me-2"></i> Create Tournament
+    </button>
+</div>
+
+<!-- Tournaments Grid -->
+<div class="row row-cols-1 row-cols-lg-2 g-4 fade-in-up" style="animation-delay: 0.1s;">
+
+    <!-- Tournament 1 -->
+    <div class="col">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background-color: var(--card-bg);">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill fw-bold">Live Now</span>
+                    <span class="text-muted small fw-medium"><i class="bi bi-calendar-event me-1"></i> Ends in 12 Days</span>
+                </div>
+
+                <h4 class="fw-bold mb-2">Summer Cricket Premier League</h4>
+                <p class="text-muted small mb-4">The biggest inter-college cricket clash of the season.</p>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-bold text-uppercase text-muted">Progress</span>
+                    <span class="small fw-bold text-primary">65%</span>
+                </div>
+                <div class="progress mb-4" style="height: 8px; border-radius: 10px; background-color: var(--search-bg);">
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: 65%; border-radius: 10px;" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" style="border-color: var(--border-color) !important;">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-people-fill text-muted me-2"></i>
+                        <span class="fw-bold">8 Teams</span>
+                    </div>
+                    <button class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-medium">View Standings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tournament 2 -->
+    <div class="col">
+        <div class="card border-0 shadow-sm rounded-4 h-100" style="background-color: var(--card-bg);">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge bg-warning bg-opacity-10 text-warning px-3 py-2 rounded-pill fw-bold">Upcoming</span>
+                    <span class="text-muted small fw-medium"><i class="bi bi-clock me-1"></i> Starts in 5 Days</span>
+                </div>
+
+                <h4 class="fw-bold mb-2">City Winter Football Cup</h4>
+                <p class="text-muted small mb-4">Annual football championship for registered local clubs.</p>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-bold text-uppercase text-muted">Registration</span>
+                    <span class="small fw-bold text-warning">90% Full</span>
+                </div>
+                <div class="progress mb-4" style="height: 8px; border-radius: 10px; background-color: var(--search-bg);">
+                    <div class="progress-bar bg-warning" role="progressbar" style="width: 90%; border-radius: 10px;" aria-valuenow="90" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" style="border-color: var(--border-color) !important;">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-people-fill text-muted me-2"></i>
+                        <span class="fw-bold">16 Teams</span>
+                    </div>
+                    <button class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-medium">Manage Setup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

@@ -1,0 +1,189 @@
+﻿@model SportsManagement.Models.Player
+
+@{
+    ViewData["Title"] = "Edit Player";
+}
+
+<style>
+    /* Exact Match for the Player Registration Screenshot */
+    .registration-wrapper {
+        display: flex;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .registration-card {
+        background-color: var(--card-bg, #ffffff);
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        padding: 40px;
+        width: 100%;
+        max-width: 850px;
+    }
+
+    .registration-title {
+        color: var(--text-primary, #0f172a);
+        font-weight: 700;
+        font-size: 1.8rem;
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .form-label {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--text-primary, #1e293b);
+        margin-bottom: 8px;
+    }
+
+    .custom-input-group {
+        display: flex;
+        align-items: center;
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 8px;
+        background-color: var(--card-bg, #ffffff);
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+        .custom-input-group:focus-within {
+            border-color: #0d2342;
+            box-shadow: 0 0 0 2px rgba(13, 35, 66, 0.1);
+        }
+
+    .custom-input-icon {
+        padding: 10px 15px;
+        color: var(--text-secondary, #64748b);
+        border-right: 1px solid var(--border-color, #cbd5e1);
+        background-color: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .custom-input-group input, .custom-input-group select {
+        border: none;
+        padding: 12px 15px;
+        flex-grow: 1;
+        background-color: transparent;
+        color: var(--text-primary, #1e293b);
+        outline: none;
+    }
+
+        .custom-input-group input::placeholder {
+            color: var(--text-secondary, #94a3b8);
+        }
+
+    /* Buttons */
+    .btn-update {
+        background-color: #0d2342;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 12px;
+        font-weight: 600;
+        width: 100%;
+        transition: background-color 0.3s ease;
+    }
+
+        .btn-update:hover {
+            background-color: #1a365d;
+            color: #ffffff;
+        }
+
+    .btn-cancel {
+        background-color: transparent;
+        color: var(--text-primary, #0f172a);
+        border: 1px solid var(--border-color, #cbd5e1);
+        border-radius: 8px;
+        padding: 12px;
+        font-weight: 600;
+        width: 100%;
+        transition: all 0.3s ease;
+    }
+
+        .btn-cancel:hover {
+            background-color: var(--search-bg, #f1f5f9);
+        }
+</style>
+
+<div class="registration-wrapper fade-in-up">
+    <div class="registration-card">
+        <h2 class="registration-title">Update Player Data</h2>
+
+        <form asp-action="EditPlayer" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-4 fw-medium"></div>
+
+            <!-- Hidden field to safely update the specific player id -->
+            <input type="hidden" asp-for="PlayerId" />
+
+            <div class="row g-4 mb-5">
+                <div class="col-md-6">
+                    <label asp-for="FullName" class="form-label">Full Name</label>
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-person"></i></div>
+                        <input asp-for="FullName" required />
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label">Email</label>
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-envelope"></i></div>
+                        <input asp-for="Email" type="email" />
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="TotalRuns" class="form-label">Total Runs</label>
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-activity"></i></div>
+                        <input asp-for="TotalRuns" type="number" min="0" required />
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="TotalWickets" class="form-label">Total Wickets</label>
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-bullseye"></i></div>
+                        <input asp-for="TotalWickets" type="number" min="0" required />
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="TeamId" class="form-label">Team</label>
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-shield"></i></div>
+                        <select asp-for="TeamId">
+                            <option value="">Select team</option>
+                            @if (ViewBag.Teams != null)
+                            {
+                                foreach (var team in ViewBag.Teams)
+                                {
+                                    <option value="@team.TeamId">@team.TeamName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-2">
+                <div class="col-md-6">
+                    <button type="submit" class="btn-update">Update Record</button>
+                </div>
+                <div class="col-md-6">
+                    <a asp-action="Index" class="btn-cancel text-center text-decoration-none d-block">Cancel</a>
+                </div>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

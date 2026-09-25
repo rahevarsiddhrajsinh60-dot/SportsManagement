@@ -26,15 +26,15 @@
             }
 
             body.dark-mode {
-                --bg-body: #0f172a; /* Deep Slate Background */
+                --bg-body: #0f172a;
                 --nav-bg: rgba(15, 23, 42, 0.85);
-                --text-primary: #f8fafc; /* Crisp White Text */
+                --text-primary: #f8fafc;
                 --text-secondary: #94a3b8;
                 --search-bg: #1e293b;
                 --search-focus-bg: #0f172a;
                 --border-color: rgba(255, 255, 255, 0.08);
                 --sidebar-bg: linear-gradient(195deg, #020617, #0b1120);
-                /* Overrides to automatically make your existing dashboard dark */
+                /* Overrides for dashboard */
                 --card-bg: #1e293b;
                 --table-color: #f8fafc;
                 --table-border: rgba(255, 255, 255, 0.1);
@@ -47,6 +47,39 @@
                 overflow-x: hidden;
                 transition: background-color 0.4s ease, color 0.4s ease;
             }
+
+            /* --- CUSTOM SCROLLBAR FIX --- */
+            ::-webkit-scrollbar {
+                width: 8px;
+                height: 8px;
+            }
+
+            ::-webkit-scrollbar-track {
+                background: var(--bg-body);
+            }
+
+            ::-webkit-scrollbar-thumb {
+                background: #475569;
+                border-radius: 10px;
+            }
+
+                ::-webkit-scrollbar-thumb:hover {
+                    background: #64748b;
+                }
+
+            * {
+                scrollbar-width: thin;
+                scrollbar-color: #475569 var(--bg-body);
+            }
+
+            .sidebar::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            .sidebar::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.15);
+            }
+            /* ---------------------------- */
 
             @@keyframes fadeInScale {
                 from {
@@ -179,8 +212,7 @@
             }
 
             /*
-                           MAGIC CSS: Automatically overrides Bootstrap cards and typography
-                           in dark mode, without touching the HTML!
+                           MAGIC CSS OVERRIDES FOR DARK MODE
                         */
             body.dark-mode .card {
                 background-color: var(--card-bg) !important;
@@ -188,10 +220,17 @@
                 box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
             }
 
+            /* FIX: Enhanced selector to catch missing greeting text and all fonts */
             body.dark-mode h1, body.dark-mode h2, body.dark-mode h3,
             body.dark-mode h4, body.dark-mode h5, body.dark-mode h6,
+            body.dark-mode p, body.dark-mode div, body.dark-mode span,
             body.dark-mode .text-dark, body.dark-mode .card-body {
-                color: var(--text-primary) !important;
+                color: var(--text-primary);
+            }
+
+            /* Specific exceptions so badges and primary buttons keep their color */
+            body.dark-mode .badge, body.dark-mode .btn-primary {
+                color: #fff !important;
             }
 
             body.dark-mode .text-muted {
@@ -226,23 +265,26 @@
             <a asp-controller="Home" asp-action="Index" class="active">
                 <i class="bi bi-grid-1x2-fill sidebar-icon"></i> Dashboard
             </a>
-            <a href="#"><i class="bi bi-controller sidebar-icon"></i> Sports</a>
-            <a href="#"><i class="bi bi-person-bounding-box sidebar-icon"></i> Players</a>
-            <a href="#"><i class="bi bi-people-fill sidebar-icon"></i> Teams</a>
-            <a href="#"><i class="bi bi-trophy-fill sidebar-icon"></i> Tournaments</a>
+            <a asp-controller="Home" asp-action="Sports"><i class="bi bi-controller sidebar-icon"></i> Sports</a>
+            <a asp-controller="Home" asp-action="Players"><i class="bi bi-person-bounding-box sidebar-icon"></i> Players</a>
+            <a asp-controller="Home" asp-action="Teams"><i class="bi bi-people-fill sidebar-icon"></i> Teams</a>
+            <a asp-controller="Home" asp-action="Tournaments"><i class="bi bi-trophy-fill sidebar-icon"></i> Tournaments</a>
         </div>
 
         <div class="menu-heading">Management</div>
         <div class="menu-list">
-            <a href="#"><i class="bi bi-calendar2-week-fill sidebar-icon"></i> Matches</a>
-            <a href="#"><i class="bi bi-clipboard2-data-fill sidebar-icon"></i> Results</a>
-            <a href="#"><i class="bi bi-geo-alt-fill sidebar-icon"></i> Venues</a>
+            <a asp-controller="Home" asp-action="Matches"><i class="bi bi-calendar2-week-fill sidebar-icon"></i> Matches</a>
+            <a asp-controller="Home" asp-action="Results"><i class="bi bi-clipboard2-data-fill sidebar-icon"></i> Results</a>
+            <a asp-controller="Home" asp-action="Venues"><i class="bi bi-geo-alt-fill sidebar-icon"></i> Venues</a>
         </div>
 
         <div class="menu-heading">Settings</div>
         <div class="menu-list">
-            <a href="#"><i class="bi bi-gear-fill sidebar-icon"></i> Preferences</a>
-            <a href="#" class="text-danger mt-2"><i class="bi bi-box-arrow-right sidebar-icon"></i> Logout</a>
+            <a asp-controller="Home" asp-action="Preferences"><i class="bi bi-gear-fill sidebar-icon"></i> Preferences</a>
+            <!-- Logout par click karne se ek sweet alert aayega aur Dashboard par chala jayega -->
+            <a asp-controller="Home" asp-action="Index" onclick="alert('Logged out successfully!');" class="text-danger mt-2">
+                <i class="bi bi-box-arrow-right sidebar-icon"></i> Logout
+            </a>
         </div>
     </nav>
 
