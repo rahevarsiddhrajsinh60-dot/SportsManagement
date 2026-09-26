@@ -157,7 +157,44 @@ namespace SportsManagement.Controllers
         {
             return View();
         }
+        // --- NAYA FEATURE: PUBLIC HOME PAGE ---
+        public IActionResult PublicHome()
+        {
+            return View();
+        }
 
+        // --- NAYA FEATURE: LOGIN PAGE ---
+        public IActionResult Login()
+        {
+            return View();
+        }
+        // --- NAYA FEATURE: PUBLIC EXPLORE PAGE ---
+        public IActionResult Explore()
+        {
+            return View();
+        }
+        // --- NAYA FEATURE: PLAYER DASHBOARD ---
+        public IActionResult PlayerDashboard()
+        {
+            return View();
+        }
+
+        // --- NAYA FEATURE: COACH DASHBOARD ---
+        public IActionResult CoachDashboard()
+        {
+            return View();
+        }
+        // --- NAYA FEATURE: REPORTS PAGE ---
+        public IActionResult Reports()
+        {
+            return View();
+        }
+
+        // --- NAYA FEATURE: DETAILED SCORE ENTRY (MATCH DETAILS) ---
+        public IActionResult MatchDetails()
+        {
+            return View();
+        }
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

@@ -1,0 +1,121 @@
+﻿@{
+    ViewData["Title"] = "Match Details";
+}
+
+<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+    <div>
+        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Match details</h2>
+        <p class="text-muted mb-0">Matches / MT-2026-041 • Inter-College Friendly</p>
+    </div>
+    <button class="btn btn-outline-dark rounded-pill px-4 py-2 shadow-sm fw-bold">Edit Match</button>
+</div>
+
+<div class="row g-4 fade-in-up" style="animation-delay: 0.1s;">
+    <!-- Left Column: Match Info -->
+    <div class="col-md-7 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 mb-4" style="background-color: var(--card-bg);">
+            <div class="card-body p-4 p-md-5">
+                <p class="text-muted small text-uppercase fw-bold mb-4">CRICKET • COMPLETED • 20 SEP 2026</p>
+
+                <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-4">
+                    <h2 class="fw-bold text-dark mb-0">NCC Warriors</h2>
+                    <h1 class="fw-bolder text-primary mx-3 mb-0" style="font-size: 3rem;">156 <span class="text-muted fs-4">-</span> 148</h1>
+                    <h2 class="fw-bold text-dark mb-0">City College</h2>
+                </div>
+
+                <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 fw-semibold mb-3">Winner: NCC Warriors</span>
+                <p class="text-muted small mb-0">Venue: College Cricket Ground • Time: 4:00 PM</p>
+            </div>
+        </div>
+
+        <!-- Player Performance Table -->
+        <div class="card border-0 shadow-sm rounded-4" style="background-color: var(--card-bg);">
+            <div class="card-header bg-transparent border-bottom p-4">
+                <h5 class="fw-bold mb-0">Player performance</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 text-sm border-0">
+                    <thead class="table-light text-muted small">
+                        <tr><th class="px-4">PLAYER</th><th>TEAM</th><th>METRIC</th><th>VALUE</th><th>NOTES</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="px-4 fw-medium">Rahul Patel</td>
+                            <td>NCC Warriors</td>
+                            <td>Runs / wickets</td>
+                            <td class="fw-bold">42 / 2</td>
+                            <td class="text-muted">Player of match</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 fw-medium">Dev Shah</td>
+                            <td>NCC Warriors</td>
+                            <td>Runs</td>
+                            <td class="fw-bold">38</td>
+                            <td class="text-muted">Top order</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 fw-medium">Arjun Rao</td>
+                            <td>City College</td>
+                            <td>Runs</td>
+                            <td class="fw-bold">51</td>
+                            <td class="text-muted">Top scorer</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Result Entry Form -->
+    <div class="col-md-5 col-lg-4">
+        <!-- Result Entry -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4" style="background-color: var(--card-bg);">
+            <div class="card-header bg-transparent border-bottom p-4">
+                <h5 class="fw-bold mb-0">Result entry</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label class="small fw-semibold text-muted mb-1">Team A score</label>
+                        <input type="text" class="form-control fw-bold" value="156">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-semibold text-muted mb-1">Team B score</label>
+                        <input type="text" class="form-control fw-bold" value="148">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="small fw-semibold text-muted mb-1">Winner</label>
+                    <select class="form-select text-success fw-bold">
+                        <option>NCC Warriors</option>
+                        <option>City College</option>
+                    </select>
+                </div>
+                <div class="d-flex align-items-center text-success small fw-bold">
+                    <i class="bi bi-check-circle-fill me-2"></i> Saved • Match completed
+                </div>
+            </div>
+        </div>
+
+        <!-- Save Result -->
+        <div class="card border-0 shadow-sm rounded-4" style="background-color: var(--card-bg);">
+            <div class="card-header bg-transparent border-bottom p-4">
+                <h5 class="fw-bold mb-0">Save a result</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="mb-4">
+                    <label class="small fw-semibold text-muted mb-1">Result description</label>
+                    <textarea class="form-control text-muted" rows="4">NCC Warriors won by 8 runs.</textarea>
+                </div>
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox">
+                    <label class="form-check-label small text-muted">Confirm final scores before publishing</label>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-light w-50 fw-semibold text-muted border">Cancel</button>
+                    <button class="btn btn-brand w-50 fw-bold" style="background-color: #ea580c; color: white;" onclick="alert('Result Published!');">Save Result</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
