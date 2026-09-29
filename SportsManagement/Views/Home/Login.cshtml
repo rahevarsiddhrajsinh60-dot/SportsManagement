@@ -9,6 +9,7 @@
     <title>Login - SPORTIFY</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
             body {
                 font-family: 'Inter', sans-serif;
@@ -91,8 +92,7 @@
         <div class="auth-left">
             <div class="mb-5 pb-5">
                 <h5 class="fw-bold d-flex align-items-center mb-0" style="color: #f97316; letter-spacing: 1px;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-bullseye me-2" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z" /><path d="M8 13A5 5 0 1 1 8 3a5 5 0 0 1 0 10zm0 1A6 6 0 1 0 8 2a6 6 0 0 0 0 12z" /><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /><path d="M9.5 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" /></svg>
-                    SPORTIFY
+                    <i class="bi bi-bullseye me-2"></i> SPORTIFY
                 </h5>
                 <small style="color: #94a3b8; font-size: 0.7rem;">SPORTS MANAGEMENT SYSTEM</small>
             </div>
@@ -106,19 +106,31 @@
         <!-- Right Side -->
         <div class="auth-right">
 
-            <!-- LOGIN FORM -->
+            <!-- ASLI LOGIN FORM -->
             <div class="form-container" id="loginForm">
                 <h2 class="fw-bold mb-1" style="color: #0f172a;">Welcome back</h2>
                 <p class="text-muted mb-4 small">One login for administrators, players and coaches.</p>
 
-                <form asp-controller="Home" asp-action="Index">
+                <!-- Yahan Backend se connect kiya hai -->
+                <form asp-controller="Home" asp-action="Login" method="post">
+
+                    <!-- Agar password galat dala toh ye laal error dikhega -->
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="alert alert-danger small py-2 fw-bold text-center border-0 mb-3" style="border-radius: 6px;">
+                            <i class="bi bi-exclamation-circle-fill me-1"></i> @ViewBag.Error
+                        </div>
+                    }
+
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-muted">Email address</label>
-                        <input type="email" class="form-control" placeholder="name@college.edu" required>
+                        <!-- name="email" add kiya -->
+                        <input type="email" name="email" class="form-control" placeholder="name@college.edu" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-muted">Password</label>
-                        <input type="password" class="form-control" placeholder="••••••••" required>
+                        <!-- name="password" add kiya -->
+                        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-4 small">
                         <div class="form-check">
@@ -128,12 +140,7 @@
                         <a href="#" class="text-decoration-none" style="color: #f97316;">Forgot password?</a>
                     </div>
 
-                    <!-- Demo Login Buttons for Presentation -->
-                    <div class="d-flex gap-2 mb-4">
-                        <a asp-controller="Home" asp-action="Index" class="btn btn-dark w-100 fw-bold">Admin</a>
-                        <a asp-controller="Home" asp-action="PlayerDashboard" class="btn btn-primary w-100 fw-bold">Player</a>
-                        <a asp-controller="Home" asp-action="CoachDashboard" class="btn btn-warning w-100 fw-bold text-dark">Coach</a>
-                    </div>
+                    <button type="submit" class="btn-brand mb-4">Secure Login</button>
 
                     <div class="text-center small">
                         <span class="text-muted">New to SPORTIFY?</span>
@@ -142,36 +149,49 @@
                 </form>
             </div>
 
-            <!-- REGISTRATION FORM (Hidden by default) -->
+            <!-- ASLI REGISTRATION FORM -->
             <div class="form-container form-container-lg" id="regForm" style="display: none;">
                 <h2 class="fw-bold mb-1" style="color: #0f172a;">Create player account</h2>
-                <p class="text-muted mb-4 small">Register to join a campus sport. Coach and Admin accounts are assigned by an administrator.</p>
+                <p class="text-muted mb-4 small">Register to join a campus sport.</p>
 
-                <form asp-controller="Home" asp-action="Login">
+                <!-- Action ko 'Register' aur method 'post' kiya -->
+                <form asp-controller="Home" asp-action="Register" method="post">
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-muted">Full name</label>
-                            <input type="text" class="form-control" placeholder="Rahul Patel" required>
+                            <input type="text" name="fullName" class="form-control" placeholder="Rahul Patel" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-muted">Email address</label>
-                            <input type="email" class="form-control" placeholder="rahul@college.edu" required>
+                            <input type="email" name="email" class="form-control" placeholder="rahul@college.edu" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-muted">Mobile number</label>
-                            <input type="text" class="form-control" placeholder="98765 43210">
+                            <input type="text" name="mobile" class="form-control" placeholder="98765 43210">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-muted">Date of birth</label>
-                            <input type="date" class="form-control">
+                            <input type="date" name="dob" class="form-control">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-muted">Gender</label>
-                            <select class="form-control"><option>Male</option><option>Female</option></select>
+                            <select name="gender" class="form-control">
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-muted">Preferred sport</label>
-                            <select class="form-control"><option>Cricket</option><option>Football</option></select>
+                            <select name="sport" class="form-control">
+                                <option value="Cricket">Cricket</option>
+                                <option value="Football">Football</option>
+                                <option value="Basketball">Basketball</option>
+                            </select>
+                        </div>
+                        <!-- Naya Password Field taaki player login kar sake -->
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small text-muted">Create Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
                         </div>
                     </div>
 

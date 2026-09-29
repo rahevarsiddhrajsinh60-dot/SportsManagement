@@ -1,7 +1,6 @@
 ﻿@{
     ViewData["Title"] = "Match Details";
 }
-
 <div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
     <div>
         <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Match details</h2>
@@ -66,56 +65,71 @@
         </div>
     </div>
 
-    <!-- Right Column: Result Entry Form -->
+    <!-- Right Column: Result Entry Form CONNECTED TO BACKEND -->
     <div class="col-md-5 col-lg-4">
-        <!-- Result Entry -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4" style="background-color: var(--card-bg);">
-            <div class="card-header bg-transparent border-bottom p-4">
-                <h5 class="fw-bold mb-0">Result entry</h5>
-            </div>
-            <div class="card-body p-4">
-                <div class="row g-3 mb-3">
-                    <div class="col-6">
-                        <label class="small fw-semibold text-muted mb-1">Team A score</label>
-                        <input type="text" class="form-control fw-bold" value="156">
-                    </div>
-                    <div class="col-6">
-                        <label class="small fw-semibold text-muted mb-1">Team B score</label>
-                        <input type="text" class="form-control fw-bold" value="148">
-                    </div>
-                </div>
-                <div class="mb-4">
-                    <label class="small fw-semibold text-muted mb-1">Winner</label>
-                    <select class="form-select text-success fw-bold">
-                        <option>NCC Warriors</option>
-                        <option>City College</option>
-                    </select>
-                </div>
-                <div class="d-flex align-items-center text-success small fw-bold">
-                    <i class="bi bi-check-circle-fill me-2"></i> Saved • Match completed
-                </div>
-            </div>
-        </div>
 
-        <!-- Save Result -->
-        <div class="card border-0 shadow-sm rounded-4" style="background-color: var(--card-bg);">
-            <div class="card-header bg-transparent border-bottom p-4">
-                <h5 class="fw-bold mb-0">Save a result</h5>
+        <!-- Yahan form tag add kiya jo seedha SaveMatchResult action pe jayega -->
+        <form asp-controller="Home" asp-action="SaveMatchResult" method="post">
+
+            <!-- Hidden field backend me match dhoondhne ke liye -->
+            <input type="hidden" name="matchId" value="41" />
+
+            <!-- Result Entry -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4" style="background-color: var(--card-bg);">
+                <div class="card-header bg-transparent border-bottom p-4">
+                    <h5 class="fw-bold mb-0">Result entry</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="small fw-semibold text-muted mb-1">Team A score</label>
+                            <!-- name aur required add kiya -->
+                            <input type="text" name="teamAScore" class="form-control fw-bold" value="156" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="small fw-semibold text-muted mb-1">Team B score</label>
+                            <!-- name aur required add kiya -->
+                            <input type="text" name="teamBScore" class="form-control fw-bold" value="148" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="small fw-semibold text-muted mb-1">Winner</label>
+                        <!-- name add kiya -->
+                        <select name="winner" class="form-select text-success fw-bold" required>
+                            <option value="NCC Warriors" selected>NCC Warriors</option>
+                            <option value="City College">City College</option>
+                            <option value="Draw">Draw</option>
+                        </select>
+                    </div>
+                    <div class="d-flex align-items-center text-success small fw-bold">
+                        <i class="bi bi-check-circle-fill me-2"></i> Ready to publish
+                    </div>
+                </div>
             </div>
-            <div class="card-body p-4">
-                <div class="mb-4">
-                    <label class="small fw-semibold text-muted mb-1">Result description</label>
-                    <textarea class="form-control text-muted" rows="4">NCC Warriors won by 8 runs.</textarea>
+
+            <!-- Save Result -->
+            <div class="card border-0 shadow-sm rounded-4" style="background-color: var(--card-bg);">
+                <div class="card-header bg-transparent border-bottom p-4">
+                    <h5 class="fw-bold mb-0">Save a result</h5>
                 </div>
-                <div class="form-check mb-4">
-                    <input class="form-check-input" type="checkbox">
-                    <label class="form-check-label small text-muted">Confirm final scores before publishing</label>
-                </div>
-                <div class="d-flex gap-2">
-                    <button class="btn btn-light w-50 fw-semibold text-muted border">Cancel</button>
-                    <button class="btn btn-brand w-50 fw-bold" style="background-color: #ea580c; color: white;" onclick="alert('Result Published!');">Save Result</button>
+                <div class="card-body p-4">
+                    <div class="mb-4">
+                        <label class="small fw-semibold text-muted mb-1">Result description</label>
+                        <!-- name add kiya -->
+                        <textarea name="resultDescription" class="form-control text-muted" rows="4" required>NCC Warriors won by 8 runs.</textarea>
+                    </div>
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" required>
+                        <label class="form-check-label small text-muted">Confirm final scores before publishing</label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light w-50 fw-semibold text-muted border">Cancel</button>
+                        <!-- type="submit" kiya -->
+                        <button type="submit" class="btn-brand w-50 fw-bold" style="background-color: #ea580c; color: white;">Save Result</button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </form>
+
     </div>
 </div>

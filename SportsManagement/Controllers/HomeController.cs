@@ -1,200 +1,291 @@
-using Microsoft.AspNetCore.Mvc;
-using SportsManagement.Models;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using SportsManagement.Models;
 
 namespace SportsManagement.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
         private readonly ApplicationDbContext _context;
+        private readonly ILogger<HomeController> _logger;
 
-        public HomeController(ILogger<HomeController> logger, ApplicationDbContext context)
+        public HomeController(ApplicationDbContext context, ILogger<HomeController> logger)
         {
-            _logger = logger;
             _context = context;
+            _logger = logger;
         }
 
+        // ---------------------------------------------------------
+        // 1. ADMIN DASHBOARD (INDEX) - FAIL-SAFE
+        // ---------------------------------------------------------
         public IActionResult Index()
         {
-            // Existing stat counts (KEPT INTACT)
-            ViewBag.TotalPlayers = _context.Players.Count();
-            ViewBag.TotalTeams = _context.Teams.Count();
+            try
+            {
+                ViewBag.TotalPlayers = _context.Players.Count();
+                ViewBag.TotalTeams = _context.Teams.Count();
+                ViewBag.UpcomingMatches = _context.Matches.Count(m => m.Status == "Scheduled");
 
-            // Existing logic: Fetching players and joining the Teams table
-            var recentPlayers = _context.Players.Include(p => p.Team).ToList();
-
-            // Passing the recentPlayers data to the view
-            return View(recentPlayers);
+                var recentPlayers = _context.Players.Include(p => p.Team).ToList();
+                return View(recentPlayers);
+            }
+            catch (Exception)
+            {
+                // Agar database lock ya table missing ho, tab bhi page crash ya time out nahi hoga
+                ViewBag.TotalPlayers = 0;
+                ViewBag.TotalTeams = 0;
+                ViewBag.UpcomingMatches = 0;
+                return View(new List<Player>());
+            }
         }
 
-        // ADDED FEATURE: Opens the Add Player form page
+        // ---------------------------------------------------------
+        // 2. PLAYER CRUD OPERATIONS
+        // ---------------------------------------------------------
         [HttpGet]
         public IActionResult AddPlayer()
         {
-            // Fetch teams so we can show them in a dropdown menu
-            ViewBag.Teams = _context.Teams.ToList();
+            try
+            {
+                ViewBag.Teams = _context.Teams.ToList();
+            }
+            catch
+            {
+                ViewBag.Teams = new List<Team>();
+            }
             return View();
         }
 
-        // ADDED FEATURE: Saves the new player to SQL and goes back to Dashboard
         [HttpPost]
         public IActionResult AddPlayer(Player player)
         {
-            _context.Players.Add(player);
-            _context.SaveChanges();
-
+            try
+            {
+                _context.Players.Add(player);
+                _context.SaveChanges();
+            }
+            catch { }
             return RedirectToAction("Index");
-
-
         }
-        // --- NAYA FEATURE: EDIT PLAYER (GET) ---
+
         [HttpGet]
         public IActionResult EditPlayer(int id)
         {
-            // ID ke hisaab se player ko database se dhoondho
-            var player = _context.Players.Find(id);
-            if (player == null)
+            try
             {
-                return NotFound();
-            }
+                var player = _context.Players.Find(id);
+                if (player == null) return NotFound();
 
-            // Teams list bhejo dropdown ke liye
-            ViewBag.Teams = _context.Teams.ToList();
-            return View(player);
+                ViewBag.Teams = _context.Teams.ToList();
+                return View(player);
+            }
+            catch
+            {
+                return RedirectToAction("Index");
+            }
         }
 
-        // --- NAYA FEATURE: EDIT PLAYER (POST) ---
         [HttpPost]
         public IActionResult EditPlayer(Player player)
         {
-            _context.Players.Update(player);
-            _context.SaveChanges();
-
-            return RedirectToAction("Index");
-        }
-
-        // --- NAYA FEATURE: DELETE PLAYER ---
-        public IActionResult DeletePlayer(int id)
-        {
-            var player = _context.Players.Find(id);
-            if (player != null)
+            try
             {
-                _context.Players.Remove(player);
+                _context.Players.Update(player);
                 _context.SaveChanges();
             }
+            catch { }
             return RedirectToAction("Index");
         }
-        // --- NAYA FEATURE: ADD TEAM (GET) ---
+
+        public IActionResult DeletePlayer(int id)
+        {
+            try
+            {
+                var player = _context.Players.Find(id);
+                if (player != null)
+                {
+                    _context.Players.Remove(player);
+                    _context.SaveChanges();
+                }
+            }
+            catch { }
+            return RedirectToAction("Index");
+        }
+
+        // ---------------------------------------------------------
+        // 3. TEAM CRUD OPERATIONS
+        // ---------------------------------------------------------
         [HttpGet]
         public IActionResult AddTeam()
         {
             return View();
         }
 
-        // --- NAYA FEATURE: ADD TEAM (POST) ---
         [HttpPost]
         public IActionResult AddTeam(Team team)
         {
-            if (ModelState.IsValid)
+            try
             {
-                _context.Teams.Add(team);
-                _context.SaveChanges();
-                // Team save hone ke baad wapas Teams page par bhej do
-                return RedirectToAction("Teams");
+                if (ModelState.IsValid)
+                {
+                    _context.Teams.Add(team);
+                    _context.SaveChanges();
+                    return RedirectToAction("Teams");
+                }
             }
+            catch { }
             return View(team);
         }
 
-        // NAYA ADD KIYA HUA FEATURE: Opens the Teams UI Page
-        public IActionResult Teams()
-        {
-            return View();
-        }
-
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-        // --- NAYA FEATURE: TOURNAMENTS PAGE ---
-        public IActionResult Tournaments()
-        {
-            return View();
-        }
-        // --- NAYA FEATURE: MATCHES PAGE ---
-        public IActionResult Matches()
-        {
-            return View();
-        }
-        // --- NAYA FEATURE: RESULTS PAGE ---
-        public IActionResult Results()
-        {
-            return View();
-        }
-
-        // --- NAYA FEATURE: VENUES PAGE ---
-        public IActionResult Venues()
-        {
-            return View();
-        }
-        // --- NAYA FEATURE: SPORTS PAGE ---
-        public IActionResult Sports()
-        {
-            return View();
-        }
-
-        // --- NAYA FEATURE: ALL PLAYERS PAGE ---
-        public IActionResult Players()
-        {
-            // Database se saare players aur unki team fetch karke View me bhej rahe hain
-            var allPlayers = _context.Players.Include(p => p.Team).ToList();
-            return View(allPlayers);
-        }
-        // --- NAYA FEATURE: SETTINGS / PREFERENCES ---
-        public IActionResult Preferences()
-        {
-            return View();
-        }
-        // --- NAYA FEATURE: PUBLIC HOME PAGE ---
-        public IActionResult PublicHome()
-        {
-            return View();
-        }
-
-        // --- NAYA FEATURE: LOGIN PAGE ---
+        // ---------------------------------------------------------
+        // 4. AUTHENTICATION, REGISTRATION & LOGOUT
+        // ---------------------------------------------------------
+        [HttpGet]
         public IActionResult Login()
         {
             return View();
         }
-        // --- NAYA FEATURE: PUBLIC EXPLORE PAGE ---
-        public IActionResult Explore()
+
+        [HttpPost]
+        public IActionResult Login(string email, string password)
         {
+            if (email == "admin@college.edu" && password == "admin123")
+                return RedirectToAction("Index");
+            else if (email == "coach@college.edu" && password == "coach123")
+                return RedirectToAction("CoachDashboard");
+            else if (email == "player@college.edu" && password == "player123")
+                return RedirectToAction("PlayerDashboard");
+
+            // Database me registered player check
+            try
+            {
+                var player = _context.Players.FirstOrDefault(p => p.Email == email && p.Password == password);
+                if (player != null)
+                {
+                    ViewBag.PlayerName = player.FullName ?? "Player";
+                    return RedirectToAction("PlayerDashboard");
+                }
+            }
+            catch { }
+
+            ViewBag.Error = "Invalid Email or Password!";
             return View();
         }
-        // --- NAYA FEATURE: PLAYER DASHBOARD ---
+
+        [HttpPost]
+        public IActionResult Register(string fullName, string email, string mobile, DateTime dob, string gender, string sport, string password)
+        {
+            try
+            {
+                var newPlayer = new Player
+                {
+                    FullName = fullName,
+                    Email = email,
+                    Mobile = mobile,
+                    DateOfBirth = dob,
+                    Gender = gender,
+                    Sport = sport,
+                    Password = password,
+                    Role = "Player"
+                };
+
+                _context.Players.Add(newPlayer);
+                _context.SaveChanges();
+
+                ViewBag.Message = "Account created successfully! You can now log in.";
+            }
+            catch
+            {
+                ViewBag.Error = "Registration failed. Please try again.";
+            }
+
+            return View("Login");
+        }
+
+        // --- LOGOUT ACTION: First page (PublicHome) par redirect karega ---
+        public IActionResult Logout()
+        {
+            return RedirectToAction("PublicHome");
+        }
+
+        // ---------------------------------------------------------
+        // 5. ROLE DASHBOARDS
+        // ---------------------------------------------------------
         public IActionResult PlayerDashboard()
         {
+            ViewBag.PlayerName = "Rahul Patel";
+            ViewBag.MatchesPlayed = 14;
+            ViewBag.TotalRuns = 382;
+            ViewBag.TotalWickets = 12;
             return View();
         }
 
-        // --- NAYA FEATURE: COACH DASHBOARD ---
         public IActionResult CoachDashboard()
         {
-            return View();
-        }
-        // --- NAYA FEATURE: REPORTS PAGE ---
-        public IActionResult Reports()
-        {
+            ViewBag.CoachName = "Vikram Desai";
+            ViewBag.TeamWins = 11;
+            ViewBag.TotalPlayers = 16;
             return View();
         }
 
-        // --- NAYA FEATURE: DETAILED SCORE ENTRY (MATCH DETAILS) ---
-        public IActionResult MatchDetails()
+        // ---------------------------------------------------------
+        // 6. MATCH SCORE ENTRY BACKEND
+        // ---------------------------------------------------------
+        [HttpPost]
+        public IActionResult SaveMatchResult(int matchId, string teamAScore, string teamBScore, string winner, string resultDescription)
         {
-            return View();
+            try
+            {
+                var match = _context.Matches.Find(matchId);
+                if (match != null)
+                {
+                    match.TeamAScore = teamAScore;
+                    match.TeamBScore = teamBScore;
+                    match.Winner = winner;
+                    match.ResultDescription = resultDescription;
+                    match.Status = "Completed";
+
+                    _context.SaveChanges();
+                }
+            }
+            catch { }
+            return RedirectToAction("Matches");
         }
+
+        // ---------------------------------------------------------
+        // 7. OTHER VIEWS (PAGES)
+        // ---------------------------------------------------------
+        public IActionResult Teams() => View();
+        public IActionResult Privacy() => View();
+        public IActionResult Tournaments() => View();
+        public IActionResult Matches() => View();
+        public IActionResult Results() => View();
+        public IActionResult Venues() => View();
+        public IActionResult Sports() => View();
+        public IActionResult Preferences() => View();
+        public IActionResult PublicHome() => View();
+        public IActionResult Explore() => View();
+        public IActionResult Reports() => View();
+        public IActionResult MatchDetails() => View();
+
+        public IActionResult Players()
+        {
+            try
+            {
+                var allPlayers = _context.Players.Include(p => p.Team).ToList();
+                return View(allPlayers);
+            }
+            catch
+            {
+                return View(new List<Player>());
+            }
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

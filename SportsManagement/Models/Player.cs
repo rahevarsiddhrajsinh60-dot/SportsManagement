@@ -6,9 +6,10 @@ namespace SportsManagement.Models
     {
         [Key]
         public int PlayerId { get; set; }
-        public string FullName { get; set; }
 
-        // Added '?' to allow empty/null database values without crashing
+        // Yahan FullName me '?' add kar diya hai
+        public string? FullName { get; set; }
+
         public string? Email { get; set; }
         public int? TeamId { get; set; }
         public int? MatchesPlayed { get; set; }
@@ -16,7 +17,13 @@ namespace SportsManagement.Models
         public int TotalRuns { get; set; }
         public int TotalWickets { get; set; }
 
-        // Added '?' to allow players without a linked team
         public Team? Team { get; set; }
+
+        public string? Mobile { get; set; }
+        public DateTime? DateOfBirth { get; set; }
+        public string? Gender { get; set; }
+        public string? Sport { get; set; }
+        public string? Password { get; set; }
+        public string? Role { get; set; } = "Player";
     }
 }

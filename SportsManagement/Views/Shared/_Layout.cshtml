@@ -9,35 +9,39 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
-            /* COLOR THEMES (Light & Dark) */
+            /* 🌟 SUPER PREMIUM LIGHT MODE (Eye Soothing & Glassy) 🌟 */
+            /* 🌟 SUPER PREMIUM LIGHT MODE (Eye Soothing & Glassy) 🌟 */
             :root {
-                --bg-body: #f8fafc;
-                --nav-bg: rgba(255, 255, 255, 0.85);
+                --bg-body: #e2e8f0; /* Thoda solid grey-blue background taaki cards alag dikhein */
+                --nav-bg: rgba(248, 249, 250, 0.85);
+                --card-bg: #f8f9fa; /* Ekdum premium OFF-WHITE color cards ke liye */
                 --text-primary: #1e293b;
-                --text-secondary: #64748b;
-                --search-bg: #f1f5f9;
-                --search-focus-bg: #ffffff;
-                --border-color: rgba(226, 232, 240, 0.8);
-                --sidebar-bg: linear-gradient(195deg, #1e293b, #0f172a);
-                /* Overrides for Bootstrap elements in Index.cshtml */
-                --card-bg: #ffffff;
-                --table-color: #212529;
-                --table-border: #dee2e6;
+                --text-secondary: #475569;
+                --search-bg: #cbd5e1;
+                --search-focus-bg: #f8f9fa;
+                --border-color: rgba(148, 163, 184, 0.3); /* Thoda dark border separation ke liye */
+                --sidebar-bg: linear-gradient(180deg, #0b1120 0%, #1e3a8a 100%);
+                --table-color: #1e293b;
+                --table-border: rgba(148, 163, 184, 0.2);
+                /* Floating effect wali shadow jisse off-white cards upar uthe hue lagenge */
+                --card-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
             }
 
+            /* 🌙 MIDNIGHT PRO DARK MODE (Netflix/Spotify Vibe) 🌙 */
             body.dark-mode {
-                --bg-body: #0f172a;
-                --nav-bg: rgba(15, 23, 42, 0.85);
-                --text-primary: #f8fafc;
+                --bg-body: #050505; /* Deep rich canvas, standard grey nahi */
+                --nav-bg: rgba(10, 10, 12, 0.85);
+                --card-bg: #111116; /* Pitch dark cards with subtle contrast */
+                --text-primary: #f8fafc; /* Bright but soft off-white text */
                 --text-secondary: #94a3b8;
-                --search-bg: #1e293b;
-                --search-focus-bg: #0f172a;
+                --search-bg: #1a202c;
+                --search-focus-bg: #000000;
                 --border-color: rgba(255, 255, 255, 0.08);
-                --sidebar-bg: linear-gradient(195deg, #020617, #0b1120);
-                /* Overrides for dashboard */
-                --card-bg: #1e293b;
-                --table-color: #f8fafc;
-                --table-border: rgba(255, 255, 255, 0.1);
+                --sidebar-bg: linear-gradient(180deg, #000000 0%, #0a0a0c 100%); /* Pitch black premium sidebar */
+                --table-color: #f1f5f9;
+                --table-border: rgba(255, 255, 255, 0.05);
+                /* Depth ke liye subtle inner glow aur heavy outer shadow */
+                --card-shadow: 0 8px 30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
             }
 
             body {
@@ -45,7 +49,40 @@
                 color: var(--text-primary);
                 font-family: 'Inter', sans-serif;
                 overflow-x: hidden;
-                transition: background-color 0.4s ease, color 0.4s ease;
+                transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1), color 0.5s ease;
+            }
+
+            /* 💎 CREATIVE CARD DESIGN & HOVER EFFECTS 💎 */
+            .card, .stat-box, .tourney-card {
+                background-color: var(--card-bg) !important;
+                border: 1px solid var(--border-color) !important;
+                box-shadow: var(--card-shadow) !important;
+                border-radius: 16px !important; /* Ekdum modern rounded corners */
+                transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+            }
+
+                /* Jab mouse card par jayega toh card thoda upar aayega aur halka SPORTIFY ORANGE glow karega */
+                .card:hover, .stat-box:hover, .tourney-card:hover {
+                    transform: translateY(-6px);
+                    box-shadow: 0 20px 25px -5px rgba(249, 115, 22, 0.15), 0 10px 10px -5px rgba(249, 115, 22, 0.04) !important;
+                    border-color: rgba(249, 115, 22, 0.3) !important; /* Halka sa orange border on hover */
+                }
+
+            /* 🪟 GLASSMORPHISM NAVBAR (Apple jaisa blur effect) 🪟 */
+            .top-navbar {
+                background: var(--nav-bg);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border-bottom: 1px solid var(--border-color);
+                transition: all 0.4s ease;
+            }
+
+            /* Cards me depth lane ke liye shadow add kiya */
+            .card, .stat-box, .tourney-card {
+                background-color: var(--card-bg) !important;
+                border: 1px solid var(--border-color) !important;
+                box-shadow: var(--shadow-md) !important;
+                transition: transform 0.2s, box-shadow 0.2s;
             }
 
             /* --- CUSTOM SCROLLBAR FIX --- */
@@ -284,8 +321,8 @@
         <div class="menu-list">
             <a asp-controller="Home" asp-action="Preferences"><i class="bi bi-gear-fill sidebar-icon"></i> Preferences</a>
             <!-- Logout par click karne se ek sweet alert aayega aur Dashboard par chala jayega -->
-            <a asp-controller="Home" asp-action="Index" onclick="alert('Logged out successfully!');" class="text-danger mt-2">
-                <i class="bi bi-box-arrow-right sidebar-icon"></i> Logout
+            <a href="/Home/Logout" class="btn btn-outline-danger">
+                Logout
             </a>
         </div>
     </nav>
