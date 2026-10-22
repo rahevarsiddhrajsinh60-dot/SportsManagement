@@ -222,6 +222,19 @@ namespace SportsManagement.Controllers
             ViewBag.MatchesPlayed = 14;
             ViewBag.TotalRuns = 382;
             ViewBag.TotalWickets = 12;
+
+            try
+            {
+                ViewBag.AllPlayers = _context.Players.Include(p => p.Team).ToList();
+                ViewBag.AllTeams = _context.Teams.ToList();
+                ViewBag.AllMatches = _context.Matches.ToList();
+            }
+            catch
+            {
+                ViewBag.AllPlayers = new List<Player>();
+                ViewBag.AllTeams = new List<Team>();
+                ViewBag.AllMatches = new List<Match>();
+            }
             return View();
         }
 
@@ -230,6 +243,19 @@ namespace SportsManagement.Controllers
             ViewBag.CoachName = "Vikram Desai";
             ViewBag.TeamWins = 11;
             ViewBag.TotalPlayers = 16;
+
+            try
+            {
+                ViewBag.AllPlayers = _context.Players.Include(p => p.Team).ToList();
+                ViewBag.AllTeams = _context.Teams.ToList();
+                ViewBag.AllMatches = _context.Matches.ToList();
+            }
+            catch
+            {
+                ViewBag.AllPlayers = new List<Player>();
+                ViewBag.AllTeams = new List<Team>();
+                ViewBag.AllMatches = new List<Match>();
+            }
             return View();
         }
 

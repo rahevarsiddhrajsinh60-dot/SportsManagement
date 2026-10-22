@@ -1,6 +1,7 @@
 ﻿@{
     ViewData["Title"] = "Player Dashboard - SPORTIFY";
     Layout = null;
+    var dbPlayers = ViewBag.AllPlayers as List<SportsManagement.Models.Player> ?? new List<SportsManagement.Models.Player>();
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -10,347 +11,551 @@
     <title>@ViewData["Title"]</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
             :root {
-                --bg-main: #f4f7fe;
+                --bg-canvas: #e2e8f0;
+                --bg-header: #ffffff;
                 --bg-card: #ffffff;
-                --text-main: #1b254b;
-                --text-muted: #8f9bba;
-                --border-color: #e2e8f0;
-                --sidebar-bg: #ffffff;
-                --accent: #4318FF;
-                --accent-light: rgba(67, 24, 255, 0.1);
-                --shadow: 0px 18px 40px rgba(112, 144, 176, 0.12);
+                --bg-box: #f8fafc;
+                --text-main: #0f172a;
+                --text-muted: #64748b;
+                --border-clr: #cbd5e1;
+                --shadow: 0 4px 15px rgba(15, 23, 42, 0.07);
+                --accent: #f59e0b;
             }
 
-            [data-theme="dark"] {
-                --bg-main: #0b1437;
-                --bg-card: #111c44;
-                --text-main: #ffffff;
-                --text-muted: #a3aed1;
-                --border-color: rgba(255, 255, 255, 0.1);
-                --sidebar-bg: #111c44;
-                --accent: #7551FF;
-                --accent-light: rgba(117, 81, 255, 0.15);
-                --shadow: 0px 18px 40px rgba(0, 0, 0, 0.4);
+            body.dark-mode {
+                --bg-canvas: #0b0f19;
+                --bg-header: #111827;
+                --bg-card: #111827;
+                --bg-box: #1e293b;
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --border-clr: #334155;
+                --shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
             }
 
             body {
                 font-family: 'Inter', sans-serif;
-                background-color: var(--bg-main);
+                background-color: var(--bg-canvas);
                 color: var(--text-main);
-                transition: all 0.3s ease;
-                overflow-x: hidden;
+                margin: 0;
+                transition: background-color 0.2s, color 0.2s;
             }
 
-            /* SIDEBAR */
-            .sidebar {
-                width: 280px;
-                background-color: var(--sidebar-bg);
+            /* SPORTIFY SIDEBAR */
+            .sp-sidebar {
+                width: 245px;
+                background-color: #0d1321;
                 min-height: 100vh;
                 position: fixed;
-                left: 0;
                 top: 0;
-                border-right: 1px solid var(--border-color);
-                padding: 30px 20px;
+                left: 0;
                 display: flex;
                 flex-direction: column;
-                transition: all 0.3s ease;
+                justify-content: space-between;
                 z-index: 1000;
+                border-right: 1px solid #1e293b;
             }
 
-            .logo-area {
+            .sp-brand {
+                padding: 22px 20px;
                 display: flex;
                 align-items: center;
-                gap: 15px;
-                margin-bottom: 40px;
-                padding: 0 10px;
+                gap: 12px;
+                border-bottom: 1px solid rgba(255,255,255,0.07);
             }
 
-            .logo-icon {
-                width: 45px;
-                height: 45px;
-                background: var(--accent);
-                color: #fff;
-                border-radius: 12px;
+            .sp-logo-ring {
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                border: 3px solid #f59e0b;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 24px;
-                box-shadow: 0 10px 20px var(--accent-light);
+                color: #f59e0b;
+                font-weight: 800;
             }
 
-            .nav-menu {
+            .sp-nav {
+                padding: 16px 0;
                 display: flex;
                 flex-direction: column;
-                gap: 10px;
-                flex-grow: 1;
             }
 
-            .nav-item {
+            .sp-nav-link {
+                padding: 13px 24px;
+                color: #94a3b8;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: 500;
+                border-left: 3px solid transparent;
+                cursor: pointer;
+                transition: all 0.2s;
                 display: flex;
                 align-items: center;
-                gap: 15px;
-                padding: 15px 20px;
-                color: var(--text-muted);
-                text-decoration: none;
-                border-radius: 16px;
-                font-weight: 600;
-                transition: all 0.3s ease;
+                gap: 10px;
             }
 
-                .nav-item:hover {
-                    background-color: var(--accent-light);
-                    color: var(--accent);
-                }
-
-                .nav-item.active {
-                    background-color: var(--accent);
+                .sp-nav-link:hover {
                     color: #ffffff;
-                    box-shadow: 0 10px 20px var(--accent-light);
+                    background-color: rgba(255,255,255,0.04);
                 }
 
-            /* MAIN CONTENT */
-            .main-content {
-                margin-left: 280px;
-                padding: 40px;
+                .sp-nav-link.active {
+                    color: #ffffff;
+                    background-color: #172033;
+                    border-left-color: #f59e0b;
+                    font-weight: 600;
+                }
+
+            /* MAIN WRAPPER */
+            .sp-main {
+                margin-left: 245px;
                 min-height: 100vh;
             }
 
-            /* TOPBAR */
-            .topbar {
+            .sp-topbar {
+                background-color: var(--bg-header);
+                border-bottom: 1.5px solid var(--border-clr);
+                padding: 14px 36px;
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
-                margin-bottom: 40px;
             }
 
-            .theme-btn {
-                background: var(--bg-card);
-                border: 1px solid var(--border-color);
-                color: var(--text-main);
-                width: 50px;
-                height: 50px;
-                border-radius: 50%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 20px;
-                cursor: pointer;
-                box-shadow: var(--shadow);
-                transition: all 0.3s ease;
+            .sp-content {
+                padding: 32px 36px;
             }
 
-                .theme-btn:hover {
-                    transform: translateY(-3px);
-                    color: var(--accent);
-                }
-
-            /* CARDS */
-            .b-card {
+            /* HIGH CONTRAST CARDS */
+            .ui-card {
                 background-color: var(--bg-card);
-                border-radius: 24px;
-                padding: 25px;
-                border: 1px solid var(--border-color);
+                border: 1.5px solid var(--border-clr);
+                border-radius: 12px;
+                padding: 22px;
                 box-shadow: var(--shadow);
-                transition: all 0.3s ease;
                 height: 100%;
             }
 
-                .b-card:hover {
-                    transform: translateY(-5px);
-                    border-color: var(--accent);
+            .ui-subbox {
+                background-color: var(--bg-box);
+                border: 1px solid var(--border-clr);
+                border-radius: 10px;
+                padding: 16px;
+            }
+
+            .lbl-sm {
+                font-size: 13px;
+                color: var(--text-muted);
+                font-weight: 500;
+                margin-bottom: 6px;
+            }
+
+            .val-lg {
+                font-size: 26px;
+                font-weight: 800;
+                color: var(--text-main);
+                margin-bottom: 4px;
+            }
+
+            .sub-sm {
+                font-size: 13px;
+                color: var(--text-muted);
+            }
+
+            .section-view {
+                display: none;
+            }
+
+                .section-view.active {
+                    display: block;
                 }
 
-            .stat-icon {
-                width: 50px;
-                height: 50px;
-                border-radius: 50%;
-                background: var(--accent-light);
-                color: var(--accent);
+            .theme-switch {
+                background-color: var(--bg-box);
+                border: 1.5px solid var(--border-clr);
+                color: var(--text-main);
+                width: 38px;
+                height: 38px;
+                border-radius: 8px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 24px;
+                cursor: pointer;
             }
 
-            .match-banner {
-                background: linear-gradient(135deg, var(--accent) 0%, #111c44 100%);
-                border-radius: 24px;
-                padding: 30px;
-                color: white;
-                position: relative;
-                overflow: hidden;
-                box-shadow: 0 15px 30px var(--accent-light);
+            .pill-won {
+                background: rgba(16, 185, 129, 0.15);
+                color: #10b981;
+                padding: 4px 12px;
+                border-radius: 6px;
+                font-size: 12px;
+                font-weight: 700;
             }
 
-            .vs-circle {
-                width: 40px;
-                height: 40px;
-                border-radius: 50%;
-                background: rgba(255,255,255,0.2);
-                backdrop-filter: blur(5px);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-weight: 800;
+            .table-custom {
+                color: var(--text-main);
             }
+
+                .table-custom th {
+                    color: var(--text-muted);
+                    font-weight: 600;
+                    font-size: 13px;
+                    border-bottom: 2px solid var(--border-clr);
+                }
+
+                .table-custom td {
+                    border-bottom: 1px solid var(--border-clr);
+                    padding: 14px 8px;
+                }
     </style>
 </head>
 <body>
+
     <!-- SIDEBAR -->
-    <div class="sidebar">
-        <div class="logo-area">
-            <div class="logo-icon"><i class="bi bi-lightning-fill"></i></div>
-            <div>
-                <h4 class="mb-0 fw-bold">SPORTIFY</h4>
-                <small class="text-muted">Player Portal</small>
+    <div class="sp-sidebar">
+        <div>
+            <div class="sp-brand">
+                <div class="sp-logo-ring"><i class="bi bi-bullseye"></i></div>
+                <div>
+                    <div class="text-white fw-bold" style="font-size: 15px; letter-spacing: 0.6px;">SPORTIFY</div>
+                    <div style="font-size: 9px; color: #94a3b8;">SPORTS MANAGEMENT SYSTEM</div>
+                </div>
+            </div>
+
+            <div class="sp-nav">
+                <a class="sp-nav-link active" id="nav-dashboard" onclick="openSection('dashboard', 'Dashboard')">Dashboard</a>
+                <a class="sp-nav-link" id="nav-profile" onclick="openSection('profile', 'My Profile')">My Profile</a>
+                <a class="sp-nav-link" id="nav-team" onclick="openSection('team', 'My Team')">My Team</a>
+                <a class="sp-nav-link" id="nav-tournaments" onclick="openSection('tournaments', 'Tournaments')">Tournaments</a>
+                <a class="sp-nav-link" id="nav-matches" onclick="openSection('matches', 'Matches')">Matches</a>
+                <a class="sp-nav-link" id="nav-results" onclick="openSection('results', 'Results')">Results</a>
+                <a class="sp-nav-link" id="nav-performance" onclick="openSection('performance', 'My Performance')">My Performance</a>
             </div>
         </div>
 
-        <!-- Yahan saare Admin links hata kar safe Player links daale hain -->
-        <div class="nav-menu">
-            <a href="/Home/PlayerDashboard" class="nav-item active"><i class="bi bi-grid-fill"></i> Dashboard</a>
-            <a href="#" class="nav-item"><i class="bi bi-person-badge"></i> My Profile</a>
-            <a href="#" class="nav-item"><i class="bi bi-shield-fill"></i> My Team</a>
-            <a href="#" class="nav-item"><i class="bi bi-trophy-fill"></i> Tournaments</a>
-            <a href="#" class="nav-item"><i class="bi bi-clock-history"></i> Match History</a>
+        <div class="p-3 border-top border-secondary border-opacity-25">
+            <a href="/Home/Logout" class="sp-nav-link text-danger py-2">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </a>
         </div>
-
-        <a href="/Home/Logout" class="nav-item text-danger mt-auto" style="background: rgba(220, 53, 69, 0.1);">
-            <i class="bi bi-box-arrow-left"></i> Logout
-        </a>
     </div>
 
     <!-- MAIN AREA -->
-    <div class="main-content">
-        <!-- TOPBAR -->
-        <div class="topbar">
-            <div>
-                <h2 class="fw-bold mb-1">Hi, @(ViewBag.PlayerName ?? "Rahul Patel") 👋</h2>
-                <p class="text-muted mb-0">Ready for your next game?</p>
+    <div class="sp-main">
+        <!-- TOP HEADER -->
+        <div class="sp-topbar">
+            <div style="font-size: 13px; color: var(--text-muted);">
+                SPORTIFY / Player / <span id="bc-title" class="fw-bold" style="color: var(--text-main);">Dashboard</span>
             </div>
             <div class="d-flex align-items-center gap-3">
-                <button class="theme-btn" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i></button>
-                <div class="d-flex align-items-center gap-3 bg-card p-2 pr-4 rounded-pill" style="background: var(--bg-card); border: 1px solid var(--border-color); padding-right: 20px;">
-                    <img src="https://ui-avatars.com/api/?name=@(ViewBag.PlayerName ?? "Rahul")&background=random&color=fff" class="rounded-circle" width="45" height="45" />
-                    <div>
-                        <h6 class="mb-0 fw-bold">@(ViewBag.PlayerName ?? "Rahul")</h6>
-                        <small class="text-muted">Player</small>
-                    </div>
+                <button class="theme-switch" id="themeBtn" title="Toggle Dark/Light Mode">
+                    <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold px-2 py-1 rounded" style="background: var(--bg-box); border: 1px solid var(--border-clr); font-size: 13px;">P</span>
+                    <span class="fw-bold" style="font-size: 14px;">Player Account</span>
                 </div>
             </div>
         </div>
 
-        <!-- STATS ROW -->
-        <div class="row g-4 mb-4">
-            <div class="col-md-3">
-                <div class="b-card d-flex align-items-center gap-3">
-                    <div class="stat-icon"><i class="bi bi-award-fill"></i></div>
-                    <div>
-                        <small class="text-muted fw-bold text-uppercase">Matches</small>
-                        <h3 class="fw-bold mb-0">@(ViewBag.MatchesPlayed ?? 14)</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="b-card d-flex align-items-center gap-3">
-                    <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;"><i class="bi bi-activity"></i></div>
-                    <div>
-                        <small class="text-muted fw-bold text-uppercase">Total Runs</small>
-                        <h3 class="fw-bold mb-0">@(ViewBag.TotalRuns ?? 382)</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="b-card d-flex align-items-center gap-3">
-                    <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;"><i class="bi bi-record-circle"></i></div>
-                    <div>
-                        <small class="text-muted fw-bold text-uppercase">Wickets</small>
-                        <h3 class="fw-bold mb-0">@(ViewBag.TotalWickets ?? 12)</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="b-card d-flex align-items-center gap-3">
-                    <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;"><i class="bi bi-fire"></i></div>
-                    <div>
-                        <small class="text-muted fw-bold text-uppercase">Win Rate</small>
-                        <h3 class="fw-bold mb-0">64%</h3>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- CONTENT SECTIONS -->
+        <div class="sp-content">
 
-        <!-- MATCH BANNER -->
-        <div class="row g-4">
-            <div class="col-lg-8">
-                <div class="match-banner">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <span class="badge bg-light text-dark px-3 py-2 rounded-pill fw-bold">NEXT FIXTURE</span>
-                        <div class="fw-bold"><i class="bi bi-geo-alt-fill text-warning"></i> College Ground</div>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="text-center">
-                            <h2 class="fw-bold mb-0">NCC Warriors</h2>
-                            <p class="text-white-50">Home</p>
-                        </div>
-                        <div class="vs-circle">VS</div>
-                        <div class="text-center">
-                            <h2 class="fw-bold mb-0">City College</h2>
-                            <p class="text-white-50">Away</p>
+            <!-- 1. DASHBOARD -->
+            <div id="sec-dashboard" class="section-view active">
+                <h2 class="fw-bold mb-1">Welcome, @(ViewBag.PlayerName ?? "Rahul")</h2>
+                <p style="color: var(--text-muted);" class="mb-4">Your upcoming games and performance at a glance.</p>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3">
+                        <div class="ui-card">
+                            <div class="lbl-sm">My team</div>
+                            <div class="val-lg">NCC Warriors</div>
+                            <div class="sub-sm">Cricket</div>
                         </div>
                     </div>
-                    <hr style="border-color: rgba(255,255,255,0.2);" />
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div><i class="bi bi-calendar-event me-2"></i> 13 October 2026 • 04:00 PM</div>
-                        <button class="btn btn-light fw-bold px-4 rounded-pill">View Details</button>
+                    <div class="col-md-3">
+                        <div class="ui-card">
+                            <div class="lbl-sm">Next match</div>
+                            <div class="val-lg">13 Oct</div>
+                            <div class="sub-sm">vs City College</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="ui-card">
+                            <div class="lbl-sm">Tournaments</div>
+                            <div class="val-lg">2</div>
+                            <div class="sub-sm">Registered</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="ui-card">
+                            <div class="lbl-sm">Matches played</div>
+                            <div class="val-lg">@(ViewBag.MatchesPlayed ?? 14)</div>
+                            <div class="sub-sm">9 wins</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-8">
+                        <div class="ui-card">
+                            <h6 class="fw-bold mb-3">Upcoming match</h6>
+                            <div class="small fw-bold mb-3" style="color: var(--text-muted);">INTER-COLLEGE CRICKET CUP • CRICKET</div>
+                            <div class="ui-subbox d-flex justify-content-between align-items-center mb-3 py-4 px-4">
+                                <h3 class="fw-bold mb-0">NCC Warriors</h3>
+                                <span class="fw-bold fs-5" style="color: #f59e0b;">VS</span>
+                                <h3 class="fw-bold mb-0">City College</h3>
+                            </div>
+                            <div class="sub-sm mb-3">13 October 2026 • 4:00 PM • College Ground</div>
+                            <button class="btn btn-sm fw-bold px-3 py-2" style="border: 1.5px solid var(--border-clr); color: var(--text-main);" onclick="openSection('matches', 'Matches')">
+                                View Match
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="ui-card">
+                            <h6 class="fw-bold mb-3">My performance</h6>
+                            <div class="row g-3 text-center">
+                                <div class="col-6">
+                                    <div class="ui-subbox">
+                                        <div class="lbl-sm">Matches</div>
+                                        <div class="val-lg mb-0">@(ViewBag.MatchesPlayed ?? 14)</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="ui-subbox">
+                                        <div class="lbl-sm">Wins</div>
+                                        <div class="val-lg mb-0">9</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="ui-subbox">
+                                        <div class="lbl-sm">Runs</div>
+                                        <div class="val-lg mb-0">@(ViewBag.TotalRuns ?? 382)</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="ui-subbox">
+                                        <div class="lbl-sm">Wickets</div>
+                                        <div class="val-lg mb-0">@(ViewBag.TotalWickets ?? 12)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ui-card">
+                    <h6 class="fw-bold mb-3">Recent results</h6>
+                    <table class="table table-custom mb-0">
+                        <thead>
+                            <tr><th>Opponent</th><th>Tournament</th><th>Date</th><th>Score</th><th>Result</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-bold">vs City College</td>
+                                <td>Inter-College Cricket Cup</td>
+                                <td>24 Sep 2026</td>
+                                <td>156/4 - 148/8</td>
+                                <td><span class="pill-won">Won</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">vs Silver Oak</td>
+                                <td>Inter-College Cricket Cup</td>
+                                <td>18 Sep 2026</td>
+                                <td>172/5 - 160/9</td>
+                                <td><span class="pill-won">Won</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. MY PROFILE -->
+            <div id="sec-profile" class="section-view">
+                <h2 class="fw-bold mb-1">My Profile</h2>
+                <p style="color: var(--text-muted);" class="mb-4">Manage your personal athlete details and sport preferences.</p>
+                <div class="ui-card">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="lbl-sm">Full Name</label>
+                            <input type="text" class="form-control" style="background: var(--bg-box); color: var(--text-main); border-color: var(--border-clr);" value="Rahul Patel" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="lbl-sm">Official Email</label>
+                            <input type="email" class="form-control" style="background: var(--bg-box); color: var(--text-main); border-color: var(--border-clr);" value="player@college.edu" readonly />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="lbl-sm">Sport</label>
+                            <input type="text" class="form-control" style="background: var(--bg-box); color: var(--text-main); border-color: var(--border-clr);" value="Cricket" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="lbl-sm">Playing Role</label>
+                            <input type="text" class="form-control" style="background: var(--bg-box); color: var(--text-main); border-color: var(--border-clr);" value="Batting All-Rounder" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="lbl-sm">Team</label>
+                            <input type="text" class="form-control" style="background: var(--bg-box); color: var(--text-main); border-color: var(--border-clr);" value="NCC Warriors" readonly />
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-warning fw-bold px-4" onclick="alert('Profile updated successfully!')">Save Profile</button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="col-lg-4">
-                <div class="b-card">
-                    <h5 class="fw-bold mb-4">Recent Games</h5>
-                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3" style="border-bottom: 1px solid var(--border-color);">
-                        <div>
-                            <h6 class="fw-bold mb-0">vs Silver Oak</h6>
-                            <small class="text-muted">Won by 4 wkts</small>
+            <!-- 3. MY TEAM -->
+            <div id="sec-team" class="section-view">
+                <h2 class="fw-bold mb-1">My Team — NCC Warriors</h2>
+                <p style="color: var(--text-muted);" class="mb-4">Coach: Vikram Desai • Home Venue: College Ground</p>
+                <div class="ui-card">
+                    <h6 class="fw-bold mb-3">Team Squad Members</h6>
+                    <table class="table table-custom mb-0">
+                        <thead>
+                            <tr><th>Player Name</th><th>Sport / Role</th><th>Email</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="fw-bold">Rahul Patel (Captain)</td><td>Cricket • All-Rounder</td><td>player@college.edu</td><td><span class="pill-won">Active</span></td></tr>
+                            <tr><td class="fw-bold">Aarav Sharma</td><td>Cricket • Opening Batter</td><td>aarav@college.edu</td><td><span class="pill-won">Active</span></td></tr>
+                            <tr><td class="fw-bold">Karan Verma</td><td>Cricket • Fast Bowler</td><td>karan@college.edu</td><td><span class="pill-won">Active</span></td></tr>
+                            @foreach (var p in dbPlayers)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@p.FullName</td>
+                                    <td>@(p.Sport ?? "Cricket") • @(p.Role ?? "Player")</td>
+                                    <td>@p.Email</td>
+                                    <td><span class="pill-won">Active</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. TOURNAMENTS -->
+            <div id="sec-tournaments" class="section-view">
+                <h2 class="fw-bold mb-1">Tournaments</h2>
+                <p style="color: var(--text-muted);" class="mb-4">Tournaments your team is registered in for the 2026 season.</p>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="ui-card">
+                            <span class="pill-won mb-2 d-inline-block">Ongoing • Finals</span>
+                            <h4 class="fw-bold mt-2">Inter-College Cricket Cup 2026</h4>
+                            <p class="sub-sm">8 College Teams • T20 Format • Venue: College Ground</p>
+                            <div class="ui-subbox mt-3">
+                                <strong>Next Game:</strong> Finals vs City College (13 Oct 2026)
+                            </div>
                         </div>
-                        <span class="badge bg-success px-2 py-1">Win</span>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3" style="border-bottom: 1px solid var(--border-color);">
-                        <div>
-                            <h6 class="fw-bold mb-0">vs L.D. Engg</h6>
-                            <small class="text-muted">Lost by 2 runs</small>
+                    <div class="col-md-6">
+                        <div class="ui-card">
+                            <span class="badge bg-primary mb-2">Registered • Upcoming</span>
+                            <h4 class="fw-bold mt-2">Gujarat University Zonal Trophy</h4>
+                            <p class="sub-sm">16 Teams • Knockout Format • Venue: University Stadium</p>
+                            <div class="ui-subbox mt-3">
+                                <strong>Starts:</strong> 05 November 2026
+                            </div>
                         </div>
-                        <span class="badge bg-danger px-2 py-1">Loss</span>
                     </div>
                 </div>
             </div>
+
+            <!-- 5. MATCHES -->
+            <div id="sec-matches" class="section-view">
+                <h2 class="fw-bold mb-1">Matches Schedule</h2>
+                <p style="color: var(--text-muted);" class="mb-4">All upcoming and scheduled fixtures for NCC Warriors.</p>
+                <div class="ui-card">
+                    <div class="ui-subbox d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <div class="small fw-bold text-warning">INTER-COLLEGE CRICKET CUP • FINAL</div>
+                            <h5 class="fw-bold mb-1 mt-1">NCC Warriors vs City College</h5>
+                            <div class="sub-sm">13 October 2026 • 4:00 PM • College Ground</div>
+                        </div>
+                        <span class="badge bg-warning text-dark px-3 py-2 fw-bold">Upcoming</span>
+                    </div>
+                    <div class="ui-subbox d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="small fw-bold text-primary">GUJARAT UNIVERSITY ZONAL TROPHY • ROUND 1</div>
+                            <h5 class="fw-bold mb-1 mt-1">NCC Warriors vs L.D. Engineering</h5>
+                            <div class="sub-sm">06 November 2026 • 2:00 PM • University Ground</div>
+                        </div>
+                        <span class="badge bg-secondary px-3 py-2 fw-bold">Scheduled</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. RESULTS -->
+            <div id="sec-results" class="section-view">
+                <h2 class="fw-bold mb-1">Match Results</h2>
+                <p style="color: var(--text-muted);" class="mb-4">Completed games and final scorecards.</p>
+                <div class="ui-card">
+                    <table class="table table-custom mb-0">
+                        <thead>
+                            <tr><th>Fixture</th><th>Date</th><th>Team Scores</th><th>Summary</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-bold">NCC Warriors vs City College</td>
+                                <td>24 Sep 2026</td>
+                                <td>156/4 (20) vs 148/8 (20)</td>
+                                <td>NCC Warriors won by 8 runs</td>
+                                <td><span class="pill-won">Won</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">NCC Warriors vs Silver Oak</td>
+                                <td>18 Sep 2026</td>
+                                <td>172/5 (20) vs 160/9 (20)</td>
+                                <td>NCC Warriors won by 12 runs</td>
+                                <td><span class="pill-won">Won</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 7. MY PERFORMANCE -->
+            <div id="sec-performance" class="section-view">
+                <h2 class="fw-bold mb-1">My Performance</h2>
+                <p style="color: var(--text-muted);" class="mb-4">Your detailed batting, bowling, and fielding statistics.</p>
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3"><div class="ui-card"><div class="lbl-sm">Matches Played</div><div class="val-lg">14</div><div class="sub-sm">100% Attendance</div></div></div>
+                    <div class="col-md-3"><div class="ui-card"><div class="lbl-sm">Total Runs</div><div class="val-lg">382</div><div class="sub-sm">Avg: 34.7 • SR: 142.0</div></div></div>
+                    <div class="col-md-3"><div class="ui-card"><div class="lbl-sm">Total Wickets</div><div class="val-lg">12</div><div class="sub-sm">Best: 3/22 • Econ: 5.1</div></div></div>
+                    <div class="col-md-3"><div class="ui-card"><div class="lbl-sm">Player Rank</div><div class="val-lg text-warning">#1</div><div class="sub-sm">Team MVP Leader</div></div></div>
+                </div>
+            </div>
+
         </div>
     </div>
 
     <script>
-            const themeBtn = document.getElementById('themeToggle');
+            function openSection(key, title) {
+                document.querySelectorAll('.section-view').forEach(s => s.classList.remove('active'));
+                document.getElementById('sec-' + key).classList.add('active');
+                document.querySelectorAll('.sp-nav-link').forEach(l => l.classList.remove('active'));
+                document.getElementById('nav-' + key).classList.add('active');
+                document.getElementById('bc-title').innerText = title;
+            }
+
+            const themeBtn = document.getElementById('themeBtn');
             const themeIcon = document.getElementById('themeIcon');
 
-            // Dark Mode Logic
-            let isDark = localStorage.getItem('sportify_ui') === 'dark';
-            if (isDark) { document.documentElement.setAttribute('data-theme', 'dark'); themeIcon.className = 'bi bi-sun-fill text-warning'; }
+            if (localStorage.getItem('sportify_theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeIcon.className = 'bi bi-sun-fill text-warning';
+            }
 
             themeBtn.addEventListener('click', () => {
-                isDark = !isDark;
-                if (isDark) {
-                    document.documentElement.setAttribute('data-theme', 'dark');
-                    localStorage.setItem('sportify_ui', 'dark');
-                    themeIcon.className = 'bi bi-sun-fill text-warning';
-                } else {
-                    document.documentElement.removeAttribute('data-theme');
-                    localStorage.setItem('sportify_ui', 'light');
-                    themeIcon.className = 'bi bi-moon-fill';
-                }
+                document.body.classList.toggle('dark-mode');
+                const isDark = document.body.classList.contains('dark-mode');
+                themeIcon.className = isDark ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars-fill';
+                localStorage.setItem('sportify_theme', isDark ? 'dark' : 'light');
             });
     </script>
 </body>

@@ -1,4 +1,5 @@
 ﻿@{
+    ViewData["Title"] = "Login - SPORTIFY";
     Layout = null;
 }
 <!DOCTYPE html>
@@ -6,203 +7,206 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Login - SPORTIFY</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <title>@ViewData["Title"]</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
             body {
                 font-family: 'Inter', sans-serif;
-                background-color: #f8fafc;
-                overflow-x: hidden;
-            }
-
-            .auth-container {
-                display: flex;
+                background: radial-gradient(circle at top left, #1e293b, #090d16 70%);
+                color: #f8fafc;
                 min-height: 100vh;
-            }
-
-            .auth-left {
-                background-color: #0f172a;
-                color: white;
-                width: 35%;
                 display: flex;
-                flex-direction: column;
-                justify-content: center;
-                padding: 4rem;
-                position: fixed;
-                height: 100vh;
-            }
-
-            .auth-right {
-                width: 65%;
-                margin-left: 35%;
-                display: flex;
-                justify-content: center;
                 align-items: center;
-                padding: 3rem;
+                justify-content: center;
+                padding: 24px;
             }
 
-            .form-container {
+            .auth-card {
+                background-color: #111827;
+                border: 1.5px solid #334155;
+                border-radius: 18px;
                 width: 100%;
-                max-width: 450px;
-                background: white;
-                padding: 40px;
-                border-radius: 12px;
-                box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+                max-width: 480px;
+                padding: 36px;
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
             }
 
-            .form-container-lg {
-                max-width: 700px;
+            .brand-ring {
+                width: 44px;
+                height: 44px;
+                border-radius: 50%;
+                border: 3px solid #f59e0b;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #f59e0b;
+                font-size: 20px;
             }
 
-            .btn-brand {
-                background-color: #f97316;
-                color: white;
-                font-weight: 600;
-                padding: 12px;
-                width: 100%;
-                border-radius: 6px;
-                border: none;
+            .form-control, .form-select {
+                background-color: #1e293b;
+                border: 1.5px solid #334155;
+                color: #ffffff;
+                padding: 11px 14px;
+                border-radius: 10px;
             }
 
-                .btn-brand:hover {
-                    background-color: #ea580c;
-                    color: white;
+                .form-control:focus, .form-select:focus {
+                    background-color: #1e293b;
+                    color: #ffffff;
+                    border-color: #f59e0b;
+                    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
                 }
 
-            .form-control {
-                border-radius: 6px;
-                padding: 10px 15px;
-                background-color: #f8fafc;
-                border: 1px solid #e2e8f0;
+            .tab-btn {
+                flex: 1;
+                padding: 10px;
+                background: #1e293b;
+                border: 1px solid #334155;
+                color: #94a3b8;
+                font-weight: 600;
+                border-radius: 8px;
+                cursor: pointer;
             }
 
-                .form-control:focus {
-                    border-color: #f97316;
-                    box-shadow: none;
-                    background-color: white;
+                .tab-btn.active {
+                    background: #f59e0b;
+                    color: #0f172a;
+                    border-color: #f59e0b;
+                    font-weight: 700;
+                }
+
+            .role-pill {
+                background: #1e293b;
+                border: 1px solid #334155;
+                color: #cbd5e1;
+                font-size: 12px;
+                padding: 6px 12px;
+                border-radius: 8px;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+
+                .role-pill:hover {
+                    border-color: #f59e0b;
+                    color: #f59e0b;
                 }
     </style>
 </head>
 <body>
 
-    <div class="auth-container">
-        <!-- Left Side -->
-        <div class="auth-left">
-            <div class="mb-5 pb-5">
-                <h5 class="fw-bold d-flex align-items-center mb-0" style="color: #f97316; letter-spacing: 1px;">
-                    <i class="bi bi-bullseye me-2"></i> SPORTIFY
-                </h5>
-                <small style="color: #94a3b8; font-size: 0.7rem;">SPORTS MANAGEMENT SYSTEM</small>
+    <div class="auth-card">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div class="d-flex align-items-center gap-3">
+                <div class="brand-ring"><i class="bi bi-bullseye"></i></div>
+                <div>
+                    <h5 class="fw-bold mb-0 text-white" style="letter-spacing: 0.8px;">SPORTIFY</h5>
+                    <small style="color: #94a3b8; font-size: 11px;">SPORTS MANAGEMENT PORTAL</small>
+                </div>
             </div>
-            <h1 class="fw-bolder mb-3" style="font-size: 3.5rem; line-height: 1.1;">One campus.<br>Every game.</h1>
-            <p style="color: #94a3b8; font-size: 1.1rem;">A better way to manage college sports.</p>
-            <div class="mt-auto pt-5">
-                <a asp-controller="Home" asp-action="PublicHome" class="text-decoration-none text-light opacity-75 hover-opacity-100">← Back to Home</a>
+            <a href="/Home/PublicHome" class="text-secondary text-decoration-none small"><i class="bi bi-arrow-left"></i> Home</a>
+        </div>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger py-2 small fw-bold">@ViewBag.Error</div>
+        }
+        @if (ViewBag.Message != null)
+        {
+            <div class="alert alert-success py-2 small fw-bold">@ViewBag.Message</div>
+        }
+
+        <!-- SWITCH TABS -->
+        <div class="d-flex gap-2 mb-4">
+            <button type="button" class="tab-btn active" id="btnSignIn" onclick="showAuthTab('login')">Sign In</button>
+            <button type="button" class="tab-btn" id="btnRegister" onclick="showAuthTab('register')">New Player Register</button>
+        </div>
+
+        <!-- 1. LOGIN FORM -->
+        <div id="boxLogin">
+            <form method="post" action="/Home/Login">
+                <div class="mb-3">
+                    <label class="small text-secondary fw-bold mb-1">Email Address</label>
+                    <input type="email" name="email" id="loginEmail" class="form-control" placeholder="admin@college.edu" required />
+                </div>
+                <div class="mb-3">
+                    <label class="small text-secondary fw-bold mb-1">Password</label>
+                    <input type="password" name="password" id="loginPass" class="form-control" placeholder="••••••••" required />
+                </div>
+                <button type="submit" class="btn btn-warning w-100 fw-bold py-2 mt-2 text-dark">Sign In to Portal</button>
+            </form>
+
+            <!-- QUICK FILL DEMO CREDENTIALS -->
+            <div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
+                <div class="small text-secondary mb-2">Quick Demo Login (Click to auto-fill):</div>
+                <div class="d-flex gap-2">
+                    <span class="role-pill flex-fill text-center" onclick="fillDemo('admin@college.edu', 'admin123')">Admin</span>
+                    <span class="role-pill flex-fill text-center" onclick="fillDemo('coach@college.edu', 'coach123')">Coach</span>
+                    <span class="role-pill flex-fill text-center" onclick="fillDemo('player@college.edu', 'player123')">Player</span>
+                </div>
             </div>
         </div>
 
-        <!-- Right Side -->
-        <div class="auth-right">
-
-            <!-- ASLI LOGIN FORM -->
-            <div class="form-container" id="loginForm">
-                <h2 class="fw-bold mb-1" style="color: #0f172a;">Welcome back</h2>
-                <p class="text-muted mb-4 small">One login for administrators, players and coaches.</p>
-
-                <!-- Yahan Backend se connect kiya hai -->
-                <form asp-controller="Home" asp-action="Login" method="post">
-
-                    <!-- Agar password galat dala toh ye laal error dikhega -->
-                    @if (ViewBag.Error != null)
-                    {
-                        <div class="alert alert-danger small py-2 fw-bold text-center border-0 mb-3" style="border-radius: 6px;">
-                            <i class="bi bi-exclamation-circle-fill me-1"></i> @ViewBag.Error
-                        </div>
-                    }
-
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small text-muted">Email address</label>
-                        <!-- name="email" add kiya -->
-                        <input type="email" name="email" class="form-control" placeholder="name@college.edu" required>
+        <!-- 2. REGISTER FORM -->
+        <div id="boxRegister" style="display: none;">
+            <form method="post" action="/Home/Register">
+                <div class="row g-2">
+                    <div class="col-12 mb-2">
+                        <label class="small text-secondary fw-bold mb-1">Full Name</label>
+                        <input type="text" name="fullName" class="form-control" placeholder="Rahul Patel" required />
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold small text-muted">Password</label>
-                        <!-- name="password" add kiya -->
-                        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                    <div class="col-md-6 mb-2">
+                        <label class="small text-secondary fw-bold mb-1">Email</label>
+                        <input type="email" name="email" class="form-control" placeholder="student@college.edu" required />
                     </div>
-                    <div class="d-flex justify-content-between align-items-center mb-4 small">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="remember">
-                            <label class="form-check-label text-muted" for="remember">Remember me</label>
-                        </div>
-                        <a href="#" class="text-decoration-none" style="color: #f97316;">Forgot password?</a>
+                    <div class="col-md-6 mb-2">
+                        <label class="small text-secondary fw-bold mb-1">Mobile</label>
+                        <input type="text" name="mobile" class="form-control" placeholder="9876543210" required />
                     </div>
-
-                    <button type="submit" class="btn-brand mb-4">Secure Login</button>
-
-                    <div class="text-center small">
-                        <span class="text-muted">New to SPORTIFY?</span>
-                        <a href="#" onclick="document.getElementById('loginForm').style.display='none'; document.getElementById('regForm').style.display='block';" class="text-dark fw-bold text-decoration-none">Create a player account →</a>
+                    <div class="col-md-6 mb-2">
+                        <label class="small text-secondary fw-bold mb-1">Date of Birth</label>
+                        <input type="date" name="dob" class="form-control" required />
                     </div>
-                </form>
-            </div>
-
-            <!-- ASLI REGISTRATION FORM -->
-            <div class="form-container form-container-lg" id="regForm" style="display: none;">
-                <h2 class="fw-bold mb-1" style="color: #0f172a;">Create player account</h2>
-                <p class="text-muted mb-4 small">Register to join a campus sport.</p>
-
-                <!-- Action ko 'Register' aur method 'post' kiya -->
-                <form asp-controller="Home" asp-action="Register" method="post">
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-muted">Full name</label>
-                            <input type="text" name="fullName" class="form-control" placeholder="Rahul Patel" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-muted">Email address</label>
-                            <input type="email" name="email" class="form-control" placeholder="rahul@college.edu" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-muted">Mobile number</label>
-                            <input type="text" name="mobile" class="form-control" placeholder="98765 43210">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-muted">Date of birth</label>
-                            <input type="date" name="dob" class="form-control">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-muted">Gender</label>
-                            <select name="gender" class="form-control">
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-muted">Preferred sport</label>
-                            <select name="sport" class="form-control">
-                                <option value="Cricket">Cricket</option>
-                                <option value="Football">Football</option>
-                                <option value="Basketball">Basketball</option>
-                            </select>
-                        </div>
-                        <!-- Naya Password Field taaki player login kar sake -->
-                        <div class="col-md-12">
-                            <label class="form-label fw-semibold small text-muted">Create Password</label>
-                            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
-                        </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="small text-secondary fw-bold mb-1">Gender</label>
+                        <select name="gender" class="form-select">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
                     </div>
-
-                    <div class="d-flex justify-content-between align-items-center">
-                        <a href="#" onclick="document.getElementById('regForm').style.display='none'; document.getElementById('loginForm').style.display='block';" class="text-dark fw-bold text-decoration-none small">← Back to Login</a>
-                        <button type="submit" class="btn-brand" style="width: auto; padding-left: 30px; padding-right: 30px;">Create Account</button>
+                    <div class="col-md-6 mb-2">
+                        <label class="small text-secondary fw-bold mb-1">Primary Sport</label>
+                        <select name="sport" class="form-select">
+                            <option value="Cricket">Cricket</option>
+                            <option value="Football">Football</option>
+                            <option value="Basketball">Basketball</option>
+                            <option value="Kabaddi">Kabaddi</option>
+                        </select>
                     </div>
-                </form>
-            </div>
-
+                    <div class="col-md-6 mb-3">
+                        <label class="small text-secondary fw-bold mb-1">Create Password</label>
+                        <input type="password" name="password" class="form-control" required />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-warning w-100 fw-bold py-2 text-dark">Create Player Account</button>
+            </form>
         </div>
     </div>
+
+    <script>
+            function showAuthTab(tab) {
+                document.getElementById('boxLogin').style.display = tab === 'login' ? 'block' : 'none';
+                document.getElementById('boxRegister').style.display = tab === 'register' ? 'block' : 'none';
+                document.getElementById('btnSignIn').classList.toggle('active', tab === 'login');
+                document.getElementById('btnRegister').classList.toggle('active', tab === 'register');
+            }
+
+            function fillDemo(email, pass) {
+                document.getElementById('loginEmail').value = email;
+                document.getElementById('loginPass').value = pass;
+            }
+    </script>
 </body>
 </html>
