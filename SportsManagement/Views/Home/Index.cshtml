@@ -187,8 +187,8 @@
                             <td>@(player.Team != null ? player.Team.TeamName : "NCC Warriors")</td>
                             <td><span class="badge bg-secondary">@(player.Role ?? "Player")</span></td>
                             <td class="text-end">
-                                <a href="/Home/EditPlayer/@player.Id" class="btn btn-sm btn-outline-primary me-1">Edit</a>
-                                <a href="/Home/DeletePlayer/@player.Id" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this player?');">Delete</a>
+                                <a href="/Home/EditPlayer/@player.PlayerId" class="btn btn-sm btn-outline-primary me-1">Edit</a>
+                                <a href="/Home/DeletePlayer/@player.PlayerId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this player?');">Delete</a>
                             </td>
                         </tr>
                     }
