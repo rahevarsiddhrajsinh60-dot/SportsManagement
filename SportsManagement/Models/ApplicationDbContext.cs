@@ -10,7 +10,10 @@ namespace SportsManagement.Models
 
         public DbSet<Team> Teams { get; set; }
         public DbSet<Player> Players { get; set; }
-        // Nayi line add ki hai Match ke liye
         public DbSet<Match> Matches { get; set; }
+
+        // Phone OTP login
+        public DbSet<Coach> Coaches { get; set; }
+        public DbSet<OtpRequest> OtpRequests { get; set; }
     }
 }

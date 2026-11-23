@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SportsManagement.Models;
+using SportsManagement.Services;
 
 namespace SportsManagement.Controllers
 {
@@ -13,11 +14,13 @@ namespace SportsManagement.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<HomeController> _logger;
+        private readonly OtpService _otp;
 
-        public HomeController(ApplicationDbContext context, ILogger<HomeController> logger)
+        public HomeController(ApplicationDbContext context, ILogger<HomeController> logger, OtpService otp)
         {
             _context = context;
             _logger = logger;
+            _otp = otp;
         }
 
         // ---------------------------------------------------------
@@ -143,7 +146,7 @@ namespace SportsManagement.Controllers
         }
 
         // ---------------------------------------------------------
-        // 4. AUTHENTICATION, REGISTRATION & LOGOUT
+        // 4. AUTHENTICATION, PHONE OTP, REGISTRATION & LOGOUT
         // ---------------------------------------------------------
         [HttpGet]
         public IActionResult Login()
@@ -151,15 +154,29 @@ namespace SportsManagement.Controllers
             return View();
         }
 
+        // Email + password login (Admin / Coach / Player)
         [HttpPost]
         public IActionResult Login(string email, string password)
         {
             if (email == "admin@college.edu" && password == "admin123")
+            {
+                HttpContext.Session.SetString("Role", "Admin");
                 return RedirectToAction("Index");
-            else if (email == "coach@college.edu" && password == "coach123")
+            }
+
+            if (email == "coach@college.edu" && password == "coach123")
+            {
+                HttpContext.Session.SetString("Role", "Coach");
+                HttpContext.Session.SetString("CoachName", "Demo Coach");
                 return RedirectToAction("CoachDashboard");
-            else if (email == "player@college.edu" && password == "player123")
+            }
+
+            if (email == "player@college.edu" && password == "player123")
+            {
+                HttpContext.Session.SetString("Role", "Player");
+                HttpContext.Session.SetString("PlayerName", "Demo Player");
                 return RedirectToAction("PlayerDashboard");
+            }
 
             // Database me registered player check
             try
@@ -167,7 +184,9 @@ namespace SportsManagement.Controllers
                 var player = _context.Players.FirstOrDefault(p => p.Email == email && p.Password == password);
                 if (player != null)
                 {
-                    ViewBag.PlayerName = player.FullName ?? "Player";
+                    HttpContext.Session.SetString("Role", "Player");
+                    HttpContext.Session.SetInt32("PlayerId", player.PlayerId);
+                    HttpContext.Session.SetString("PlayerName", player.FullName ?? "Player");
                     return RedirectToAction("PlayerDashboard");
                 }
             }
@@ -177,16 +196,130 @@ namespace SportsManagement.Controllers
             return View();
         }
 
+        // Converts "98765 43210", "+91 9876543210", "919876543210" -> "9876543210"
+        // Returns null when the number is not a valid 10-digit Indian mobile number.
+        private static string? NormalizeMobile(string? input)
+        {
+            if (string.IsNullOrWhiteSpace(input)) return null;
+
+            var digits = new string(input.Where(char.IsDigit).ToArray());
+            if (digits.Length == 12 && digits.StartsWith("91")) digits = digits.Substring(2);
+
+            return (digits.Length == 10 && "6789".Contains(digits[0])) ? digits : null;
+        }
+
+        // STEP 1 of OTP login: user enters mobile number -> OTP is generated
         [HttpPost]
-        public IActionResult Register(string fullName, string email, string mobile, DateTime dob, string gender, string sport, string password)
+        public async Task<IActionResult> SendOtp(string mobile)
         {
             try
             {
+                var m = NormalizeMobile(mobile);
+                if (m == null)
+                    return Json(new { success = false, message = "Enter a valid 10-digit mobile number." });
+
+                var isRegistered = await _context.Coaches.AnyAsync(c => c.Mobile == m && c.IsActive)
+                                || await _context.Players.AnyAsync(p => p.Mobile == m);
+
+                string? demoCode = null;
+                string? demoMessage = null;
+                if (isRegistered)
+                {
+                    var result = await _otp.SendAsync(m);
+                    if (!result.ok)
+                        return Json(new { success = false, message = result.message });
+
+                    demoCode = result.demoCode;      // only filled in Development + DemoMode
+                    demoMessage = result.message;
+                }
+
+                // Same reply for registered and unregistered numbers (except in Development)
+                return Json(new
+                {
+                    success = true,
+                    message = demoMessage != null && (demoCode != null || HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+                                ? demoMessage
+                                : "If this number is registered, an OTP has been sent.",
+                    demoOtp = demoCode
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "SendOtp failed");
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
+        // STEP 2 of OTP login: user enters OTP -> login as Coach or Player
+        [HttpPost]
+        public async Task<IActionResult> VerifyOtp(string mobile, string otp)
+        {
+            try
+            {
+                var m = NormalizeMobile(mobile);
+                if (m == null || string.IsNullOrWhiteSpace(otp))
+                    return Json(new { success = false, message = "Invalid request." });
+
+                var coach = await _context.Coaches.FirstOrDefaultAsync(c => c.Mobile == m && c.IsActive);
+                Player? player = null;
+                if (coach == null)
+                    player = await _context.Players.FirstOrDefaultAsync(p => p.Mobile == m);
+
+                if ((coach == null && player == null) || !await _otp.VerifyAsync(m, otp.Trim()))
+                    return Json(new { success = false, message = "Invalid or expired OTP." });
+
+                HttpContext.Session.Clear();
+
+                if (coach != null)
+                {
+                    HttpContext.Session.SetString("Role", "Coach");
+                    HttpContext.Session.SetInt32("CoachId", coach.CoachId);
+                    HttpContext.Session.SetString("CoachName", coach.FullName);
+                    return Json(new { success = true, redirectUrl = Url.Action("CoachDashboard") });
+                }
+
+                HttpContext.Session.SetString("Role", "Player");
+                HttpContext.Session.SetInt32("PlayerId", player!.PlayerId);
+                HttpContext.Session.SetString("PlayerName", player.FullName ?? "Player");
+                return Json(new { success = true, redirectUrl = Url.Action("PlayerDashboard") });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "VerifyOtp failed");
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
+        // In Development the real error is shown on the page; in production only a generic text
+        private string ErrorText(Exception ex)
+        {
+            var isDev = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
+            return isDev ? "Server error: " + ex.Message : "Something went wrong. Please try again.";
+        }
+
+        [HttpPost]
+        public IActionResult Register(string fullName, string email, string mobile, DateTime dob, string gender, string sport, string password)
+        {
+            var m = NormalizeMobile(mobile);
+            if (m == null)
+            {
+                ViewBag.Error = "Enter a valid 10-digit mobile number.";
+                return View("Login");
+            }
+
+            try
+            {
+                if (_context.Players.Any(p => p.Mobile == m))
+                {
+                    ViewBag.Error = "This mobile number is already registered.";
+                    return View("Login");
+                }
+
                 var newPlayer = new Player
                 {
                     FullName = fullName,
                     Email = email,
-                    Mobile = mobile,
+                    Mobile = m,
                     DateOfBirth = dob,
                     Gender = gender,
                     Sport = sport,
@@ -207,18 +340,22 @@ namespace SportsManagement.Controllers
             return View("Login");
         }
 
-        // --- LOGOUT ACTION: First page (PublicHome) par redirect karega ---
+        // --- LOGOUT ACTION: session clear karke PublicHome par redirect karega ---
         public IActionResult Logout()
         {
+            HttpContext.Session.Clear();
             return RedirectToAction("PublicHome");
         }
 
         // ---------------------------------------------------------
-        // 5. ROLE DASHBOARDS
+        // 5. ROLE DASHBOARDS (login required)
         // ---------------------------------------------------------
         public IActionResult PlayerDashboard()
         {
-            ViewBag.PlayerName = "Rahul Patel";
+            if (HttpContext.Session.GetString("Role") != "Player")
+                return RedirectToAction("Login");
+
+            ViewBag.PlayerName = HttpContext.Session.GetString("PlayerName") ?? "Player";
             ViewBag.MatchesPlayed = 14;
             ViewBag.TotalRuns = 382;
             ViewBag.TotalWickets = 12;
@@ -240,7 +377,10 @@ namespace SportsManagement.Controllers
 
         public IActionResult CoachDashboard()
         {
-            ViewBag.CoachName = "Vikram Desai";
+            if (HttpContext.Session.GetString("Role") != "Coach")
+                return RedirectToAction("Login");
+
+            ViewBag.CoachName = HttpContext.Session.GetString("CoachName") ?? "Coach";
             ViewBag.TeamWins = 11;
             ViewBag.TotalPlayers = 16;
 

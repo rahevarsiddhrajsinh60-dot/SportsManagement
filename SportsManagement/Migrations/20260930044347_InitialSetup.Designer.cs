@@ -12,8 +12,8 @@ using SportsManagement.Models;
 namespace SportsManagement.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260929142723_FinalFix")]
-    partial class FinalFix
+    [Migration("20260930044347_InitialSetup")]
+    partial class InitialSetup
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

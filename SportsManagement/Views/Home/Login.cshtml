@@ -121,7 +121,8 @@
         <!-- SWITCH TABS -->
         <div class="d-flex gap-2 mb-4">
             <button type="button" class="tab-btn active" id="btnSignIn" onclick="showAuthTab('login')">Sign In</button>
-            <button type="button" class="tab-btn" id="btnRegister" onclick="showAuthTab('register')">New Player Register</button>
+            <button type="button" class="tab-btn" id="btnOtp" onclick="showAuthTab('otp')">Phone OTP</button>
+            <button type="button" class="tab-btn" id="btnRegister" onclick="showAuthTab('register')">Register</button>
         </div>
 
         <!-- 1. LOGIN FORM -->
@@ -149,7 +150,32 @@
             </div>
         </div>
 
-        <!-- 2. REGISTER FORM -->
+        <!-- 2. PHONE OTP LOGIN (Coach & Player) -->
+        <div id="boxOtp" style="display: none;">
+            <div id="otpStep1">
+                <label class="small text-secondary fw-bold mb-1">Registered Mobile Number</label>
+                <div class="input-group mb-3">
+                    <span class="input-group-text bg-dark text-secondary border-secondary">+91</span>
+                    <input type="tel" id="otpMobile" class="form-control" maxlength="10" placeholder="9876543210" />
+                </div>
+                <button type="button" id="btnSendOtp" class="btn btn-warning w-100 fw-bold py-2 text-dark" onclick="sendOtp()">Send OTP</button>
+            </div>
+
+            <div id="otpStep2" style="display: none;">
+                <label class="small text-secondary fw-bold mb-1 mt-3">Enter 6-digit OTP</label>
+                <input type="text" id="otpCode" inputmode="numeric" maxlength="6"
+                       class="form-control mb-3 text-center" style="letter-spacing: 8px; font-size: 20px;" />
+                <button type="button" class="btn btn-warning w-100 fw-bold py-2 text-dark" onclick="verifyOtp()">Verify &amp; Login</button>
+                <div class="text-center mt-3 small text-secondary">
+                    <span id="resendInfo"></span>
+                    <a href="#" id="resendLink" style="display: none;" class="text-warning" onclick="sendOtp(); return false;">Resend OTP</a>
+                </div>
+            </div>
+
+            <div id="otpMsg" class="small fw-bold mt-3 text-center"></div>
+        </div>
+
+        <!-- 3. REGISTER FORM -->
         <div id="boxRegister" style="display: none;">
             <form method="post" action="/Home/Register">
                 <div class="row g-2">
@@ -197,15 +223,92 @@
 
     <script>
             function showAuthTab(tab) {
-                document.getElementById('boxLogin').style.display = tab === 'login' ? 'block' : 'none';
-                document.getElementById('boxRegister').style.display = tab === 'register' ? 'block' : 'none';
-                document.getElementById('btnSignIn').classList.toggle('active', tab === 'login');
-                document.getElementById('btnRegister').classList.toggle('active', tab === 'register');
+                const map = {
+                    login: ['boxLogin', 'btnSignIn'],
+                    otp: ['boxOtp', 'btnOtp'],
+                    register: ['boxRegister', 'btnRegister']
+                };
+                for (const [key, [box, btn]] of Object.entries(map)) {
+                    document.getElementById(box).style.display = key === tab ? 'block' : 'none';
+                    document.getElementById(btn).classList.toggle('active', key === tab);
+                }
             }
 
             function fillDemo(email, pass) {
                 document.getElementById('loginEmail').value = email;
                 document.getElementById('loginPass').value = pass;
+            }
+
+            async function postForm(url, data) {
+                let r;
+                try {
+                    r = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: new URLSearchParams(data)
+                    });
+                } catch {
+                    throw new Error('Cannot reach the app. Make sure it is still running in Visual Studio, then refresh this page with Ctrl+F5.');
+                }
+                const text = await r.text();
+                try {
+                    return JSON.parse(text);
+                } catch {
+                    throw new Error('Server error (' + r.status + '). Refresh this page with Ctrl+F5 and try again. If it continues, check the Output window in Visual Studio.');
+                }
+            }
+
+            function setOtpMsg(text, ok) {
+                const el = document.getElementById('otpMsg');
+                el.textContent = text;
+                el.className = 'small fw-bold mt-3 text-center ' + (ok ? 'text-success' : 'text-danger');
+            }
+
+            let countdown;
+            function startCountdown(sec) {
+                const info = document.getElementById('resendInfo');
+                const link = document.getElementById('resendLink');
+                link.style.display = 'none';
+                clearInterval(countdown);
+                countdown = setInterval(() => {
+                    if (sec <= 0) {
+                        clearInterval(countdown);
+                        info.textContent = '';
+                        link.style.display = 'inline';
+                    } else {
+                        info.textContent = 'Resend OTP in ' + sec-- + 's';
+                    }
+                }, 1000);
+            }
+
+            async function sendOtp() {
+                const mobile = document.getElementById('otpMobile').value.trim();
+                const btn = document.getElementById('btnSendOtp');
+                btn.disabled = true;
+                try {
+                    const res = await postForm('/Home/SendOtp', { mobile });
+                    setOtpMsg(res.message, res.success);
+                    if (res.success) {
+                        document.getElementById('otpStep2').style.display = 'block';
+                        document.getElementById('otpCode').focus();
+                        startCountdown(30);
+                    }
+                } catch (e) {
+                    setOtpMsg(e.message, false);
+                }
+                btn.disabled = false;
+            }
+
+            async function verifyOtp() {
+                const mobile = document.getElementById('otpMobile').value.trim();
+                const otp = document.getElementById('otpCode').value.trim();
+                try {
+                    const res = await postForm('/Home/VerifyOtp', { mobile, otp });
+                    if (res.success) window.location.href = res.redirectUrl;
+                    else setOtpMsg(res.message, false);
+                } catch (e) {
+                    setOtpMsg(e.message, false);
+                }
             }
     </script>
 </body>
