@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Text;
+using Microsoft.AspNetCore.Mvc;
 using SportsManagement.Models;
 using SportsManagement.Services;
 
 namespace SportsManagement.Controllers
 {
+    // ORGANIZER SIDE: create, edit, my events, event details (registrations), export, cancel event
     public class EventsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -15,37 +17,39 @@ namespace SportsManagement.Controllers
             _notify = notify;
         }
 
-        // Sirf logged-in Organizer hi events bana ya dekh sakta hai
-        private bool IsOrganizer()
+        private bool IsOrganizer() => HttpContext.Session.GetString("Role") == "Organizer";
+        private string MyEmail() => HttpContext.Session.GetString("UserEmail") ?? "";
+
+        // Event sirf uska owner hi dekh/badal sakta hai
+        private Event? GetMyEvent(int id)
         {
-            return HttpContext.Session.GetString("Role") == "Organizer";
+            var email = MyEmail();
+            return _context.Events.FirstOrDefault(e => e.Id == id && e.OrganizerEmail == email);
         }
 
-        [HttpGet]
-        public IActionResult Create()
+        // Event ke registered players ke emails (individual + team members)
+        private List<string> GetEventPlayerEmails(int eventId)
         {
-            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+            var regs = _context.EventRegistrations.Where(r => r.EventId == eventId).ToList();
+            var teamIds = regs.Where(r => r.TeamId != null).Select(r => r.TeamId!.Value).ToList();
+            var memberIds = _context.TeamMembers.Where(m => teamIds.Contains(m.TeamId)).Select(m => m.PlayerId).ToList();
+            var playerIds = regs.Where(r => r.PlayerId != null).Select(r => r.PlayerId!.Value)
+                .Concat(memberIds).Distinct().ToList();
 
-            return View(new Event
-            {
-                EventDate = DateTime.Now.AddDays(14),
-                RegistrationDeadline = DateTime.Now.AddDays(10),
-                MaxParticipants = 16,
-                MinTeamSize = 5,
-                MaxTeamSize = 11
-            });
+            return _context.Players
+                .Where(p => playerIds.Contains(p.PlayerId) && p.Email != null && p.Email != "")
+                .Select(p => p.Email!)
+                .ToList();
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(Event ev)
+        // ------------------------------------------------------------------
+        // Shared business rules (Create + Edit dono me same)
+        // ------------------------------------------------------------------
+        private void ValidateEvent(Event ev)
         {
-            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
-
-            // Ye fields hum server par set karte hain, form se nahi aate
             ModelState.Remove("OrganizerEmail");
             ModelState.Remove("Status");
 
-            // Business rules
             if (ev.EventDate <= DateTime.Now)
                 ModelState.AddModelError("EventDate", "Event date must be in the future.");
 
@@ -64,34 +68,302 @@ namespace SportsManagement.Controllers
                 ev.MinTeamSize = 0;
                 ev.MaxTeamSize = 0;
             }
+        }
 
+        // =========================================================
+        // CREATE
+        // =========================================================
+        [HttpGet]
+        public IActionResult Create()
+        {
+            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+
+            return View(new Event
+            {
+                EventDate = DateTime.Now.AddDays(14),
+                RegistrationDeadline = DateTime.Now.AddDays(10),
+                MaxParticipants = 16,
+                MinTeamSize = 5,
+                MaxTeamSize = 11
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(Event ev)
+        {
+            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+
+            ValidateEvent(ev);
             if (!ModelState.IsValid) return View(ev);
 
-            ev.OrganizerEmail = HttpContext.Session.GetString("UserEmail") ?? "";
+            ev.Id = 0;
+            ev.OrganizerEmail = MyEmail();
             ev.Status = "Pending";
             ev.CreatedAt = DateTime.Now;
 
             _context.Events.Add(ev);
             await _context.SaveChangesAsync();
 
-            // Admin ko notification
-            await _notify.NotifyAsync("admin@college.edu", "New Event Pending",
-                $"\"{ev.Title}\" is waiting for your approval.");
+            try
+            {
+                await _notify.NotifyAsync("admin@college.edu", "New Event Pending",
+                    $"\"{ev.Title}\" is waiting for your approval.");
+            }
+            catch { }
 
             TempData["Success"] = "Event submitted! It will be visible to players after Admin approval.";
             return RedirectToAction("MyEvents");
         }
 
+        // =========================================================
+        // EDIT (sirf Pending ya Rejected event, jab tak koi registration na ho)
+        // Rejected event edit karke dobara Pending ho jata hai (resubmit)
+        // =========================================================
+        [HttpGet]
+        public IActionResult Edit(int id)
+        {
+            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+
+            var ev = GetMyEvent(id);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("MyEvents"); }
+
+            if (ev.Status != "Pending" && ev.Status != "Rejected")
+            {
+                TempData["Error"] = "Only Pending or Rejected events can be edited.";
+                return RedirectToAction("Details", new { id });
+            }
+            return View(ev);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, Event form)
+        {
+            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+
+            var ev = GetMyEvent(id);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("MyEvents"); }
+
+            if (ev.Status != "Pending" && ev.Status != "Rejected")
+            {
+                TempData["Error"] = "Only Pending or Rejected events can be edited.";
+                return RedirectToAction("Details", new { id });
+            }
+
+            ValidateEvent(form);
+            if (!ModelState.IsValid) { form.Id = id; form.Status = ev.Status; return View(form); }
+
+            bool wasRejected = ev.Status == "Rejected";
+
+            ev.Title = form.Title;
+            ev.Sport = form.Sport;
+            ev.Venue = form.Venue;
+            ev.EventDate = form.EventDate;
+            ev.RegistrationDeadline = form.RegistrationDeadline;
+            ev.MaxParticipants = form.MaxParticipants;
+            ev.EntryFee = form.EntryFee;
+            ev.ParticipationType = form.ParticipationType;
+            ev.MinTeamSize = form.MinTeamSize;
+            ev.MaxTeamSize = form.MaxTeamSize;
+            ev.Description = form.Description;
+            ev.Status = "Pending";          // edit ke baad admin dobara approve karega
+
+            await _context.SaveChangesAsync();
+
+            if (wasRejected)
+            {
+                try
+                {
+                    await _notify.NotifyAsync("admin@college.edu", "Event Resubmitted",
+                        $"\"{ev.Title}\" was edited and resubmitted for approval.");
+                }
+                catch { }
+            }
+
+            TempData["Success"] = "Event updated and sent for approval.";
+            return RedirectToAction("MyEvents");
+        }
+
+        // =========================================================
+        // MY EVENTS (list with registrations + collection per event)
+        // =========================================================
         public IActionResult MyEvents()
         {
             if (!IsOrganizer()) return RedirectToAction("Login", "Home");
 
-            var email = HttpContext.Session.GetString("UserEmail") ?? "";
+            var email = MyEmail();
             var list = _context.Events
                 .Where(e => e.OrganizerEmail == email)
                 .OrderByDescending(e => e.CreatedAt)
                 .ToList();
+
+            var ids = list.Select(e => e.Id).ToList();
+            var regs = _context.EventRegistrations.Where(r => ids.Contains(r.EventId)).ToList();
+
+            ViewBag.RegCounts = regs.GroupBy(r => r.EventId).ToDictionary(g => g.Key, g => g.Count());
+            ViewBag.Collected = regs.Where(r => r.PaymentStatus == "Paid")
+                .GroupBy(r => r.EventId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.AmountPaid).ToList().Sum());
+
             return View(list);
         }
+
+        // =========================================================
+        // DETAILS (registrations list with team names + members + payment)
+        // =========================================================
+        public IActionResult Details(int id)
+        {
+            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+
+            var ev = GetMyEvent(id);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("MyEvents"); }
+
+            var rows = BuildRows(ev);
+
+            ViewBag.Rows = rows;
+            ViewBag.Registered = rows.Count;
+            ViewBag.Collected = rows.Where(r => r.PaymentStatus == "Paid").Select(r => r.AmountPaid).ToList().Sum();
+            ViewBag.PendingAmount = rows.Count(r => r.PaymentStatus == "Pending") * ev.EntryFee;
+            return View(ev);
+        }
+
+        private List<OrganizerRegistrationRow> BuildRows(Event ev)
+        {
+            var regs = _context.EventRegistrations
+                .Where(r => r.EventId == ev.Id)
+                .OrderBy(r => r.RegisteredAt)
+                .ToList();
+
+            var teamIds = regs.Where(r => r.TeamId != null).Select(r => r.TeamId!.Value).ToList();
+            var teams = _context.Teams.Where(t => teamIds.Contains(t.TeamId)).ToList().ToDictionary(t => t.TeamId);
+            var members = _context.TeamMembers.Where(m => teamIds.Contains(m.TeamId)).ToList();
+
+            var playerIds = regs.Where(r => r.PlayerId != null).Select(r => r.PlayerId!.Value)
+                .Concat(members.Select(m => m.PlayerId)).Distinct().ToList();
+            var players = _context.Players.Where(p => playerIds.Contains(p.PlayerId)).ToList()
+                .ToDictionary(p => p.PlayerId);
+
+            var rows = new List<OrganizerRegistrationRow>();
+            foreach (var r in regs)
+            {
+                var row = new OrganizerRegistrationRow
+                {
+                    PaymentStatus = r.PaymentStatus,
+                    AmountPaid = r.AmountPaid,
+                    PaymentId = r.PaymentId,
+                    RegisteredAt = r.RegisteredAt
+                };
+
+                if (r.TeamId != null)
+                {
+                    teams.TryGetValue(r.TeamId.Value, out var team);
+                    row.Kind = "Team";
+                    row.Name = team?.TeamName ?? "Team";
+                    foreach (var m in members.Where(x => x.TeamId == r.TeamId.Value))
+                    {
+                        players.TryGetValue(m.PlayerId, out var mp);
+                        bool cap = team != null && team.CaptainPlayerId == m.PlayerId;
+                        row.Members.Add((mp?.FullName ?? "Player") + (cap ? " (Captain)" : ""));
+                        if (cap) { row.Email = mp?.Email; row.Mobile = mp?.Mobile; }
+                    }
+                }
+                else
+                {
+                    Player? p = null;
+                    if (r.PlayerId != null) players.TryGetValue(r.PlayerId.Value, out p);
+                    row.Kind = "Player";
+                    row.Name = p?.FullName ?? "Player";
+                    row.Email = p?.Email;
+                    row.Mobile = p?.Mobile;
+                }
+                rows.Add(row);
+            }
+            return rows;
+        }
+
+        // =========================================================
+        // EXPORT registrations to CSV (Excel me khulta hai)
+        // =========================================================
+        public IActionResult Export(int id)
+        {
+            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+
+            var ev = GetMyEvent(id);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("MyEvents"); }
+
+            static string Csv(string? s)
+            {
+                s ??= "";
+                return "\"" + s.Replace("\"", "\"\"") + "\"";
+            }
+
+            var sb = new StringBuilder();
+            sb.AppendLine("No,Type,Name,Members,Email,Mobile,Payment,Amount,PaymentId,RegisteredOn");
+            int i = 1;
+            foreach (var r in BuildRows(ev))
+            {
+                sb.AppendLine(string.Join(",",
+                    i++, Csv(r.Kind), Csv(r.Name), Csv(string.Join("; ", r.Members)),
+                    Csv(r.Email), Csv(r.Mobile), Csv(r.PaymentStatus),
+                    r.AmountPaid.ToString("0.##"), Csv(r.PaymentId),
+                    Csv(r.RegisteredAt.ToString("dd-MMM-yyyy HH:mm"))));
+            }
+
+            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+            var safe = new string(ev.Title.Where(char.IsLetterOrDigit).ToArray());
+            return File(bytes, "text/csv", $"{(safe.Length == 0 ? "event" : safe)}_registrations.csv");
+        }
+
+        // =========================================================
+        // CANCEL EVENT (Organizer apna event cancel kare, sab ko notification)
+        // =========================================================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelEvent(int id)
+        {
+            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+
+            var ev = GetMyEvent(id);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("MyEvents"); }
+
+            if (ev.Status == "Completed" || ev.Status == "Cancelled")
+            {
+                TempData["Error"] = "This event can no longer be cancelled.";
+                return RedirectToAction("Details", new { id });
+            }
+
+            var emails = GetEventPlayerEmails(id);
+            bool hadPaid = _context.EventRegistrations.Any(r => r.EventId == id && r.PaymentStatus == "Paid");
+
+            ev.Status = "Cancelled";
+            await _context.SaveChangesAsync();
+
+            try
+            {
+                foreach (var em in emails)
+                    await _notify.NotifyAsync(em, "Event Cancelled",
+                        $"\"{ev.Title}\" has been cancelled by the organizer." + (hadPaid ? " If you paid, contact the organizer for a refund." : ""));
+                await _notify.NotifyAsync("admin@college.edu", "Event Cancelled",
+                    $"Organizer cancelled \"{ev.Title}\".");
+            }
+            catch { }
+
+            TempData["Success"] = $"\"{ev.Title}\" cancelled. Registered players were notified.";
+            return RedirectToAction("MyEvents");
+        }
+    }
+
+    public class OrganizerRegistrationRow
+    {
+        public string Kind { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string? Email { get; set; }
+        public string? Mobile { get; set; }
+        public List<string> Members { get; set; } = new List<string>();
+        public string PaymentStatus { get; set; } = "";
+        public decimal AmountPaid { get; set; }
+        public string? PaymentId { get; set; }
+        public DateTime RegisteredAt { get; set; }
     }
 }

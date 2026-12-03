@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -16,6 +17,7 @@ namespace SportsManagement.Controllers
         private readonly ILogger<HomeController> _logger;
         private readonly OtpService _otp;
         private readonly INotificationService _notify;
+        private readonly PasswordHasher<Player> _hasher = new PasswordHasher<Player>();
 
         public HomeController(ApplicationDbContext context, ILogger<HomeController> logger,
                               OtpService otp, INotificationService notify)
@@ -26,11 +28,56 @@ namespace SportsManagement.Controllers
             _notify = notify;
         }
 
+        // Sirf logged-in Admin hi admin pages khol sakta hai
+        private bool IsAdmin() => HttpContext.Session.GetString("Role") == "Admin";
+
+        // ---------------------------------------------------------
+        // PASSWORD HASHING (ASP.NET Core PasswordHasher: PBKDF2 + salt)
+        // ---------------------------------------------------------
+        // Hash hai ya purana plain text? (hash base64 hota hai, pehla byte 0 ya 1)
+        private static bool IsHashed(string? stored)
+        {
+            if (string.IsNullOrEmpty(stored) || stored.Length < 60) return false;
+            try
+            {
+                var bytes = Convert.FromBase64String(stored);
+                return bytes.Length > 0 && (bytes[0] == 0x00 || bytes[0] == 0x01);
+            }
+            catch (FormatException) { return false; }
+        }
+
+        // Password sahi hai? Purana plain text password bhi chalega aur login par apne aap hash ho jayega.
+        private bool CheckPassword(Player p, string plain)
+        {
+            var stored = p.Password;
+            if (string.IsNullOrEmpty(stored) || string.IsNullOrEmpty(plain)) return false;
+
+            if (IsHashed(stored))
+            {
+                var result = _hasher.VerifyHashedPassword(p, stored, plain);
+                if (result == PasswordVerificationResult.Failed) return false;
+                if (result == PasswordVerificationResult.SuccessRehashNeeded)
+                {
+                    p.Password = _hasher.HashPassword(p, plain);
+                    _context.SaveChanges();
+                }
+                return true;
+            }
+
+            // Legacy plain text
+            if (stored != plain) return false;
+            p.Password = _hasher.HashPassword(p, plain);
+            _context.SaveChanges();
+            return true;
+        }
+
         // ---------------------------------------------------------
         // 1. ADMIN DASHBOARD (INDEX) - FAIL-SAFE
         // ---------------------------------------------------------
         public IActionResult Index()
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
+
             try
             {
                 ViewBag.TotalPlayers = _context.Players.Count();
@@ -56,6 +103,7 @@ namespace SportsManagement.Controllers
         [HttpGet]
         public IActionResult AddPlayer()
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
             try { ViewBag.Teams = _context.Teams.ToList(); }
             catch { ViewBag.Teams = new List<Team>(); }
             return View();
@@ -64,8 +112,11 @@ namespace SportsManagement.Controllers
         [HttpPost]
         public IActionResult AddPlayer(Player player)
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
             try
             {
+                if (!string.IsNullOrEmpty(player.Password))
+                    player.Password = _hasher.HashPassword(player, player.Password);
                 _context.Players.Add(player);
                 _context.SaveChanges();
             }
@@ -76,6 +127,7 @@ namespace SportsManagement.Controllers
         [HttpGet]
         public IActionResult EditPlayer(int id)
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
             try
             {
                 var player = _context.Players.Find(id);
@@ -90,17 +142,30 @@ namespace SportsManagement.Controllers
         [HttpPost]
         public IActionResult EditPlayer(Player player)
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
             try
             {
-                _context.Players.Update(player);
-                _context.SaveChanges();
+                // Sirf form ke fields badlo. Password, Mobile, DOB, Gender, Sport, Role same rahenge.
+                var existing = _context.Players.Find(player.PlayerId);
+                if (existing != null)
+                {
+                    existing.FullName = player.FullName;
+                    existing.Email = player.Email;
+                    existing.TotalRuns = player.TotalRuns;
+                    existing.TotalWickets = player.TotalWickets;
+                    existing.TeamId = player.TeamId;
+                    _context.SaveChanges();
+                }
             }
             catch { }
             return RedirectToAction("Index");
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult DeletePlayer(int id)
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
             try
             {
                 var player = _context.Players.Find(id);
@@ -118,11 +183,12 @@ namespace SportsManagement.Controllers
         // 3. TEAM CRUD OPERATIONS
         // ---------------------------------------------------------
         [HttpGet]
-        public IActionResult AddTeam() => View();
+        public IActionResult AddTeam() => IsAdmin() ? View() : RedirectToAction("Login");
 
         [HttpPost]
         public IActionResult AddTeam(Team team)
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
             try
             {
                 if (ModelState.IsValid)
@@ -172,7 +238,10 @@ namespace SportsManagement.Controllers
             // Database me registered player check
             try
             {
-                var player = _context.Players.FirstOrDefault(p => p.Email == email && p.Password == password);
+                var player = _context.Players
+                    .Where(p => p.Email == email)
+                    .ToList()
+                    .FirstOrDefault(p => CheckPassword(p, password));
                 if (player != null)
                 {
                     HttpContext.Session.SetString("Role", "Player");
@@ -269,8 +338,9 @@ namespace SportsManagement.Controllers
                     HttpContext.Session.SetString("Role", "Organizer");
                     HttpContext.Session.SetInt32("OrganizerId", coach.CoachId);
                     HttpContext.Session.SetString("OrganizerName", coach.FullName);
-                    // TODO: agar Coach model mein Email property hai to yahan coach.Email use karo
-                    HttpContext.Session.SetString("UserEmail", "organizer@college.edu");
+                    // Har organizer ka apna email (purane records ke liye demo email fallback)
+                    var orgEmail = string.IsNullOrWhiteSpace(coach.Email) ? "organizer@college.edu" : coach.Email.Trim().ToLower();
+                    HttpContext.Session.SetString("UserEmail", orgEmail);
                     return Json(new { success = true, redirectUrl = Url.Action("OrganizerDashboard") });
                 }
 
@@ -304,6 +374,12 @@ namespace SportsManagement.Controllers
                 return View("Login");
             }
 
+            if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+            {
+                ViewBag.Error = "Password must be at least 6 characters.";
+                return View("Login");
+            }
+
             try
             {
                 if (_context.Players.Any(p => p.Mobile == m))
@@ -320,9 +396,9 @@ namespace SportsManagement.Controllers
                     DateOfBirth = dob,
                     Gender = gender,
                     Sport = sport,
-                    Password = password,
                     Role = "Player"
                 };
+                newPlayer.Password = _hasher.HashPassword(newPlayer, password);   // plain text kabhi save nahi hota
 
                 _context.Players.Add(newPlayer);
                 _context.SaveChanges();
@@ -400,6 +476,18 @@ namespace SportsManagement.Controllers
                     .Where(p => pids.Contains(p.PlayerId))
                     .ToDictionary(p => p.PlayerId, p => p.FullName ?? "Player");
 
+                // Team registrations ke naam
+                var tids = regs.Where(r => r.TeamId != null).Select(r => r.TeamId!.Value).ToList();
+                ViewBag.TeamNames = _context.Teams
+                    .Where(t => tids.Contains(t.TeamId))
+                    .ToDictionary(t => t.TeamId, t => t.TeamName);
+
+                // Har event ka registration count aur collection
+                ViewBag.RegCounts = regs.GroupBy(r => r.EventId).ToDictionary(g => g.Key, g => g.Count());
+                ViewBag.EventCollected = regs.Where(r => r.PaymentStatus == "Paid")
+                    .GroupBy(r => r.EventId)
+                    .ToDictionary(g => g.Key, g => g.Select(x => x.AmountPaid).ToList().Sum());
+
                 ViewBag.MyEvents = myEvents;
                 ViewBag.Registrations = regs;
                 ViewBag.TotalEvents = myEvents.Count;
@@ -414,6 +502,9 @@ namespace SportsManagement.Controllers
                 ViewBag.MyEvents = new List<Event>();
                 ViewBag.Registrations = new List<EventRegistration>();
                 ViewBag.PlayerNames = new Dictionary<int, string>();
+                ViewBag.TeamNames = new Dictionary<int, string>();
+                ViewBag.RegCounts = new Dictionary<int, int>();
+                ViewBag.EventCollected = new Dictionary<int, decimal>();
                 ViewBag.TotalEvents = 0;
                 ViewBag.PendingEvents = 0;
                 ViewBag.ApprovedEvents = 0;
@@ -430,6 +521,7 @@ namespace SportsManagement.Controllers
         [HttpPost]
         public async Task<IActionResult> SaveMatchResult(int matchId, string teamAScore, string teamBScore, string winner, string resultDescription)
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
             try
             {
                 var match = _context.Matches.Find(matchId);
@@ -462,21 +554,22 @@ namespace SportsManagement.Controllers
         // ---------------------------------------------------------
         // 7. OTHER VIEWS (PAGES)
         // ---------------------------------------------------------
-        public IActionResult Teams() => View();
+        public IActionResult Teams() => IsAdmin() ? View() : RedirectToAction("Login");
         public IActionResult Privacy() => View();
-        public IActionResult Tournaments() => View();
-        public IActionResult Matches() => View();
-        public IActionResult Results() => View();
-        public IActionResult Venues() => View();
-        public IActionResult Sports() => View();
-        public IActionResult Preferences() => View();
+        public IActionResult Tournaments() => IsAdmin() ? View() : RedirectToAction("Login");
+        public IActionResult Matches() => IsAdmin() ? View() : RedirectToAction("Login");
+        public IActionResult Results() => IsAdmin() ? View() : RedirectToAction("Login");
+        public IActionResult Venues() => IsAdmin() ? View() : RedirectToAction("Login");
+        public IActionResult Sports() => IsAdmin() ? View() : RedirectToAction("Login");
+        public IActionResult Preferences() => IsAdmin() ? View() : RedirectToAction("Login");
         public IActionResult PublicHome() => View();
         public IActionResult Explore() => View();
-        public IActionResult Reports() => View();
-        public IActionResult MatchDetails() => View();
+        public IActionResult Reports() => IsAdmin() ? View() : RedirectToAction("Login");
+        public IActionResult MatchDetails() => IsAdmin() ? View() : RedirectToAction("Login");
 
         public IActionResult Players()
         {
+            if (!IsAdmin()) return RedirectToAction("Login");
             try
             {
                 var allPlayers = _context.Players.Include(p => p.Team).ToList();
@@ -515,25 +608,6 @@ namespace SportsManagement.Controllers
                 n.IsRead = true;
             _context.SaveChanges();
             return RedirectToAction("Notifications");
-        }
-
-        // Sirf testing ke liye, baad mein delete kar dena
-        public async Task<IActionResult> TestNotify()
-        {
-            var email = HttpContext.Session.GetString("UserEmail");
-            if (string.IsNullOrEmpty(email)) return RedirectToAction("Login");
-
-            await _notify.NotifyAsync(email, "Test Notification", "Ye ek test message hai.");
-            return RedirectToAction("Notifications");
-        }
-        // Ek baar chalane ke liye, baad mein delete kar dena
-        public IActionResult FixOrganizerData()
-        {
-            var e = _context.Database.ExecuteSqlRaw(
-                "UPDATE Events SET OrganizerEmail = 'organizer@college.edu' WHERE OrganizerEmail = 'coach@college.edu'");
-            var n = _context.Database.ExecuteSqlRaw(
-                "UPDATE Notifications SET UserEmail = 'organizer@college.edu' WHERE UserEmail = 'coach@college.edu'");
-            return Content($"Events updated: {e}, Notifications updated: {n}");
         }
     }
 }

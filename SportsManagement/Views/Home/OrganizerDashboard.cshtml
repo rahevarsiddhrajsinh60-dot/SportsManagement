@@ -5,6 +5,9 @@
     var events = ViewBag.MyEvents as List<SportsManagement.Models.Event> ?? new List<SportsManagement.Models.Event>();
     var regs = ViewBag.Registrations as List<SportsManagement.Models.EventRegistration> ?? new List<SportsManagement.Models.EventRegistration>();
     var playerNames = ViewBag.PlayerNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var teamNames = ViewBag.TeamNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+    var regCounts = ViewBag.RegCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var eventCollected = ViewBag.EventCollected as Dictionary<int, decimal> ?? new Dictionary<int, decimal>();
 
     string organizerName = ViewBag.OrganizerName as string ?? "Organizer";
     string organizerEmail = ViewBag.OrganizerEmail as string ?? "";
@@ -17,7 +20,7 @@
 
     string BadgeClass(string status) => status == "Approved" ? "pill-won"
         : status == "Rejected" ? "pill-red"
-        : status == "Completed" ? "pill-grey" : "pill-amber";
+        : (status == "Completed" || status == "Cancelled") ? "pill-grey" : "pill-amber";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -483,7 +486,7 @@
                     <div class="table-responsive">
                         <table class="table table-custom mb-0">
                             <thead>
-                                <tr><th>Title</th><th>Sport</th><th>Type</th><th>Venue</th><th>Date</th><th>Fee</th><th>Status</th></tr>
+                                <tr><th>Title</th><th>Sport</th><th>Type</th><th>Date</th><th>Fee</th><th>Registered</th><th>Collected</th><th>Status</th><th></th></tr>
                             </thead>
                             <tbody>
                                 @foreach (var e in events)
@@ -492,10 +495,18 @@
                                         <td class="fw-bold">@e.Title</td>
                                         <td>@e.Sport</td>
                                         <td>@e.ParticipationType</td>
-                                        <td>@e.Venue</td>
                                         <td>@e.EventDate.ToString("dd MMM yyyy, hh:mm tt")</td>
                                         <td>@(e.EntryFee == 0 ? "FREE" : "Rs " + e.EntryFee.ToString("0.##"))</td>
+                                        <td>@(regCounts.ContainsKey(e.Id) ? regCounts[e.Id] : 0) / @e.MaxParticipants</td>
+                                        <td>Rs @((eventCollected.ContainsKey(e.Id) ? eventCollected[e.Id] : 0m).ToString("0.##"))</td>
                                         <td><span class="@BadgeClass(e.Status)">@e.Status</span></td>
+                                        <td class="text-nowrap">
+                                            <a href="/Events/Details/@e.Id" class="btn btn-sm btn-outline-primary">View</a>
+                                            @if (e.Status == "Pending" || e.Status == "Rejected")
+                                            {
+                                                <a href="/Events/Edit/@e.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                            }
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
@@ -523,14 +534,14 @@
                     <div class="table-responsive">
                         <table class="table table-custom mb-0">
                             <thead>
-                                <tr><th>Event</th><th>Registered</th><th>Type</th><th>Amount</th><th>Payment</th><th>Date</th></tr>
+                                <tr><th>Event</th><th>Registered</th><th>Type</th><th>Amount</th><th>Payment</th><th>Date</th><th></th></tr>
                             </thead>
                             <tbody>
                                 @foreach (var r in regs.OrderByDescending(x => x.RegisteredAt))
                                 {
                                     var ev = events.FirstOrDefault(x => x.Id == r.EventId);
                                     string who = r.TeamId != null
-                                        ? "Team #" + r.TeamId
+                                        ? (teamNames.ContainsKey(r.TeamId.Value) ? teamNames[r.TeamId.Value] : "Team #" + r.TeamId)
                                         : (r.PlayerId != null && playerNames.ContainsKey(r.PlayerId.Value) ? playerNames[r.PlayerId.Value] : "Player #" + r.PlayerId);
                                     <tr>
                                         <td class="fw-bold">@(ev?.Title ?? "Event #" + r.EventId)</td>
@@ -539,6 +550,7 @@
                                         <td>Rs @r.AmountPaid.ToString("0.##")</td>
                                         <td><span class="@(r.PaymentStatus == "Pending" ? "pill-amber" : "pill-won")">@r.PaymentStatus</span></td>
                                         <td>@r.RegisteredAt.ToString("dd MMM yyyy")</td>
+                                        <td><a href="/Events/Details/@r.EventId" class="btn btn-sm btn-outline-primary">Details</a></td>
                                     </tr>
                                 }
                             </tbody>

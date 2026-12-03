@@ -188,7 +188,9 @@
                             <td><span class="badge bg-secondary">@(player.Role ?? "Player")</span></td>
                             <td class="text-end">
                                 <a href="/Home/EditPlayer/@player.PlayerId" class="btn btn-sm btn-outline-primary me-1">Edit</a>
-                                <a href="/Home/DeletePlayer/@player.PlayerId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this player?');">Delete</a>
+                                <form asp-controller="Home" asp-action="DeletePlayer" asp-route-id="@player.PlayerId" method="post" class="d-inline" onsubmit="return confirm('Delete this player?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
                             </td>
                         </tr>
                     }

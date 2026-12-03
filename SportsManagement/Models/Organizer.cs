@@ -12,6 +12,9 @@ namespace SportsManagement.Models
         // 10 digits only, e.g. 9876543210
         public string Mobile { get; set; } = "";
 
+        // Har organizer ka apna email (events isi se alag hote hain)
+        public string? Email { get; set; }
+
         public int? TeamId { get; set; }
         public Team? Team { get; set; }
 

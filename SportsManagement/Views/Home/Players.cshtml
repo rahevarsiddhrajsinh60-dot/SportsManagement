@@ -54,7 +54,9 @@
 
                     <div class="card-footer bg-transparent border-top-0 p-3 text-center d-flex gap-2">
                         <a asp-action="EditPlayer" asp-route-id="@player.PlayerId" class="btn btn-outline-primary btn-sm w-50 rounded-pill">Edit</a>
-                        <a asp-action="DeletePlayer" asp-route-id="@player.PlayerId" class="btn btn-outline-danger btn-sm w-50 rounded-pill" onclick="return confirm('Delete this player?');">Delete</a>
+                        <form asp-action="DeletePlayer" asp-route-id="@player.PlayerId" method="post" class="w-50" onsubmit="return confirm('Delete this player?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm w-100 rounded-pill">Delete</button>
+                        </form>
                     </div>
                 </div>
             </div>

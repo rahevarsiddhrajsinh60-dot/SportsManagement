@@ -60,6 +60,7 @@ namespace SportsManagement.Controllers
             ViewBag.CountApproved = all.Count(e => e.Status == "Approved");
             ViewBag.CountRejected = all.Count(e => e.Status == "Rejected");
             ViewBag.CountCompleted = all.Count(e => e.Status == "Completed");
+            ViewBag.CountCancelled = all.Count(e => e.Status == "Cancelled");
 
             // Har event mein kitne registrations hain
             ViewBag.RegCounts = _context.EventRegistrations
