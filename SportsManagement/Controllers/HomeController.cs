@@ -608,6 +608,8 @@ namespace SportsManagement.Controllers
                 n.IsRead = true;
             _context.SaveChanges();
             return RedirectToAction("Notifications");
+
         }
+        skskdnd
     }
 }
