@@ -18,5 +18,8 @@ namespace SportsManagement.Models
 
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<UserContact> UserContacts { get; set; }
+        public DbSet<Event> Events { get; set; }
+        public DbSet<EventRegistration> EventRegistrations { get; set; }
+        public DbSet<TeamMember> TeamMembers { get; set; }
     }
 }
