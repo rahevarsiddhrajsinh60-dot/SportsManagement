@@ -6,6 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<SportsManagement.Services.INotificationService,
+                           SportsManagement.Services.NotificationService>();
 
 // Database Connection
 builder.Services.AddDbContext<ApplicationDbContext>(options =>

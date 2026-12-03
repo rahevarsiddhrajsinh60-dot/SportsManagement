@@ -1,4 +1,16 @@
-﻿<!DOCTYPE html>
+﻿@using Microsoft.AspNetCore.Http
+@inject SportsManagement.Models.ApplicationDbContext Db
+@{
+    int unreadCount = 0;
+    try
+    {
+        var ue = Context.Session.GetString("UserEmail");
+        if (!string.IsNullOrEmpty(ue))
+            unreadCount = Db.Notifications.Count(n => n.UserEmail == ue && !n.IsRead);
+    }
+    catch { }
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -340,10 +352,13 @@
                     <i class="bi bi-moon-stars-fill fs-5 transition theme-icon" style="color: var(--text-secondary);"></i>
                 </div>
 
-                <div class="position-relative me-4 cursor-pointer" style="cursor: pointer;">
-                    <i class="bi bi-bell-fill fs-5 transition" style="color: var(--text-secondary);"></i>
-                    <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
-                </div>
+                <a href="/Home/Notifications" class="position-relative me-4 text-decoration-none" title="Notifications">
+                    <i class="bi bi-bell-fill fs-5" style="color: var(--text-secondary);"></i>
+                    @if (unreadCount > 0)
+                    {
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">@unreadCount</span>
+                    }
+                </a>
 
                 <div class="d-flex align-items-center" style="cursor: pointer;">
                     <div class="text-end me-3 d-none d-md-block">

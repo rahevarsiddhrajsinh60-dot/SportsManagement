@@ -15,5 +15,8 @@ namespace SportsManagement.Models
         // Phone OTP login
         public DbSet<Coach> Coaches { get; set; }
         public DbSet<OtpRequest> OtpRequests { get; set; }
+
+        public DbSet<Notification> Notifications { get; set; }
+        public DbSet<UserContact> UserContacts { get; set; }
     }
 }
