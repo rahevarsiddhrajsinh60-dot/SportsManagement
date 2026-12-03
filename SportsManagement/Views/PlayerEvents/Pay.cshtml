@@ -1,0 +1,67 @@
+﻿@model SportsManagement.Models.Event
+@{
+    Layout = null;
+    var methods = (string[])ViewBag.Methods;
+    string? teamName = ViewBag.TeamName;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Payment - SPORTIFY</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+</head>
+<body class="bg-light">
+    <div class="container py-4" style="max-width:560px">
+
+        <div class="mb-3">
+            <a href="/PlayerEvents/Details/@Model.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to event</a>
+        </div>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">@TempData["Error"]</div>
+        }
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h4 class="mb-3"><i class="bi bi-credit-card-2-front-fill text-primary"></i> Payment</h4>
+
+                <table class="table table-sm">
+                    <tr><th style="width:140px">Event</th><td>@Model.Title</td></tr>
+                    <tr><th>Sport</th><td>@Model.Sport</td></tr>
+                    <tr><th>Date</th><td>@Model.EventDate.ToString("dd MMM yyyy, hh:mm tt")</td></tr>
+                    @if (teamName != null)
+                    {
+                        <tr><th>Team</th><td>@teamName</td></tr>
+                    }
+                    <tr><th>Amount</th><td class="fw-bold fs-5">Rs @Model.EntryFee.ToString("0.##")</td></tr>
+                </table>
+
+                <div class="alert alert-warning small">
+                    <i class="bi bi-info-circle"></i> This is a <b>demo payment</b>. No real money is charged and no card details are collected.
+                </div>
+
+                <form asp-controller="PlayerEvents" asp-action="Pay" asp-route-id="@Model.Id" method="post">
+                    <label class="form-label fw-semibold">Select payment method</label>
+                    <div class="mb-3">
+                        @for (int i = 0; i < methods.Length; i++)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="method" id="m@(i)" value="@methods[i]" @(i == 0 ? "checked" : "") />
+                                <label class="form-check-label" for="m@(i)">@methods[i]</label>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-lock-fill"></i> Pay Rs @Model.EntryFee.ToString("0.##")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

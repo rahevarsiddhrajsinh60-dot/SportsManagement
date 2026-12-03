@@ -1,0 +1,109 @@
+﻿@model List<SportsManagement.Controllers.AdminPaymentRow>
+@{
+    ViewData["Title"] = "Payments";
+    string filter = ViewBag.Filter as string ?? "All";
+    decimal collected = ViewBag.TotalCollected;
+    decimal pending = ViewBag.TotalPending;
+
+    string TabClass(string name) => filter == name ? "btn btn-primary btn-sm" : "btn btn-outline-secondary btn-sm";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Payments</h2>
+    <div class="text-muted">Entry fee collection from all events.</div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted small">Total Collected</div>
+                <div class="fs-3 fw-bold text-success">Rs @collected.ToString("0.##")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted small">Pending Amount</div>
+                <div class="fs-3 fw-bold text-warning">Rs @pending.ToString("0.##")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted small">Paid Registrations</div>
+                <div class="fs-3 fw-bold">@ViewBag.PaidCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted small">Unpaid Registrations</div>
+                <div class="fs-3 fw-bold">@ViewBag.PendingCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex gap-2 flex-wrap mb-3">
+    <a class="@TabClass("All")" href="/Admin/Payments?status=All">All</a>
+    <a class="@TabClass("Paid")" href="/Admin/Payments?status=Paid">Paid</a>
+    <a class="@TabClass("Pending")" href="/Admin/Payments?status=Pending">Pending</a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-cash-coin fs-1 d-block mb-2"></i>
+                No payments found.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Paid By</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Payment ID</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr>
+                                <td><a href="/Admin/EventDetails/@p.EventId" class="fw-semibold text-decoration-none">@p.EventTitle</a></td>
+                                <td>
+                                    @p.Payer
+                                    <div class="small text-muted">@p.Kind</div>
+                                </td>
+                                <td>Rs @p.Amount.ToString("0.##")</td>
+                                <td>
+                                    @if (p.Status == "Paid")
+                                    {
+                                        <span class="badge bg-success">Paid</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    }
+                                </td>
+                                <td class="small">@p.PaymentId</td>
+                                <td class="small">@p.Date.ToString("dd MMM yyyy, hh:mm tt")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

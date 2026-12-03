@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -15,18 +15,20 @@ namespace SportsManagement.Controllers
         private readonly ApplicationDbContext _context;
         private readonly ILogger<HomeController> _logger;
         private readonly OtpService _otp;
-        private readonly INotificationService _notify; // NEW
+        private readonly INotificationService _notify;
 
         public HomeController(ApplicationDbContext context, ILogger<HomeController> logger,
-                              OtpService otp, INotificationService notify) // NEW: notify
+                              OtpService otp, INotificationService notify)
         {
             _context = context;
             _logger = logger;
             _otp = otp;
-            _notify = notify; // NEW
+            _notify = notify;
         }
 
-        // 1. ADMIN DASHBOARD
+        // ---------------------------------------------------------
+        // 1. ADMIN DASHBOARD (INDEX) - FAIL-SAFE
+        // ---------------------------------------------------------
         public IActionResult Index()
         {
             try
@@ -40,6 +42,7 @@ namespace SportsManagement.Controllers
             }
             catch (Exception)
             {
+                // Agar database lock ya table missing ho, tab bhi page crash nahi hoga
                 ViewBag.TotalPlayers = 0;
                 ViewBag.TotalTeams = 0;
                 ViewBag.UpcomingMatches = 0;
@@ -47,7 +50,9 @@ namespace SportsManagement.Controllers
             }
         }
 
-        // 2. PLAYER CRUD
+        // ---------------------------------------------------------
+        // 2. PLAYER CRUD OPERATIONS
+        // ---------------------------------------------------------
         [HttpGet]
         public IActionResult AddPlayer()
         {
@@ -109,7 +114,9 @@ namespace SportsManagement.Controllers
             return RedirectToAction("Index");
         }
 
-        // 3. TEAM CRUD
+        // ---------------------------------------------------------
+        // 3. TEAM CRUD OPERATIONS
+        // ---------------------------------------------------------
         [HttpGet]
         public IActionResult AddTeam() => View();
 
@@ -129,36 +136,40 @@ namespace SportsManagement.Controllers
             return View(team);
         }
 
-        // 4. AUTH, OTP, REGISTER, LOGOUT
+        // ---------------------------------------------------------
+        // 4. AUTHENTICATION, PHONE OTP, REGISTRATION & LOGOUT
+        // ---------------------------------------------------------
         [HttpGet]
         public IActionResult Login() => View();
 
+        // Email + password login (Admin / Organizer / Player)
         [HttpPost]
         public IActionResult Login(string email, string password)
         {
             if (email == "admin@college.edu" && password == "admin123")
             {
                 HttpContext.Session.SetString("Role", "Admin");
-                HttpContext.Session.SetString("UserEmail", email); // NEW
+                HttpContext.Session.SetString("UserEmail", email);
                 return RedirectToAction("Index");
             }
 
-            if (email == "coach@college.edu" && password == "coach123")
+            if (email == "organizer@college.edu" && password == "organizer123")
             {
-                HttpContext.Session.SetString("Role", "Coach");
-                HttpContext.Session.SetString("CoachName", "Demo Coach");
-                HttpContext.Session.SetString("UserEmail", email); // NEW
-                return RedirectToAction("CoachDashboard");
+                HttpContext.Session.SetString("Role", "Organizer");
+                HttpContext.Session.SetString("OrganizerName", "Demo Organizer");
+                HttpContext.Session.SetString("UserEmail", email);
+                return RedirectToAction("OrganizerDashboard");
             }
 
             if (email == "player@college.edu" && password == "player123")
             {
                 HttpContext.Session.SetString("Role", "Player");
                 HttpContext.Session.SetString("PlayerName", "Demo Player");
-                HttpContext.Session.SetString("UserEmail", email); // NEW
+                HttpContext.Session.SetString("UserEmail", email);
                 return RedirectToAction("PlayerDashboard");
             }
 
+            // Database me registered player check
             try
             {
                 var player = _context.Players.FirstOrDefault(p => p.Email == email && p.Password == password);
@@ -167,7 +178,7 @@ namespace SportsManagement.Controllers
                     HttpContext.Session.SetString("Role", "Player");
                     HttpContext.Session.SetInt32("PlayerId", player.PlayerId);
                     HttpContext.Session.SetString("PlayerName", player.FullName ?? "Player");
-                    HttpContext.Session.SetString("UserEmail", player.Email ?? email); // NEW
+                    HttpContext.Session.SetString("UserEmail", player.Email ?? email);
                     return RedirectToAction("PlayerDashboard");
                 }
             }
@@ -177,6 +188,8 @@ namespace SportsManagement.Controllers
             return View();
         }
 
+        // Converts "98765 43210", "+91 9876543210", "919876543210" -> "9876543210"
+        // Returns null when the number is not a valid 10-digit Indian mobile number.
         private static string? NormalizeMobile(string? input)
         {
             if (string.IsNullOrWhiteSpace(input)) return null;
@@ -187,6 +200,7 @@ namespace SportsManagement.Controllers
             return (digits.Length == 10 && "6789".Contains(digits[0])) ? digits : null;
         }
 
+        // STEP 1 of OTP login: user enters mobile number -> OTP is generated
         [HttpPost]
         public async Task<IActionResult> SendOtp(string mobile)
         {
@@ -196,6 +210,7 @@ namespace SportsManagement.Controllers
                 if (m == null)
                     return Json(new { success = false, message = "Enter a valid 10-digit mobile number." });
 
+                // NOTE: "Coaches" table = Organizers (table ka naam abhi nahi badla, migration safe rakhne ke liye)
                 var isRegistered = await _context.Coaches.AnyAsync(c => c.Mobile == m && c.IsActive)
                                 || await _context.Players.AnyAsync(p => p.Mobile == m);
 
@@ -207,10 +222,11 @@ namespace SportsManagement.Controllers
                     if (!result.ok)
                         return Json(new { success = false, message = result.message });
 
-                    demoCode = result.demoCode;
+                    demoCode = result.demoCode;      // only filled in Development + DemoMode
                     demoMessage = result.message;
                 }
 
+                // Same reply for registered and unregistered numbers (except in Development)
                 return Json(new
                 {
                     success = true,
@@ -227,6 +243,7 @@ namespace SportsManagement.Controllers
             }
         }
 
+        // STEP 2 of OTP login: user enters OTP -> login as Organizer or Player
         [HttpPost]
         public async Task<IActionResult> VerifyOtp(string mobile, string otp)
         {
@@ -236,6 +253,7 @@ namespace SportsManagement.Controllers
                 if (m == null || string.IsNullOrWhiteSpace(otp))
                     return Json(new { success = false, message = "Invalid request." });
 
+                // "coach" variable = Organizer record (Coaches table)
                 var coach = await _context.Coaches.FirstOrDefaultAsync(c => c.Mobile == m && c.IsActive);
                 Player? player = null;
                 if (coach == null)
@@ -248,18 +266,18 @@ namespace SportsManagement.Controllers
 
                 if (coach != null)
                 {
-                    HttpContext.Session.SetString("Role", "Coach");
-                    HttpContext.Session.SetInt32("CoachId", coach.CoachId);
-                    HttpContext.Session.SetString("CoachName", coach.FullName);
-                    // NEW: agar Coach model mein Email property hai to "coach@college.edu" ki jagah coach.Email likho
-                    HttpContext.Session.SetString("UserEmail", "coach@college.edu");
-                    return Json(new { success = true, redirectUrl = Url.Action("CoachDashboard") });
+                    HttpContext.Session.SetString("Role", "Organizer");
+                    HttpContext.Session.SetInt32("OrganizerId", coach.CoachId);
+                    HttpContext.Session.SetString("OrganizerName", coach.FullName);
+                    // TODO: agar Coach model mein Email property hai to yahan coach.Email use karo
+                    HttpContext.Session.SetString("UserEmail", "organizer@college.edu");
+                    return Json(new { success = true, redirectUrl = Url.Action("OrganizerDashboard") });
                 }
 
                 HttpContext.Session.SetString("Role", "Player");
                 HttpContext.Session.SetInt32("PlayerId", player!.PlayerId);
                 HttpContext.Session.SetString("PlayerName", player.FullName ?? "Player");
-                HttpContext.Session.SetString("UserEmail", player.Email ?? ""); // NEW
+                HttpContext.Session.SetString("UserEmail", player.Email ?? "");
                 return Json(new { success = true, redirectUrl = Url.Action("PlayerDashboard") });
             }
             catch (Exception ex)
@@ -269,6 +287,7 @@ namespace SportsManagement.Controllers
             }
         }
 
+        // In Development the real error is shown on the page; in production only a generic text
         private string ErrorText(Exception ex)
         {
             var isDev = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
@@ -318,13 +337,16 @@ namespace SportsManagement.Controllers
             return View("Login");
         }
 
+        // --- LOGOUT ACTION: session clear karke PublicHome par redirect karega ---
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();
             return RedirectToAction("PublicHome");
         }
 
-        // 5. ROLE DASHBOARDS
+        // ---------------------------------------------------------
+        // 5. ROLE DASHBOARDS (login required)
+        // ---------------------------------------------------------
         public IActionResult PlayerDashboard()
         {
             if (HttpContext.Session.GetString("Role") != "Player")
@@ -350,31 +372,61 @@ namespace SportsManagement.Controllers
             return View();
         }
 
-        public IActionResult CoachDashboard()
+        // Organizer dashboard: sirf apne events, registrations aur collection dikhata hai
+        public IActionResult OrganizerDashboard()
         {
-            if (HttpContext.Session.GetString("Role") != "Coach")
+            if (HttpContext.Session.GetString("Role") != "Organizer")
                 return RedirectToAction("Login");
 
-            ViewBag.CoachName = HttpContext.Session.GetString("CoachName") ?? "Coach";
-            ViewBag.TeamWins = 11;
-            ViewBag.TotalPlayers = 16;
+            ViewBag.OrganizerName = HttpContext.Session.GetString("OrganizerName") ?? "Organizer";
+
+            var orgEmail = HttpContext.Session.GetString("UserEmail") ?? "";
+            ViewBag.OrganizerEmail = orgEmail;
 
             try
             {
-                ViewBag.AllPlayers = _context.Players.Include(p => p.Team).ToList();
-                ViewBag.AllTeams = _context.Teams.ToList();
-                ViewBag.AllMatches = _context.Matches.ToList();
+                var myEvents = _context.Events
+                    .Where(e => e.OrganizerEmail == orgEmail)
+                    .OrderByDescending(e => e.CreatedAt)
+                    .ToList();
+                var myIds = myEvents.Select(e => e.Id).ToList();
+                var regs = _context.EventRegistrations
+                    .Where(r => myIds.Contains(r.EventId))
+                    .ToList();
+
+                // Registrations tab mein player ka naam dikhane ke liye
+                var pids = regs.Where(r => r.PlayerId != null).Select(r => r.PlayerId!.Value).ToList();
+                ViewBag.PlayerNames = _context.Players
+                    .Where(p => pids.Contains(p.PlayerId))
+                    .ToDictionary(p => p.PlayerId, p => p.FullName ?? "Player");
+
+                ViewBag.MyEvents = myEvents;
+                ViewBag.Registrations = regs;
+                ViewBag.TotalEvents = myEvents.Count;
+                ViewBag.PendingEvents = myEvents.Count(e => e.Status == "Pending");
+                ViewBag.ApprovedEvents = myEvents.Count(e => e.Status == "Approved");
+                ViewBag.TotalRegistrations = regs.Count;
+                ViewBag.Collected = regs.Where(r => r.PaymentStatus == "Paid").Sum(r => r.AmountPaid);
+                ViewBag.UnreadCount = _context.Notifications.Count(n => n.UserEmail == orgEmail && !n.IsRead);
             }
             catch
             {
-                ViewBag.AllPlayers = new List<Player>();
-                ViewBag.AllTeams = new List<Team>();
-                ViewBag.AllMatches = new List<Match>();
+                ViewBag.MyEvents = new List<Event>();
+                ViewBag.Registrations = new List<EventRegistration>();
+                ViewBag.PlayerNames = new Dictionary<int, string>();
+                ViewBag.TotalEvents = 0;
+                ViewBag.PendingEvents = 0;
+                ViewBag.ApprovedEvents = 0;
+                ViewBag.TotalRegistrations = 0;
+                ViewBag.Collected = 0m;
+                ViewBag.UnreadCount = 0;
             }
             return View();
         }
 
-        // 6. MATCH RESULT (NEW: async + notification trigger)
+        // ---------------------------------------------------------
+        // 6. MATCH SCORE ENTRY BACKEND (+ notification)
+        // ---------------------------------------------------------
         [HttpPost]
         public async Task<IActionResult> SaveMatchResult(int matchId, string teamAScore, string teamBScore, string winner, string resultDescription)
         {
@@ -391,13 +443,13 @@ namespace SportsManagement.Controllers
 
                     _context.SaveChanges();
 
-                    // NEW: sabhi players + demo users ko notification
+                    // Sabhi players + demo users ko notification
                     var emails = _context.Players
                         .Where(p => p.Email != null && p.Email != "")
                         .Select(p => p.Email!)
                         .ToList();
                     emails.Add("player@college.edu");
-                    emails.Add("coach@college.edu");
+                    emails.Add("organizer@college.edu");
 
                     foreach (var e in emails.Distinct())
                         await _notify.NotifyAsync(e, "Match Result", $"Winner: {winner}. {resultDescription}");
@@ -407,7 +459,9 @@ namespace SportsManagement.Controllers
             return RedirectToAction("Matches");
         }
 
-        // 7. OTHER VIEWS
+        // ---------------------------------------------------------
+        // 7. OTHER VIEWS (PAGES)
+        // ---------------------------------------------------------
         public IActionResult Teams() => View();
         public IActionResult Privacy() => View();
         public IActionResult Tournaments() => View();
@@ -437,7 +491,9 @@ namespace SportsManagement.Controllers
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
 
-        // 8. NOTIFICATIONS (NEW)
+        // ---------------------------------------------------------
+        // 8. NOTIFICATIONS
+        // ---------------------------------------------------------
         public IActionResult Notifications()
         {
             var email = HttpContext.Session.GetString("UserEmail");
@@ -469,6 +525,15 @@ namespace SportsManagement.Controllers
 
             await _notify.NotifyAsync(email, "Test Notification", "Ye ek test message hai.");
             return RedirectToAction("Notifications");
+        }
+        // Ek baar chalane ke liye, baad mein delete kar dena
+        public IActionResult FixOrganizerData()
+        {
+            var e = _context.Database.ExecuteSqlRaw(
+                "UPDATE Events SET OrganizerEmail = 'organizer@college.edu' WHERE OrganizerEmail = 'coach@college.edu'");
+            var n = _context.Database.ExecuteSqlRaw(
+                "UPDATE Notifications SET UserEmail = 'organizer@college.edu' WHERE UserEmail = 'coach@college.edu'");
+            return Content($"Events updated: {e}, Notifications updated: {n}");
         }
     }
 }

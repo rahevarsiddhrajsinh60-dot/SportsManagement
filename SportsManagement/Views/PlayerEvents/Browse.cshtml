@@ -1,0 +1,99 @@
+﻿@model List<SportsManagement.Models.Event>
+@{
+    Layout = null;
+    var filled = (Dictionary<int, int>)ViewBag.Filled;
+    var joined = (HashSet<int>)ViewBag.JoinedIds;
+    var sports = (List<string>)ViewBag.Sports;
+    string selected = ViewBag.SelectedSport;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Browse Events - SPORTIFY</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+</head>
+<body class="bg-light">
+    <div class="container py-4" style="max-width:1100px">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <a href="/Home/PlayerDashboard" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i> Back</a>
+                <span class="h4 align-middle"><i class="bi bi-calendar-event-fill text-primary"></i> Browse Events</span>
+            </div>
+            <form method="get" class="d-flex gap-2">
+                <a href="/PlayerEvents/MyRegistrations" class="btn btn-outline-primary"><i class="bi bi-ticket-perforated"></i> My Registrations</a>
+                <select name="sport" class="form-select" style="min-width:200px" onchange="this.form.submit()">
+                    <option value="">All Sports</option>
+                    @foreach (var s in sports)
+                    {
+                        <option value="@s" selected="@(s == selected)">@s</option>
+                    }
+                </select>
+            </form>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">@TempData["Error"]</div>
+        }
+
+        @if (!Model.Any())
+        {
+            <div class="alert alert-info">No approved events found right now.</div>
+        }
+
+        <div class="row g-3">
+            @foreach (var e in Model)
+            {
+                int f = filled.ContainsKey(e.Id) ? filled[e.Id] : 0;
+                int pct = e.MaxParticipants > 0 ? (int)Math.Min(100, f * 100.0 / e.MaxParticipants) : 0;
+                bool full = f >= e.MaxParticipants;
+                bool closed = DateTime.Now > e.RegistrationDeadline;
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="badge bg-primary">@e.Sport</span>
+                                <span class="badge bg-secondary">@e.ParticipationType</span>
+                            </div>
+                            <h5 class="card-title">@e.Title</h5>
+                            <div class="small text-muted"><i class="bi bi-geo-alt-fill"></i> @e.Venue</div>
+                            <div class="small text-muted"><i class="bi bi-calendar3"></i> @e.EventDate.ToString("dd MMM yyyy, hh:mm tt")</div>
+                            <div class="small mb-3"><i class="bi bi-cash-coin"></i> @(e.EntryFee <= 0 ? "FREE" : "Rs " + e.EntryFee.ToString("0.##"))</div>
+
+                            <div class="small mb-1">@f / @e.MaxParticipants filled</div>
+                            <div class="progress mb-3" style="height:8px">
+                                <div class="progress-bar @(full ? "bg-danger" : "bg-success")" style="width:@(pct)%"></div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a href="/PlayerEvents/Details/@e.Id" class="btn btn-outline-primary btn-sm">View Details</a>
+                                @if (joined.Contains(e.Id))
+                                {
+                                    <span class="badge bg-success">Joined</span>
+                                }
+                                else if (full)
+                                {
+                                    <span class="badge bg-danger">Full</span>
+                                }
+                                else if (closed)
+                                {
+                                    <span class="badge bg-dark">Closed</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</body>
+</html>

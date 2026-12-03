@@ -1,0 +1,169 @@
+﻿@model SportsManagement.Models.Event
+@{
+    ViewData["Title"] = "Event Details";
+    var rows = (List<SportsManagement.Controllers.AdminRegistrationRow>)ViewBag.Rows;
+    int registered = ViewBag.Registered;
+    decimal collected = ViewBag.Collected;
+    decimal pendingAmount = ViewBag.PendingAmount;
+    bool isTeam = Model.ParticipationType == "Team";
+
+    string BadgeClass(string s) => s == "Approved" ? "bg-success"
+        : s == "Rejected" ? "bg-danger"
+        : s == "Completed" ? "bg-secondary" : "bg-warning text-dark";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <a href="/Admin/Events?status=All" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left"></i> Back to events</a>
+        <h2 class="fw-bold mb-1">@Model.Title <span class="badge @BadgeClass(Model.Status) fs-6 align-middle">@Model.Status</span></h2>
+        <div class="text-muted">@Model.Sport &bull; @Model.Venue &bull; @Model.EventDate.ToString("dd MMM yyyy, hh:mm tt")</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.Status == "Approved")
+        {
+            <form asp-controller="Admin" asp-action="Complete" asp-route-id="@Model.Id" method="post"
+                  onsubmit="return confirm('Mark this event as completed? Players and the organizer will be notified.');">
+                <button type="submit" class="btn btn-secondary"><i class="bi bi-flag-fill"></i> Mark Completed</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted small">Seats Filled</div>
+                <div class="fs-3 fw-bold">@registered / @Model.MaxParticipants</div>
+                <div class="small text-muted">@(isTeam ? "teams" : "players")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted small">Entry Fee</div>
+                <div class="fs-3 fw-bold">@(Model.EntryFee <= 0 ? "FREE" : "Rs " + Model.EntryFee.ToString("0.##"))</div>
+                <div class="small text-muted">@(isTeam ? "per team" : "per player")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted small">Collected</div>
+                <div class="fs-3 fw-bold text-success">Rs @collected.ToString("0.##")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted small">Payment Pending</div>
+                <div class="fs-3 fw-bold text-warning">Rs @pendingAmount.ToString("0.##")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h6 class="fw-bold mb-3">Event Info</h6>
+        <div class="row small">
+            <div class="col-md-4 mb-2"><span class="text-muted">Organizer:</span> @Model.OrganizerEmail</div>
+            <div class="col-md-4 mb-2"><span class="text-muted">Type:</span> @Model.ParticipationType@(isTeam ? " (" + Model.MinTeamSize + " to " + Model.MaxTeamSize + " players)" : "")</div>
+            <div class="col-md-4 mb-2"><span class="text-muted">Register by:</span> @Model.RegistrationDeadline.ToString("dd MMM yyyy, hh:mm tt")</div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <div class="small text-muted mt-2">@Model.Description</div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="p-3 border-bottom"><h6 class="fw-bold mb-0">Registrations (@rows.Count)</h6></div>
+        @if (!rows.Any())
+        {
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-people fs-1 d-block mb-2"></i>
+                No registrations yet.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>@(isTeam ? "Team" : "Player")</th>
+                            <th>Email</th>
+                            @if (isTeam)
+                            {
+                                <th>Members</th>
+                            }
+                            <th>Payment</th>
+                            <th>Registered</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int n = 0;
+                        }
+                        @foreach (var r in rows)
+                        {
+                            n++;
+                            <tr>
+                                <td>@n</td>
+                                <td class="fw-semibold">@r.Name</td>
+                                <td class="small">@r.Email</td>
+                                @if (isTeam)
+                                {
+                                    <td class="small">
+                                        @if (r.Members.Any())
+                                        {
+                                            @string.Join(", ", r.Members)
+                                        }
+                                    </td>
+                                }
+                                <td>
+                                    @if (r.PaymentStatus == "Paid")
+                                    {
+                                        <span class="badge bg-success">Paid</span>
+                                        <div class="small text-muted">Rs @r.AmountPaid.ToString("0.##") &bull; @r.PaymentId</div>
+                                    }
+                                    else if (r.PaymentStatus == "Free")
+                                    {
+                                        <span class="badge bg-info">Free</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    }
+                                </td>
+                                <td class="small">@r.RegisteredAt.ToString("dd MMM yyyy, hh:mm tt")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
