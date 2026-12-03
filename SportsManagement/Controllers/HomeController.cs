@@ -610,6 +610,6 @@ namespace SportsManagement.Controllers
             return RedirectToAction("Notifications");
 
         }
-        skskdnd
+        
     }
 }
