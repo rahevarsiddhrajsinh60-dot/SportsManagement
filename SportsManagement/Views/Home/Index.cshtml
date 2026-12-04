@@ -3,48 +3,6 @@
     ViewData["Title"] = "Dashboard";
 }
 
-<style>
-    .adm-card {
-        background-color: var(--bg-card);
-        border: 1.5px solid var(--border-color);
-        border-radius: 14px;
-        padding: 24px;
-        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.06);
-        height: 100%;
-        transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-
-        .adm-card:hover {
-            transform: translateY(-2px);
-            border-color: #f59e0b;
-        }
-
-    .adm-stat-label {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--text-muted);
-        margin-bottom: 6px;
-    }
-
-    .adm-stat-val {
-        font-size: 30px;
-        font-weight: 800;
-        color: var(--text-main);
-        margin-bottom: 4px;
-    }
-
-    .adm-stat-sub {
-        font-size: 12px;
-        color: var(--text-muted);
-    }
-
-    .adm-subbox {
-        background-color: var(--bg-canvas);
-        border: 1px solid var(--border-color);
-        border-radius: 10px;
-        padding: 16px;
-    }
-</style>
 
 <!-- HEADER & QUICK BUTTONS -->
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -65,7 +23,7 @@
 <!-- 4 TOP STAT CARDS -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
-        <div class="adm-card" style="border-top: 4px solid #f59e0b;">
+        <div class="adm-card" style="border-top: 4px solid #f4c97a;">
             <div class="d-flex justify-content-between">
                 <div class="adm-stat-label">Total Players</div>
                 <i class="bi bi-people-fill text-warning fs-5"></i>
@@ -76,7 +34,7 @@
     </div>
 
     <div class="col-md-3">
-        <div class="adm-card" style="border-top: 4px solid #3b82f6;">
+        <div class="adm-card" style="border-top: 4px solid #ff2f7d;">
             <div class="d-flex justify-content-between">
                 <div class="adm-stat-label">Total Teams</div>
                 <i class="bi bi-shield-shaded text-primary fs-5"></i>
@@ -87,7 +45,7 @@
     </div>
 
     <div class="col-md-3">
-        <div class="adm-card" style="border-top: 4px solid #10b981;">
+        <div class="adm-card" style="border-top: 4px solid #34e0aa;">
             <div class="d-flex justify-content-between">
                 <div class="adm-stat-label">Upcoming Matches</div>
                 <i class="bi bi-calendar2-event text-success fs-5"></i>
@@ -98,10 +56,10 @@
     </div>
 
     <div class="col-md-3">
-        <div class="adm-card" style="border-top: 4px solid #8b5cf6;">
+        <div class="adm-card" style="border-top: 4px solid #ff7a45;">
             <div class="d-flex justify-content-between">
                 <div class="adm-stat-label">Active Tournaments</div>
-                <i class="bi bi-trophy-fill fs-5" style="color: #8b5cf6;"></i>
+                <i class="bi bi-trophy-fill fs-5" style="color: #ff7a45;"></i>
             </div>
             <div class="adm-stat-val">4</div>
             <div class="adm-stat-sub">Cricket, Football, Kabaddi</div>

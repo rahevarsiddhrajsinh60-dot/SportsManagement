@@ -1,420 +1,212 @@
-﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Http
 @inject SportsManagement.Models.ApplicationDbContext Db
 @{
+    string role = Context.Session.GetString("Role") ?? "";
+    string userEmail = Context.Session.GetString("UserEmail") ?? "";
+    string shell = ViewData["Shell"] as string ?? "";          // "bare" = no chrome (Login), "public" = floating top nav
+    bool isPublic = shell == "public" || (shell == "" && role == "");
+    bool isBare = shell == "bare";
+
+    string userName = role == "Player" ? (Context.Session.GetString("PlayerName") ?? "Player")
+                    : role == "Organizer" ? (Context.Session.GetString("OrganizerName") ?? "Organizer")
+                    : role == "Admin" ? "Admin" : "Guest";
+    string initial = string.IsNullOrWhiteSpace(userName) ? "S" : userName.Substring(0, 1).ToUpper();
+
     int unreadCount = 0;
+    var peek = new List<SportsManagement.Models.Notification>();
     try
     {
-        var ue = Context.Session.GetString("UserEmail");
-        if (!string.IsNullOrEmpty(ue))
-            unreadCount = Db.Notifications.Count(n => n.UserEmail == ue && !n.IsRead);
+        if (!string.IsNullOrEmpty(userEmail))
+        {
+            unreadCount = Db.Notifications.Count(n => n.UserEmail == userEmail && !n.IsRead);
+            peek = Db.Notifications.Where(n => n.UserEmail == userEmail).OrderByDescending(n => n.CreatedAt).Take(5).ToList();
+        }
     }
     catch { }
+
+    string ctrl = (ViewContext.RouteData.Values["controller"] as string ?? "").ToLower();
+    string act = (ViewContext.RouteData.Values["action"] as string ?? "").ToLower();
+    string Active(string c, string a) => ctrl == c.ToLower() && act == a.ToLower() ? "active" : "";
+    string ActiveCtrl(string c) => ctrl == c.ToLower() ? "active" : "";
+
+    string title = ViewData["Title"] as string ?? "Welcome";
+    string homeUrl = role == "Player" ? "/Home/PlayerDashboard" : role == "Organizer" ? "/Home/OrganizerDashboard" : role == "Admin" ? "/Home/Index" : "/Home/PublicHome";
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - SPORTIFY PRO</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <style>
-            /* 🌟 SUPER PREMIUM LIGHT MODE (Eye Soothing & Glassy) 🌟 */
-            /* 🌟 SUPER PREMIUM LIGHT MODE (Eye Soothing & Glassy) 🌟 */
-            :root {
-                --bg-body: #e2e8f0; /* Thoda solid grey-blue background taaki cards alag dikhein */
-                --nav-bg: rgba(248, 249, 250, 0.85);
-                --card-bg: #f8f9fa; /* Ekdum premium OFF-WHITE color cards ke liye */
-                --text-primary: #1e293b;
-                --text-secondary: #475569;
-                --search-bg: #cbd5e1;
-                --search-focus-bg: #f8f9fa;
-                --border-color: rgba(148, 163, 184, 0.3); /* Thoda dark border separation ke liye */
-                --sidebar-bg: linear-gradient(180deg, #0b1120 0%, #1e3a8a 100%);
-                --table-color: #1e293b;
-                --table-border: rgba(148, 163, 184, 0.2);
-                /* Floating effect wali shadow jisse off-white cards upar uthe hue lagenge */
-                --card-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
-            }
-
-            /* 🌙 MIDNIGHT PRO DARK MODE (Netflix/Spotify Vibe) 🌙 */
-            body.dark-mode {
-                --bg-body: #050505; /* Deep rich canvas, standard grey nahi */
-                --nav-bg: rgba(10, 10, 12, 0.85);
-                --card-bg: #111116; /* Pitch dark cards with subtle contrast */
-                --text-primary: #f8fafc; /* Bright but soft off-white text */
-                --text-secondary: #94a3b8;
-                --search-bg: #1a202c;
-                --search-focus-bg: #000000;
-                --border-color: rgba(255, 255, 255, 0.08);
-                --sidebar-bg: linear-gradient(180deg, #000000 0%, #0a0a0c 100%); /* Pitch black premium sidebar */
-                --table-color: #f1f5f9;
-                --table-border: rgba(255, 255, 255, 0.05);
-                /* Depth ke liye subtle inner glow aur heavy outer shadow */
-                --card-shadow: 0 8px 30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-            }
-
-            body {
-                background-color: var(--bg-body);
-                color: var(--text-primary);
-                font-family: 'Inter', sans-serif;
-                overflow-x: hidden;
-                transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1), color 0.5s ease;
-            }
-
-            /* 💎 CREATIVE CARD DESIGN & HOVER EFFECTS 💎 */
-            .card, .stat-box, .tourney-card {
-                background-color: var(--card-bg) !important;
-                border: 1px solid var(--border-color) !important;
-                box-shadow: var(--card-shadow) !important;
-                border-radius: 16px !important; /* Ekdum modern rounded corners */
-                transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
-            }
-
-                /* Jab mouse card par jayega toh card thoda upar aayega aur halka SPORTIFY ORANGE glow karega */
-                .card:hover, .stat-box:hover, .tourney-card:hover {
-                    transform: translateY(-6px);
-                    box-shadow: 0 20px 25px -5px rgba(249, 115, 22, 0.15), 0 10px 10px -5px rgba(249, 115, 22, 0.04) !important;
-                    border-color: rgba(249, 115, 22, 0.3) !important; /* Halka sa orange border on hover */
-                }
-
-            /* 🪟 GLASSMORPHISM NAVBAR (Apple jaisa blur effect) 🪟 */
-            .top-navbar {
-                background: var(--nav-bg);
-                backdrop-filter: blur(16px);
-                -webkit-backdrop-filter: blur(16px);
-                border-bottom: 1px solid var(--border-color);
-                transition: all 0.4s ease;
-            }
-
-            /* Cards me depth lane ke liye shadow add kiya */
-            .card, .stat-box, .tourney-card {
-                background-color: var(--card-bg) !important;
-                border: 1px solid var(--border-color) !important;
-                box-shadow: var(--shadow-md) !important;
-                transition: transform 0.2s, box-shadow 0.2s;
-            }
-
-            /* --- CUSTOM SCROLLBAR FIX --- */
-            ::-webkit-scrollbar {
-                width: 8px;
-                height: 8px;
-            }
-
-            ::-webkit-scrollbar-track {
-                background: var(--bg-body);
-            }
-
-            ::-webkit-scrollbar-thumb {
-                background: #475569;
-                border-radius: 10px;
-            }
-
-                ::-webkit-scrollbar-thumb:hover {
-                    background: #64748b;
-                }
-
-            * {
-                scrollbar-width: thin;
-                scrollbar-color: #475569 var(--bg-body);
-            }
-
-            .sidebar::-webkit-scrollbar-track {
-                background: transparent;
-            }
-
-            .sidebar::-webkit-scrollbar-thumb {
-                background: rgba(255, 255, 255, 0.15);
-            }
-            /* ---------------------------- */
-
-            @@keyframes fadeInScale {
-                from {
-                    opacity: 0;
-                    transform: scale(0.98) translateY(15px);
-                }
-
-                to {
-                    opacity: 1;
-                    transform: scale(1) translateY(0);
-                }
-            }
-
-            /* SIDEBAR DESIGN */
-            .sidebar {
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 270px;
-                height: 100vh;
-                background: var(--sidebar-bg);
-                box-shadow: 4px 0 15px rgba(0,0,0,0.05);
-                overflow-y: auto;
-                z-index: 1000;
-            }
-
-            .sidebar-brand {
-                color: #ffffff;
-                font-weight: 800;
-                font-size: 1.5rem;
-                padding: 25px 20px;
-                border-bottom: 1px solid rgba(255,255,255,0.05);
-                display: flex;
-                align-items: center;
-                letter-spacing: 1px;
-            }
-
-            .menu-heading {
-                color: #64748b;
-                font-size: 0.75rem;
-                text-transform: uppercase;
-                letter-spacing: 1.5px;
-                font-weight: 600;
-                margin: 25px 20px 10px;
-            }
-
-            .sidebar a {
-                color: #94a3b8;
-                text-decoration: none;
-                padding: 12px 20px;
-                margin: 4px 15px;
-                border-radius: 10px;
-                display: flex;
-                align-items: center;
-                font-size: 0.95rem;
-                font-weight: 500;
-                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            }
-
-                .sidebar a:hover {
-                    background: rgba(255,255,255,0.08);
-                    color: #ffffff;
-                    transform: translateX(5px);
-                }
-
-            .sidebar .active {
-                background: linear-gradient(118deg, #3b82f6, #2563eb);
-                color: white;
-                box-shadow: 0 4px 15px rgba(37, 99, 235, 0.35);
-            }
-
-            .sidebar-icon {
-                font-size: 1.25rem;
-                margin-right: 14px;
-            }
-
-            /* MAIN WRAPPER & NAVBAR */
-            .main-wrapper {
-                margin-left: 270px;
-                min-height: 100vh;
-                display: flex;
-                flex-direction: column;
-            }
-
-            .top-navbar {
-                position: sticky;
-                top: 0;
-                z-index: 999;
-                background: var(--nav-bg);
-                backdrop-filter: blur(12px);
-                border-bottom: 1px solid var(--border-color);
-                padding: 15px 30px;
-                transition: background 0.4s ease, border-color 0.4s ease;
-            }
-
-            .search-container {
-                position: relative;
-            }
-
-                .search-container i {
-                    position: absolute;
-                    left: 16px;
-                    top: 50%;
-                    transform: translateY(-50%);
-                    color: var(--text-secondary);
-                }
-
-            .search-input {
-                background-color: var(--search-bg);
-                border: 1px solid var(--border-color);
-                color: var(--text-primary);
-                border-radius: 30px;
-                padding: 8px 20px 8px 45px;
-                width: 320px;
-                font-size: 0.95rem;
-                transition: all 0.4s ease;
-            }
-
-                .search-input:focus {
-                    width: 380px;
-                    outline: none;
-                    background-color: var(--search-focus-bg);
-                    border-color: #3b82f6;
-                    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-                    color: var(--text-primary);
-                }
-
-            .content-area {
-                animation: fadeInScale 0.6s ease-out forwards;
-            }
-
-            /*
-                           MAGIC CSS OVERRIDES FOR DARK MODE
-                        */
-            body.dark-mode .card {
-                background-color: var(--card-bg) !important;
-                border-color: var(--border-color) !important;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
-            }
-
-            /* FIX: Enhanced selector to catch missing greeting text and all fonts */
-            body.dark-mode h1, body.dark-mode h2, body.dark-mode h3,
-            body.dark-mode h4, body.dark-mode h5, body.dark-mode h6,
-            body.dark-mode p, body.dark-mode div, body.dark-mode span,
-            body.dark-mode .text-dark, body.dark-mode .card-body {
-                color: var(--text-primary);
-            }
-
-            /* Specific exceptions so badges and primary buttons keep their color */
-            body.dark-mode .badge, body.dark-mode .btn-primary {
-                color: #fff !important;
-            }
-
-            body.dark-mode .text-muted {
-                color: var(--text-secondary) !important;
-            }
-
-            body.dark-mode .table {
-                color: var(--table-color) !important;
-                border-color: var(--table-border) !important;
-            }
-
-                body.dark-mode .table td, body.dark-mode .table th {
-                    border-color: var(--table-border) !important;
-                    background-color: transparent !important;
-                    color: var(--table-color) !important;
-                }
-
-            body.dark-mode .bg-light, body.dark-mode .bg-white {
-                background-color: #1e293b !important;
-            }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0508" />
+    <title>@title · SPORTIFY</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <script>
+        (function () {
+            var d = document.documentElement; d.classList.add('js');
+            try { d.setAttribute('data-theme', localStorage.getItem('sportify_theme') === 'light' ? 'light' : 'dark'); } catch (e) { }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/sportify.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
+    <!-- one logo, defined once, reused everywhere -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="sfG" x1="8" y1="6" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff2f7d" /><stop offset=".55" stop-color="#ff5a5f" /><stop offset="1" stop-color="#ff9a56" /></linearGradient>
+            <linearGradient id="sfK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a8" /><stop offset="1" stop-color="#eab35a" /></linearGradient>
+        </defs>
+        <symbol id="sf-mark" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="29" fill="url(#sfG)" />
+            <path d="M10 22A25 25 0 0 1 40 8" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round" />
+            <path d="M43 22c-3-7-21-8-21 2 0 10 21 6 21 17 0 9-17 9-22 2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="49" cy="15" r="5.5" fill="url(#sfK)" />
+            <circle cx="49" cy="15" r="5.5" fill="none" stroke="#fff" stroke-opacity=".6" />
+        </symbol>
+    </svg>
 
-    <nav class="sidebar">
-        <div class="sidebar-brand">
-            <i class="bi bi-hexagon-fill text-primary me-2 fs-3"></i> SPORTIFY
+    <div class="sf-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="sf-grain" aria-hidden="true"></div>
+
+    @if (isBare)
+    {
+        <div class="auth-top">
+            <button type="button" class="sf-iconbtn sf-theme" onclick="toggleTheme()" title="Switch light / dark"><i class="bi bi-sun-fill"></i></button>
         </div>
-
-        <div class="menu-heading">Main Menu</div>
-        <div class="menu-list">
-            <a asp-controller="Home" asp-action="Index" class="active">
-                <i class="bi bi-grid-1x2-fill sidebar-icon"></i> Dashboard
+        @RenderBody()
+    }
+    else if (isPublic)
+    {
+        <header class="sf-pubnav">
+            <a href="/Home/PublicHome" class="sf-brand p-0">
+                <svg class="sf-mark"><use href="#sf-mark" /></svg>
+                <span><span class="sf-word">SPORT<b>IFY</b></span></span>
             </a>
-            <a asp-controller="Home" asp-action="Sports"><i class="bi bi-controller sidebar-icon"></i> Sports</a>
-            <a asp-controller="Home" asp-action="Players"><i class="bi bi-person-bounding-box sidebar-icon"></i> Players</a>
-            <a asp-controller="Home" asp-action="Teams"><i class="bi bi-people-fill sidebar-icon"></i> Teams</a>
-            <a asp-controller="Home" asp-action="Tournaments"><i class="bi bi-trophy-fill sidebar-icon"></i> Tournaments</a>
-        </div>
-
-        <div class="menu-heading">Management</div>
-        <div class="menu-list">
-            <a asp-controller="Admin" asp-action="Events"><i class="bi bi-calendar-check-fill sidebar-icon"></i> Event Approvals</a>
-            <a asp-controller="Home" asp-action="Matches"><i class="bi bi-calendar2-week-fill sidebar-icon"></i> Matches</a>
-            <a asp-controller="Home" asp-action="Results"><i class="bi bi-clipboard2-data-fill sidebar-icon"></i> Results</a>
-            <a asp-controller="Home" asp-action="Venues"><i class="bi bi-geo-alt-fill sidebar-icon"></i> Venues</a>
-            <!-- NAYA REPORTS LINK -->
-            <a asp-controller="Home" asp-action="Reports"><i class="bi bi-file-earmark-bar-graph-fill sidebar-icon"></i> Reports</a>
-        </div>
-
-        <div class="menu-heading">Settings</div>
-        <div class="menu-list">
-            <a asp-controller="Home" asp-action="Preferences"><i class="bi bi-gear-fill sidebar-icon"></i> Preferences</a>
-            <!-- Logout par click karne se ek sweet alert aayega aur Dashboard par chala jayega -->
-            <a href="/Home/Logout" class="btn btn-outline-danger">
-                Logout
-            </a>
-        </div>
-    </nav>
-
-    <div class="main-wrapper">
-        <header class="top-navbar d-flex justify-content-between align-items-center">
-            <div class="search-container">
-                <i class="bi bi-search"></i>
-                <input type="text" class="search-input" placeholder="Search players, teams, or matches...">
-            </div>
-
-            <div class="d-flex align-items-center">
-                <!-- THEME TOGGLE BUTTON -->
-                <div class="me-4 cursor-pointer" onclick="toggleTheme()" style="cursor: pointer;" title="Toggle Light/Dark Mode">
-                    <i class="bi bi-moon-stars-fill fs-5 transition theme-icon" style="color: var(--text-secondary);"></i>
-                </div>
-
-                <a href="/Home/Notifications" class="position-relative me-4 text-decoration-none" title="Notifications">
-                    <i class="bi bi-bell-fill fs-5" style="color: var(--text-secondary);"></i>
-                    @if (unreadCount > 0)
-                    {
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">@unreadCount</span>
-                    }
+            <nav class="sf-pubnav-links">
+                <a class="plain hide-sm" href="/Home/PublicHome">Home</a>
+                <a class="plain hide-sm" href="/Home/Explore">Explore</a>
+                <button type="button" class="sf-iconbtn sf-theme me-1" onclick="toggleTheme()" title="Switch light / dark"><i class="bi bi-sun-fill"></i></button>
+                <a class="btn btn-primary btn-sm" href="/Home/Login">Sign in</a>
+            </nav>
+        </header>
+        <main class="sf-pub-main">@RenderBody()</main>
+    }
+    else
+    {
+        <div class="sf-app">
+            <aside class="sf-side">
+                <a href="@homeUrl" class="sf-brand">
+                    <svg class="sf-mark"><use href="#sf-mark" /></svg>
+                    <span>
+                        <span class="sf-word">SPORT<b>IFY</b></span>
+                        <span class="sf-tag">@(role == "Admin" ? "ADMIN STUDIO" : role == "Organizer" ? "ORGANIZER HUB" : "PLAYER LOUNGE")</span>
+                    </span>
                 </a>
 
-                <div class="d-flex align-items-center" style="cursor: pointer;">
-                    <div class="text-end me-3 d-none d-md-block">
-                        <div class="fw-bold lh-1" style="font-size: 0.9rem; color: var(--text-primary);">Admin User</div>
-                        <small style="font-size: 0.75rem; color: var(--text-secondary);">System Manager</small>
+                @if (role == "Admin")
+                {
+                    <div class="sf-group">Overview</div>
+                    <a class="sf-link @Active("home", "index")" href="/Home/Index"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+                    <a class="sf-link @Active("home", "sports")" href="/Home/Sports"><i class="bi bi-controller"></i> Sports</a>
+                    <a class="sf-link @(Active("home", "players") + Active("home", "addplayer") + Active("home", "editplayer"))" href="/Home/Players"><i class="bi bi-person-bounding-box"></i> Players</a>
+                    <a class="sf-link @(Active("home", "teams") + Active("home", "addteam"))" href="/Home/Teams"><i class="bi bi-people-fill"></i> Teams</a>
+                    <a class="sf-link @Active("home", "tournaments")" href="/Home/Tournaments"><i class="bi bi-trophy-fill"></i> Tournaments</a>
+
+                    <div class="sf-group">Operations</div>
+                    <a class="sf-link @(Active("admin", "events") + Active("admin", "eventdetails"))" href="/Admin/Events"><i class="bi bi-calendar-check-fill"></i> Event approvals</a>
+                    <a class="sf-link @Active("admin", "payments")" href="/Admin/Payments"><i class="bi bi-credit-card-2-front-fill"></i> Payments</a>
+                    <a class="sf-link @(Active("home", "matches") + Active("home", "matchdetails"))" href="/Home/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
+                    <a class="sf-link @Active("home", "results")" href="/Home/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
+                    <a class="sf-link @Active("home", "venues")" href="/Home/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
+                    <a class="sf-link @Active("home", "reports")" href="/Home/Reports"><i class="bi bi-bar-chart-line-fill"></i> Reports</a>
+                    <a class="sf-link @Active("home", "preferences")" href="/Home/Preferences"><i class="bi bi-gear-fill"></i> Preferences</a>
+                }
+                else if (role == "Organizer")
+                {
+                    <div class="sf-group">Organize</div>
+                    <a class="sf-link @Active("home", "organizerdashboard")" href="/Home/OrganizerDashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+                    <a class="sf-link @Active("events", "create")" href="/Events/Create"><i class="bi bi-plus-circle-fill"></i> Create event</a>
+                    <a class="sf-link @(Active("events", "myevents") + Active("events", "details") + Active("events", "edit"))" href="/Events/MyEvents"><i class="bi bi-calendar-event-fill"></i> My events</a>
+                }
+                else
+                {
+                    <div class="sf-group">Play</div>
+                    <a class="sf-link @Active("home", "playerdashboard")" href="/Home/PlayerDashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+                    <a class="sf-link @(Active("playerevents", "browse") + Active("playerevents", "details") + Active("playerevents", "pay") + Active("playerevents", "jointeam"))" href="/PlayerEvents/Browse"><i class="bi bi-ticket-perforated-fill"></i> Browse events</a>
+                    <a class="sf-link @Active("playerevents", "myregistrations")" href="/PlayerEvents/MyRegistrations"><i class="bi bi-bookmark-star-fill"></i> My registrations</a>
+                }
+
+                <div class="sf-group">You</div>
+                <a class="sf-link @Active("home", "notifications")" href="/Home/Notifications">
+                    <i class="bi bi-bell-fill"></i> Notifications
+                    @if (unreadCount > 0) { <span class="sf-count">@unreadCount</span> }
+                </a>
+
+                <div class="sf-spacer"></div>
+                <div class="sf-me">
+                    <div class="sf-avatar">@initial</div>
+                    <div>
+                        <div class="sf-me-name">@userName</div>
+                        <div class="sf-me-role">@role</div>
                     </div>
-                    <img src="https://ui-avatars.com/api/?name=Admin+User&background=3b82f6&color=fff&rounded=true" width="40" class="shadow-sm" alt="Admin">
+                    <a href="/Home/Logout" class="sf-logout" title="Log out"><i class="bi bi-box-arrow-right"></i></a>
                 </div>
+            </aside>
+            <div class="sf-scrim" onclick="toggleNav(false)"></div>
+
+            <div class="sf-main">
+                <header class="sf-top">
+                    <button type="button" class="sf-iconbtn sf-menu" onclick="toggleNav()" aria-label="Menu"><i class="bi bi-list"></i></button>
+                    <div class="sf-crumb"><small>@role</small><span id="sfTitle">@title</span></div>
+
+                    <div class="sf-filter">
+                        <i class="bi bi-search"></i>
+                        <input id="sfFilter" type="search" placeholder="Filter this page…" autocomplete="off" />
+                    </div>
+
+                    <button type="button" class="sf-iconbtn sf-theme" onclick="toggleTheme()" title="Switch light / dark"><i class="bi bi-sun-fill"></i></button>
+
+                    <div class="sf-bellwrap">
+                        <button type="button" class="sf-iconbtn" onclick="toggleBell(event)" title="Notifications" aria-label="Notifications">
+                            <i class="bi bi-bell-fill"></i>
+                            @if (unreadCount > 0) { <span class="sf-dot">@unreadCount</span> }
+                        </button>
+                        <div class="sf-peek" id="sfPeek">
+                            <div class="sf-peek-head"><span>Notifications</span>@if (unreadCount > 0) { <a href="/Home/MarkAllRead" class="small">Mark all read</a> }</div>
+                            @if (!peek.Any())
+                            {
+                                <div class="sf-peek-empty"><i class="bi bi-bell-slash fs-3 d-block mb-2"></i>You're all caught up.</div>
+                            }
+                            else
+                            {
+                                foreach (var n in peek)
+                                {
+                                    <a href="/Home/Notifications" class="sf-peek-item @(n.IsRead ? "" : "unread")">
+                                        <b>@n.Title</b>
+                                        <span>@n.Message</span>
+                                    </a>
+                                }
+                            }
+                            <a href="/Home/Notifications" class="sf-peek-foot">See all</a>
+                        </div>
+                    </div>
+                </header>
+
+                <main role="main" class="sf-content">
+                    @RenderBody()
+                </main>
             </div>
-        </header>
+        </div>
+    }
 
-        <main role="main" class="p-4 p-md-5 flex-grow-1 content-area">
-            @RenderBody()
-        </main>
-    </div>
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
-    <!-- SCRIPT FOR DARK MODE TOGGLE & LOCAL STORAGE -->
-    <script>
-            function toggleTheme() {
-                const body = document.body;
-                const icon = document.querySelector('.theme-icon');
-
-                body.classList.toggle('dark-mode');
-
-                if (body.classList.contains('dark-mode')) {
-                    localStorage.setItem('sportify_theme', 'dark');
-                    icon.classList.remove('bi-moon-stars-fill');
-                    icon.classList.add('bi-sun-fill');
-                    icon.style.color = '#fbbf24'; // Sun yellow color
-                } else {
-                    localStorage.setItem('sportify_theme', 'light');
-                    icon.classList.remove('bi-sun-fill');
-                    icon.classList.add('bi-moon-stars-fill');
-                    icon.style.color = 'var(--text-secondary)';
-                }
-            }
-
-            // Apply saved theme instantly when page loads
-            document.addEventListener('DOMContentLoaded', () => {
-                const savedTheme = localStorage.getItem('sportify_theme');
-                const icon = document.querySelector('.theme-icon');
-
-                if (savedTheme === 'dark') {
-                    document.body.classList.add('dark-mode');
-                    icon.classList.remove('bi-moon-stars-fill');
-                    icon.classList.add('bi-sun-fill');
-                    icon.style.color = '#fbbf24';
-                }
-            });
-    </script>
-
+    <script src="~/js/sportify.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
