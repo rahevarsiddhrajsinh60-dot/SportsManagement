@@ -324,6 +324,88 @@ namespace SportsManagement.Controllers
         }
 
         // =========================================================
+        // PLAYER SEARCH + OTHER PLAYER'S PROFILE
+        // Email / mobile / DOB / password are never shared.
+        // =========================================================
+        private Dictionary<int, string> TeamLabels(List<Player> players)
+        {
+            var ids = players.Select(p => p.PlayerId).ToList();
+            var members = _context.TeamMembers.Where(m => ids.Contains(m.PlayerId)).ToList();
+            var teamIds = members.Select(m => m.TeamId)
+                .Concat(players.Where(p => p.TeamId != null).Select(p => p.TeamId!.Value))
+                .Distinct().ToList();
+            var names = _context.Teams.Where(t => teamIds.Contains(t.TeamId))
+                .ToDictionary(t => t.TeamId, t => t.TeamName);
+
+            var result = new Dictionary<int, string>();
+            foreach (var pl in players)
+            {
+                var tids = members.Where(m => m.PlayerId == pl.PlayerId).Select(m => m.TeamId).ToList();
+                if (pl.TeamId != null) tids.Add(pl.TeamId.Value);
+                var list = tids.Distinct().Where(i => names.ContainsKey(i)).Select(i => names[i]).ToList();
+                if (list.Any()) result[pl.PlayerId] = string.Join(", ", list.Take(2));
+            }
+            return result;
+        }
+
+        // JSON used by the search box on the Dashboard
+        [HttpGet]
+        public IActionResult Search(string? q)
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return Unauthorized();
+
+            q = (q ?? "").Trim();
+            if (q.Length == 0) return Json(new List<PlayerSearchItem>());
+
+            var teamIds = _context.Teams.Where(t => t.TeamName.Contains(q)).Select(t => t.TeamId).ToList();
+            var byTeam = _context.TeamMembers.Where(m => teamIds.Contains(m.TeamId)).Select(m => m.PlayerId).ToList();
+
+            var found = _context.Players
+                .Where(p => (p.FullName != null && p.FullName.Contains(q))
+                         || (p.Sport != null && p.Sport.Contains(q))
+                         || (p.TeamId != null && teamIds.Contains(p.TeamId.Value))
+                         || byTeam.Contains(p.PlayerId))
+                .OrderBy(p => p.FullName)
+                .Take(30)
+                .ToList();
+
+            var labels = TeamLabels(found);
+            var items = found.Select(p => new PlayerSearchItem
+            {
+                Id = p.PlayerId,
+                Name = string.IsNullOrWhiteSpace(p.FullName) ? "Unnamed player" : p.FullName!,
+                Sport = p.Sport,
+                Team = labels.TryGetValue(p.PlayerId, out var t) ? t : null,
+                IsMe = p.PlayerId == me.PlayerId
+            }).ToList();
+
+            return Json(items);
+        }
+
+        // Read-only profile of any player: /Player/ViewProfile/5
+        [HttpGet]
+        public IActionResult ViewProfile(int id)
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return RedirectToAction("Login", "Home");
+
+            var player = _context.Players.FirstOrDefault(p => p.PlayerId == id);
+            if (player == null) return NotFound();
+
+            var vm = new PlayerPublicVm
+            {
+                P = player,
+                IsMe = player.PlayerId == me.PlayerId,
+                EventsJoined = _context.EventRegistrations.Count(r => r.PlayerId == id)
+            };
+            if (TeamLabels(new List<Player> { player }).TryGetValue(id, out var names))
+                vm.Teams = names.Split(", ", StringSplitOptions.RemoveEmptyEntries).ToList();
+
+            return View(vm);
+        }
+
+        // =========================================================
         // PROFILE
         // =========================================================
         [HttpGet]
@@ -436,5 +518,22 @@ namespace SportsManagement.Controllers
         public List<Match> Items { get; set; } = new List<Match>();
         public bool All { get; set; }
         public List<string> MyTeamNames { get; set; } = new List<string>();
+    }
+
+    public class PlayerSearchItem
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string? Sport { get; set; }
+        public string? Team { get; set; }
+        public bool IsMe { get; set; }
+    }
+
+    public class PlayerPublicVm
+    {
+        public Player P { get; set; } = new Player();
+        public bool IsMe { get; set; }
+        public int EventsJoined { get; set; }
+        public List<string> Teams { get; set; } = new List<string>();
     }
 }

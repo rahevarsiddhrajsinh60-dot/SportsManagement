@@ -172,7 +172,15 @@
 
                     <div class="sf-filter">
                         <i class="bi bi-search"></i>
-                        <input id="sfFilter" type="search" placeholder="Filter this page…" autocomplete="off" />
+                        @if (role == "Player")
+                        {
+                            <input id="sfFilter" type="search" placeholder="Search players or filter this page…" autocomplete="off" />
+                            <div id="sfPlayerBox" style="display:none;position:absolute;top:calc(100% + 10px);right:0;width:340px;max-width:92vw;max-height:70vh;overflow-y:auto;padding:8px;border-radius:22px;background:var(--solid);border:1px solid var(--line-strong);box-shadow:var(--shadow);z-index:1100;"></div>
+                        }
+                        else
+                        {
+                            <input id="sfFilter" type="search" placeholder="Filter this page…" autocomplete="off" />
+                        }
                     </div>
 
                     <button type="button" class="sf-iconbtn sf-theme" onclick="toggleTheme()" title="Switch light / dark"><i class="bi bi-sun-fill"></i></button>
@@ -213,6 +221,69 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/js/sportify.js" asp-append-version="true"></script>
+    @if (role == "Player")
+    {
+        <script>
+            /* Top-bar player search (Player role only) */
+            document.addEventListener('DOMContentLoaded', function () {
+                var input = document.getElementById('sfFilter');
+                var box = document.getElementById('sfPlayerBox');
+                if (!input || !box) return;
+                var holder = input.closest('.sf-filter');
+                holder.style.display = '';            // keep search visible even when the page has no tables
+                var timer = null, seq = 0, active = -1;
+
+                function esc(t) { var x = document.createElement('div'); x.textContent = t == null ? '' : t; return x.innerHTML; }
+                function close() { box.style.display = 'none'; active = -1; }
+                function open() { box.style.display = 'block'; }
+                function rows() { return Array.prototype.slice.call(box.querySelectorAll('a[data-pl]')); }
+                function mark(i) {
+                    rows().forEach(function (r, n) { r.style.background = (n === i) ? 'rgba(var(--rose-rgb), .12)' : ''; });
+                    active = i;
+                }
+
+                function render(list, q) {
+                    if (!list.length) {
+                        box.innerHTML = '<div style="padding:18px 12px;text-align:center;color:var(--muted);font-size:.88rem;">No players match "' + esc(q) + '".</div>';
+                    } else {
+                        box.innerHTML = '<div style="padding:6px 12px 8px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);">Players</div>' +
+                            list.map(function (p) {
+                                var sub = [p.sport, p.team].filter(Boolean).join(' \u2022 ') || 'Player';
+                                return '<a data-pl="1" href="/Player/ViewProfile/' + p.id + '" style="display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:14px;text-decoration:none;color:var(--text);">' +
+                                    '<span style="width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--grad-hot);color:#fff;font-weight:800;">' + esc((p.name || '?').charAt(0).toUpperCase()) + '</span>' +
+                                    '<span style="min-width:0;display:flex;flex-direction:column;"><b style="font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.name) + (p.isMe ? ' (You)' : '') + '</b>' +
+                                    '<small style="color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(sub) + '</small></span></a>';
+                            }).join('');
+                        rows().forEach(function (a, n) {
+                            a.addEventListener('mouseenter', function () { mark(n); });
+                        });
+                    }
+                    active = -1; open();
+                }
+
+                function run() {
+                    var q = input.value.trim();
+                    if (!q) { close(); return; }
+                    var my = ++seq;
+                    fetch('/Player/Search?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                        .then(function (r) { return r.ok ? r.json() : []; })
+                        .then(function (list) { if (my === seq) render(list || [], q); })
+                        .catch(function () { });
+                }
+
+                input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 200); });
+                input.addEventListener('focus', function () { if (input.value.trim() && box.innerHTML) open(); });
+                input.addEventListener('keydown', function (e) {
+                    var r = rows();
+                    if (e.key === 'ArrowDown' && r.length) { e.preventDefault(); mark((active + 1) % r.length); }
+                    else if (e.key === 'ArrowUp' && r.length) { e.preventDefault(); mark((active - 1 + r.length) % r.length); }
+                    else if (e.key === 'Enter' && r.length) { e.preventDefault(); window.location.href = r[active >= 0 ? active : 0].getAttribute('href'); }
+                    else if (e.key === 'Escape') { close(); }
+                });
+                document.addEventListener('click', function (e) { if (!holder.contains(e.target)) close(); });
+            });
+        </script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
