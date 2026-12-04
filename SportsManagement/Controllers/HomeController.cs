@@ -84,7 +84,27 @@ namespace SportsManagement.Controllers
                 ViewBag.TotalTeams = _context.Teams.Count();
                 ViewBag.UpcomingMatches = _context.Matches.Count(m => m.Status == "Scheduled");
 
-                var recentPlayers = _context.Players.Include(p => p.Team).ToList();
+                // Events, registrations, earnings, top events: sab asli DB se (PlatformService.Build)
+                try { ViewBag.Stats = PlatformService.Build(_context); }
+                catch (Exception ex) { _logger.LogError(ex, "Admin stats failed"); ViewBag.Stats = new AdminStats(); }
+
+                // Live / upcoming matches aur latest results
+                var now = DateTime.Now;
+                var allMatches = _context.Matches.AsNoTracking().ToList();
+                ViewBag.LiveMatches = allMatches.Where(mt => mt.Status == "Live")
+                    .OrderBy(mt => mt.MatchDate ?? DateTime.MaxValue).Take(5).ToList();
+                ViewBag.NextMatches = allMatches
+                    .Where(mt => mt.Status == "Scheduled" && (mt.MatchDate == null || mt.MatchDate >= now.AddHours(-3)))
+                    .OrderBy(mt => mt.MatchDate ?? DateTime.MaxValue).Take(5).ToList();
+                ViewBag.RecentResults = allMatches.Where(mt => mt.Status == "Completed")
+                    .OrderByDescending(mt => mt.MatchDate ?? DateTime.MinValue).Take(5).ToList();
+                // Match ho chuka (3 ghante se zyada) par result update nahi hua
+                ViewBag.ResultDueCount = allMatches.Count(mt =>
+                    (mt.Status == "Scheduled" || mt.Status == "Live") && mt.MatchDate != null && mt.MatchDate < now.AddHours(-3));
+
+                // Sirf newest players chahiye (dashboard par 8 dikhte hain)
+                var recentPlayers = _context.Players.Include(p => p.Team)
+                    .OrderByDescending(p => p.PlayerId).Take(8).ToList();
                 return View(recentPlayers);
             }
             catch (Exception)
@@ -487,6 +507,18 @@ namespace SportsManagement.Controllers
                 ViewBag.EventCollected = regs.Where(r => r.PaymentStatus == "Paid")
                     .GroupBy(r => r.EventId)
                     .ToDictionary(g => g.Key, g => g.Select(x => x.AmountPaid).ToList().Sum());
+
+                // Mere events ke matches (live / aane wale / result pending / ho chuke)
+                var eventById = myEvents.ToDictionary(e => e.Id);
+                ViewBag.OrgMatches = _context.Matches.AsNoTracking()
+                    .Where(mt => mt.EventId != null && myIds.Contains(mt.EventId.Value))
+                    .OrderBy(mt => mt.MatchDate)
+                    .ToList();
+
+                // Unpaid registrations (kitne aur kitna paisa baaki)
+                var unpaid = regs.Where(r => r.PaymentStatus == "Pending").ToList();
+                ViewBag.PendingPayCount = unpaid.Count;
+                ViewBag.PendingPayAmount = unpaid.Sum(r => eventById.ContainsKey(r.EventId) ? eventById[r.EventId].EntryFee : 0m);
 
                 ViewBag.MyEvents = myEvents;
                 ViewBag.Registrations = regs;

@@ -1,4 +1,4 @@
-@model SportsManagement.Controllers.PlayerDashboardVm
+﻿@model SportsManagement.Controllers.PlayerDashboardVm
 @{
     ViewData["Title"] = "Dashboard";
     var me = Model.Me;
@@ -17,6 +17,23 @@
     }
     Your events, payments and matches at a glance.
 </p>
+
+@if (Model.LiveMatches.Any())
+{
+    foreach (var lm in Model.LiveMatches)
+    {
+        <a href="/Home/MatchDetails/@lm.Id" class="text-decoration-none d-block mb-3">
+            <div class="ui-card d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--bs-danger);">
+                <div>
+                    <span class="pill-red me-2"><i class="bi bi-broadcast"></i> LIVE NOW</span>
+                    <span class="fw-bold">@lm.TeamA vs @lm.TeamB</span>
+                    <div class="sub-sm mt-1">@lm.TournamentName @(string.IsNullOrEmpty(lm.Venue) ? "" : "• " + lm.Venue)</div>
+                </div>
+                <div class="val-lg" style="font-size: 1.6rem;">@(lm.TeamAScore ?? "0") - @(lm.TeamBScore ?? "0")</div>
+            </div>
+        </a>
+    }
+}
 
 @if (Model.PendingPayCount > 0)
 {
@@ -156,7 +173,7 @@
             {
                 <div class="ui-subbox mb-2">
                     <div class="small fw-bold text-warning">@m.TournamentName @(string.IsNullOrEmpty(m.Sport) ? "" : "• " + m.Sport)</div>
-                    <div class="fw-bold">@m.TeamA vs @m.TeamB</div>
+                    <div class="fw-bold"><a href="/Home/MatchDetails/@m.Id" class="text-decoration-none">@m.TeamA vs @m.TeamB</a></div>
                     <div class="sub-sm">@(m.MatchDate?.ToString("dd MMM yyyy, hh:mm tt") ?? "Date TBA") &bull; @(m.Venue ?? "Venue TBA")</div>
                 </div>
             }
@@ -167,7 +184,7 @@
         <div class="ui-card">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold mb-0">Recent Notifications</h6>
-                <a href="/Player/Notifications" class="small text-decoration-none">View all</a>
+                <a href="/Home/Notifications" class="small text-decoration-none">View all</a>
             </div>
             @if (!Model.Notifications.Any())
             {
@@ -176,9 +193,78 @@
             @foreach (var n in Model.Notifications)
             {
                 <div class="ui-subbox mb-2">
-                    <div class="fw-bold">@n.Title @if (!n.IsRead) { <span class="badge bg-danger ms-1">New</span> }</div>
+                    <div class="fw-bold"><a href="/Home/OpenNotification/@n.Id" class="text-decoration-none">@n.Title</a> @if (!n.IsRead) { <span class="badge bg-danger ms-1">New</span> }</div>
                     <div class="sub-sm">@n.Message</div>
                     <div class="sub-sm">@n.CreatedAt.ToString("dd MMM, hh:mm tt")</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="ui-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">My Performance</h6>
+                <a href="/Player/Profile" class="small text-decoration-none">Profile</a>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-4"><div class="ui-subbox text-center"><div class="lbl-sm">Matches</div><div class="val-lg" style="font-size:1.8rem">@Model.MatchesPlayed</div></div></div>
+                <div class="col-4"><div class="ui-subbox text-center"><div class="lbl-sm">Runs</div><div class="val-lg" style="font-size:1.8rem">@me.TotalRuns</div></div></div>
+                <div class="col-4"><div class="ui-subbox text-center"><div class="lbl-sm">Wickets</div><div class="val-lg" style="font-size:1.8rem">@me.TotalWickets</div></div></div>
+            </div>
+            @{
+                var otherStats = Model.Stats.Where(kv => kv.Key != "Runs" && kv.Key != "Wickets").ToList();
+            }
+            @if (otherStats.Any())
+            {
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    @foreach (var kv in otherStats)
+                    {
+                        <span class="pill-grey">@kv.Key: <b>@kv.Value</b></span>
+                    }
+                </div>
+            }
+            @if (!Model.StatLog.Any())
+            {
+                <div class="ui-subbox sub-sm text-center">No match stats yet. They appear after the organizer logs your performance.</div>
+            }
+            else
+            {
+                <div class="lbl-sm">Latest match stats</div>
+                @foreach (var s in Model.StatLog)
+                {
+                    <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center">
+                        <div>
+                            <a href="/Home/MatchDetails/@s.MatchId" class="fw-bold text-decoration-none">@s.MatchTitle</a>
+                            <div class="sub-sm">@s.Date.ToString("dd MMM yyyy")</div>
+                        </div>
+                        <span class="pill-won">@s.StatName: @s.StatValue</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ui-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Event History</h6>
+                <a href="/PlayerEvents/MyRegistrations" class="small text-decoration-none">All registrations</a>
+            </div>
+            @if (!Model.History.Any())
+            {
+                <div class="ui-subbox sub-sm text-center">Your finished events will show up here.</div>
+            }
+            @foreach (var h in Model.History)
+            {
+                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                        <a href="/PlayerEvents/Details/@h.EventId" class="fw-bold text-decoration-none">@h.Title</a>
+                        <div class="sub-sm">@h.Sport &bull; @h.EventDate.ToString("dd MMM yyyy")@(h.TeamName != null ? " • " + h.TeamName : "")</div>
+                    </div>
+                    <span class="@(h.EventStatus == "Cancelled" ? "pill-red" : h.EventStatus == "Completed" ? "pill-grey" : "pill-won")">@h.EventStatus</span>
                 </div>
             }
         </div>

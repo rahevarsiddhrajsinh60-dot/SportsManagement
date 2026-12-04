@@ -17,6 +17,24 @@
     int totalRegs = ViewBag.TotalRegistrations is int d ? d : 0;
     decimal collected = ViewBag.Collected is decimal m ? m : 0m;
 
+    var orgMatches = ViewBag.OrgMatches as List<SportsManagement.Models.Match> ?? new List<SportsManagement.Models.Match>();
+    var nowT = DateTime.Now;
+    var liveMatches = orgMatches.Where(mt => mt.Status == "Live").ToList();
+    var nextMatches = orgMatches
+        .Where(mt => mt.Status == "Scheduled" && (mt.MatchDate == null || mt.MatchDate >= nowT.AddHours(-3)))
+        .OrderBy(mt => mt.MatchDate ?? DateTime.MaxValue).Take(5).ToList();
+    var dueMatches = orgMatches
+        .Where(mt => (mt.Status == "Scheduled" || mt.Status == "Live") && mt.MatchDate != null && mt.MatchDate < nowT.AddHours(-3))
+        .ToList();
+    var doneMatches = orgMatches.Where(mt => mt.Status == "Completed")
+        .OrderByDescending(mt => mt.MatchDate ?? DateTime.MinValue).ToList();
+    int unpaidCount = ViewBag.PendingPayCount is int upc ? upc : 0;
+    decimal unpaidAmount = ViewBag.PendingPayAmount is decimal upa ? upa : 0m;
+    var rejectedEvents = events.Where(ev0 => ev0.Status == "Rejected").ToList();
+    var upcomingEvents = events.Where(ev0 => ev0.Status == "Approved" && ev0.EventDate >= nowT)
+        .OrderBy(ev0 => ev0.EventDate).Take(4).ToList();
+    bool anyAttention = pendingEvents > 0 || rejectedEvents.Any() || dueMatches.Any() || unpaidCount > 0;
+
     string BadgeClass(string status) => status == "Approved" ? "pill-won"
         : status == "Rejected" ? "pill-red"
         : (status == "Completed" || status == "Cancelled") ? "pill-grey" : "pill-amber";
@@ -62,6 +80,91 @@
                             <div class="lbl-sm">Collected</div>
                             <div class="val-lg">Rs @collected.ToString("0.##")</div>
                             <div class="sub-sm">From paid registrations</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIVE NOW -->
+                @foreach (var lm in liveMatches)
+                {
+                    <a href="/Home/MatchDetails/@lm.Id" class="text-decoration-none d-block mb-3">
+                        <div class="ui-card d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--bs-danger);">
+                            <div>
+                                <span class="pill-red me-2"><i class="bi bi-broadcast"></i> LIVE NOW</span>
+                                <span class="fw-bold">@lm.TeamA vs @lm.TeamB</span>
+                                <div class="sub-sm mt-1">@lm.TournamentName</div>
+                            </div>
+                            <div class="val-lg" style="font-size: 1.6rem;">@(lm.TeamAScore ?? "0") - @(lm.TeamBScore ?? "0")</div>
+                        </div>
+                    </a>
+                }
+
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="ui-card">
+                            <h6 class="fw-bold mb-3">Needs your attention</h6>
+                            @if (!anyAttention)
+                            {
+                                <div class="ui-subbox sub-sm text-center"><i class="bi bi-check2-circle fs-4 d-block mb-1"></i>All good. Nothing needs action right now.</div>
+                            }
+                            @if (pendingEvents > 0)
+                            {
+                                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center gap-2">
+                                    <span><i class="bi bi-hourglass-split"></i> <b>@pendingEvents</b> event@(pendingEvents > 1 ? "s" : "") waiting for admin approval</span>
+                                    <a href="/Events/MyEvents" class="btn btn-sm btn-outline-primary">View</a>
+                                </div>
+                            }
+                            @foreach (var rj in rejectedEvents)
+                            {
+                                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center gap-2">
+                                    <span><i class="bi bi-x-octagon"></i> <b>@rj.Title</b> was rejected. Edit and resubmit.</span>
+                                    <a href="/Events/Edit/@rj.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                </div>
+                            }
+                            @foreach (var dm in dueMatches)
+                            {
+                                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center gap-2">
+                                    <span><i class="bi bi-clipboard2-pulse"></i> Result pending: <b>@dm.TeamA vs @dm.TeamB</b></span>
+                                    <a href="/Home/MatchDetails/@dm.Id" class="btn btn-sm btn-outline-primary">Update</a>
+                                </div>
+                            }
+                            @if (unpaidCount > 0)
+                            {
+                                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center gap-2">
+                                    <span><i class="bi bi-cash-coin"></i> <b>@unpaidCount</b> unpaid registration@(unpaidCount > 1 ? "s" : "") (Rs @unpaidAmount.ToString("0.##"))</span>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="openSection('registrations', 'Registrations')">View</button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="ui-card">
+                            <h6 class="fw-bold mb-3">Next matches &amp; events</h6>
+                            @if (!nextMatches.Any() && !upcomingEvents.Any())
+                            {
+                                <div class="ui-subbox sub-sm text-center">No upcoming matches or approved events.</div>
+                            }
+                            @foreach (var nm in nextMatches)
+                            {
+                                <a href="/Home/MatchDetails/@nm.Id" class="ui-subbox mb-2 text-decoration-none d-flex justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <div class="fw-bold">@nm.TeamA vs @nm.TeamB</div>
+                                        <div class="sub-sm">@nm.TournamentName</div>
+                                    </div>
+                                    <span class="pill-amber">@(nm.MatchDate?.ToString("dd MMM, hh:mm tt") ?? "Date TBA")</span>
+                                </a>
+                            }
+                            @foreach (var ue in upcomingEvents)
+                            {
+                                <a href="/Events/Details/@ue.Id" class="ui-subbox mb-2 text-decoration-none d-flex justify-content-between align-items-center gap-2">
+                                    <div>
+                                        <div class="fw-bold">@ue.Title</div>
+                                        <div class="sub-sm">@ue.Sport &bull; @(regCounts.ContainsKey(ue.Id) ? regCounts[ue.Id] : 0) / @ue.MaxParticipants registered</div>
+                                    </div>
+                                    <span class="pill-won">@ue.EventDate.ToString("dd MMM")</span>
+                                </a>
+                            }
                         </div>
                     </div>
                 </div>
@@ -217,23 +320,56 @@
         <!-- 4. RESULTS -->
         <div id="sec-results" class="section-view">
             <h2 class="fw-bold mb-1">Results</h2>
-            <p style="color: var(--text-muted);" class="mb-4">Completed events and their outcomes.</p>
+            <p style="color: var(--text-muted);" class="mb-4">Match results of your events, and events that are completed.</p>
+
+            <div class="ui-card mb-4">
+                <h6 class="fw-bold mb-3">Match results</h6>
+                @if (!doneMatches.Any())
+                {
+                    <div class="empty-box">
+                        <i class="bi bi-clipboard2-data"></i>
+                        No completed matches yet. Results appear here once a match is marked Completed.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-custom mb-0">
+                            <thead><tr><th>Match</th><th>Event</th><th>Date</th><th>Score</th><th>Winner</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var dmt in doneMatches)
+                                {
+                                    <tr>
+                                        <td class="fw-bold">@dmt.TeamA vs @dmt.TeamB</td>
+                                        <td>@dmt.TournamentName</td>
+                                        <td>@(dmt.MatchDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                                        <td>@dmt.TeamAScore - @dmt.TeamBScore</td>
+                                        <td>@(string.IsNullOrWhiteSpace(dmt.Winner) ? "-" : dmt.Winner)</td>
+                                        <td><a href="/Home/MatchDetails/@dmt.Id" class="btn btn-sm btn-outline-primary">Details</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
 
             <div class="ui-card">
+                <h6 class="fw-bold mb-3">Completed events</h6>
                 @{
                     var completed = events.Where(e => e.Status == "Completed").ToList();
                 }
                 @if (!completed.Any())
                 {
                     <div class="empty-box">
-                        <i class="bi bi-clipboard2-data"></i>
-                        No completed events yet. Result entry will be added in a later step.
+                        <i class="bi bi-trophy"></i>
+                        No completed events yet. The admin marks an event Completed after it ends.
                     </div>
                 }
                 else
                 {
                     <table class="table table-custom mb-0">
-                        <thead><tr><th>Event</th><th>Sport</th><th>Date</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Event</th><th>Sport</th><th>Date</th><th>Registered</th><th>Collected</th><th>Status</th></tr></thead>
                         <tbody>
                             @foreach (var e in completed)
                             {
@@ -241,6 +377,8 @@
                                     <td class="fw-bold">@e.Title</td>
                                     <td>@e.Sport</td>
                                     <td>@e.EventDate.ToString("dd MMM yyyy")</td>
+                                    <td>@(regCounts.ContainsKey(e.Id) ? regCounts[e.Id] : 0)</td>
+                                    <td>Rs @((eventCollected.ContainsKey(e.Id) ? eventCollected[e.Id] : 0m).ToString("0.##"))</td>
                                     <td><span class="pill-grey">Completed</span></td>
                                 </tr>
                             }

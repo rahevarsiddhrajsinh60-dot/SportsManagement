@@ -104,6 +104,7 @@ namespace SportsManagement.Controllers
                 .ToDictionary(t => t.TeamId);
 
             var upcoming = new List<PlayerEventRow>();
+            var history = new List<PlayerEventRow>();
             int pendingCount = 0;
             decimal pendingAmount = 0;
             int activeCount = 0;
@@ -143,8 +144,27 @@ namespace SportsManagement.Controllers
                         CanPay = canPay
                     });
                 }
+                else if (ev.Status == "Completed" || ev.Status == "Cancelled" || (isActive && ev.EventDate < now))
+                {
+                    // Purane events: ho chuke, cancel hue ya date nikal gayi
+                    history.Add(new PlayerEventRow
+                    {
+                        EventId = ev.Id,
+                        Title = ev.Title,
+                        Sport = ev.Sport,
+                        Venue = ev.Venue,
+                        EventDate = ev.EventDate,
+                        Deadline = ev.RegistrationDeadline,
+                        ParticipationType = ev.ParticipationType,
+                        EntryFee = ev.EntryFee,
+                        TeamName = team?.TeamName,
+                        PaymentStatus = r.PaymentStatus,
+                        EventStatus = ev.Status == "Approved" ? "Played" : ev.Status
+                    });
+                }
             }
             upcoming = upcoming.OrderBy(x => x.EventDate).ToList();
+            history = history.OrderByDescending(x => x.EventDate).Take(5).ToList();
 
             // ---- recommended events ----
             var open = _context.Events
@@ -185,8 +205,13 @@ namespace SportsManagement.Controllers
             var names = MyTeamNames(me);
             var myMatches = _context.Matches.ToList().Where(m => IsMyMatch(m, names)).ToList();
 
+            var liveMatches = myMatches
+                .Where(m => m.Status == "Live")
+                .OrderBy(m => m.MatchDate ?? DateTime.MaxValue)
+                .ToList();
+
             var upcomingMatches = myMatches
-                .Where(m => m.Status != "Completed")
+                .Where(m => m.Status != "Completed" && m.Status != "Live")
                 .OrderBy(m => m.MatchDate ?? DateTime.MaxValue)
                 .Take(3)
                 .ToList();
@@ -196,9 +221,36 @@ namespace SportsManagement.Controllers
                 .Take(3)
                 .ToList();
 
+            // ---- meri performance (MatchPlayerStat se) ----
+            var myStats = _context.MatchPlayerStats.Where(s => s.PlayerId == me.PlayerId).ToList();
+            var statTotals = myStats
+                .GroupBy(s => s.StatName)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.StatValue));
+            int matchesPlayed = myStats.Select(s => s.MatchId)
+                .Concat(myMatches.Where(m => m.Status == "Completed").Select(m => m.Id))
+                .Distinct().Count();
+
+            var lastStats = myStats.OrderByDescending(s => s.CreatedAt).Take(5).ToList();
+            var logMatchIds = lastStats.Select(s => s.MatchId).Distinct().ToList();
+            var logMatches = _context.Matches.Where(m => logMatchIds.Contains(m.Id)).ToList()
+                .ToDictionary(m => m.Id);
+            var statLog = lastStats.Select(s => new PlayerStatLogRow
+            {
+                MatchId = s.MatchId,
+                MatchTitle = logMatches.TryGetValue(s.MatchId, out var lm) ? (lm.TeamA + " vs " + lm.TeamB) : "Match",
+                StatName = s.StatName,
+                StatValue = s.StatValue,
+                Date = s.CreatedAt
+            }).ToList();
+
             var vm = new PlayerDashboardVm
             {
                 Me = me,
+                LiveMatches = liveMatches,
+                Stats = statTotals,
+                MatchesPlayed = matchesPlayed,
+                StatLog = statLog,
+                History = history,
                 ActiveRegistrations = activeCount,
                 UpcomingCount = upcoming.Count,
                 PendingPayCount = pendingCount,
@@ -482,6 +534,16 @@ namespace SportsManagement.Controllers
         public int Filled { get; set; }
         public int Max { get; set; }
         public bool MatchesMySport { get; set; }
+        public string? EventStatus { get; set; }   // Played / Completed / Cancelled (history ke liye)
+    }
+
+    public class PlayerStatLogRow
+    {
+        public int MatchId { get; set; }
+        public string MatchTitle { get; set; } = "";
+        public string StatName { get; set; } = "";
+        public int StatValue { get; set; }
+        public DateTime Date { get; set; }
     }
 
     public class PlayerDashboardVm
@@ -494,6 +556,11 @@ namespace SportsManagement.Controllers
         public int TeamsCount { get; set; }
         public List<PlayerEventRow> Upcoming { get; set; } = new List<PlayerEventRow>();
         public List<PlayerEventRow> Recommended { get; set; } = new List<PlayerEventRow>();
+        public List<Match> LiveMatches { get; set; } = new List<Match>();
+        public Dictionary<string, int> Stats { get; set; } = new Dictionary<string, int>();
+        public int MatchesPlayed { get; set; }
+        public List<PlayerStatLogRow> StatLog { get; set; } = new List<PlayerStatLogRow>();
+        public List<PlayerEventRow> History { get; set; } = new List<PlayerEventRow>();
         public List<Match> UpcomingMatches { get; set; } = new List<Match>();
         public List<Match> RecentResults { get; set; } = new List<Match>();
         public List<string> MyTeamNames { get; set; } = new List<string>();
