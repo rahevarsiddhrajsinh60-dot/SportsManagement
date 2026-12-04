@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Http
 @inject SportsManagement.Models.ApplicationDbContext Db
 @{
     string role = Context.Session.GetString("Role") ?? "";
@@ -30,7 +30,7 @@
     string ActiveCtrl(string c) => ctrl == c.ToLower() ? "active" : "";
 
     string title = ViewData["Title"] as string ?? "Welcome";
-    string homeUrl = role == "Player" ? "/Home/PlayerDashboard" : role == "Organizer" ? "/Home/OrganizerDashboard" : role == "Admin" ? "/Home/Index" : "/Home/PublicHome";
+    string homeUrl = role == "Player" ? "/Player/Dashboard" : role == "Organizer" ? "/Home/OrganizerDashboard" : role == "Admin" ? "/Home/Index" : "/Home/PublicHome";
 }
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -122,7 +122,7 @@
                     <a class="sf-link @Active("admin", "payments")" href="/Admin/Payments"><i class="bi bi-credit-card-2-front-fill"></i> Payments</a>
                     <a class="sf-link @(Active("home", "matches") + Active("home", "matchdetails"))" href="/Home/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
                     <a class="sf-link @Active("home", "results")" href="/Home/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
-                    <a class="sf-link @ActiveCtrl("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
+                    <a class="sf-link @Active("home", "venues")" href="/Home/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
                     <a class="sf-link @Active("home", "reports")" href="/Home/Reports"><i class="bi bi-bar-chart-line-fill"></i> Reports</a>
                     <a class="sf-link @Active("home", "preferences")" href="/Home/Preferences"><i class="bi bi-gear-fill"></i> Preferences</a>
                 }
@@ -132,14 +132,19 @@
                     <a class="sf-link @Active("home", "organizerdashboard")" href="/Home/OrganizerDashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
                     <a class="sf-link @Active("events", "create")" href="/Events/Create"><i class="bi bi-plus-circle-fill"></i> Create event</a>
                     <a class="sf-link @(Active("events", "myevents") + Active("events", "details") + Active("events", "edit"))" href="/Events/MyEvents"><i class="bi bi-calendar-event-fill"></i> My events</a>
-                    <a class="sf-link @ActiveCtrl("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
                 }
                 else
                 {
                     <div class="sf-group">Play</div>
-                    <a class="sf-link @Active("home", "playerdashboard")" href="/Home/PlayerDashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+                    <a class="sf-link @Active("player", "dashboard")" href="/Player/Dashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
                     <a class="sf-link @(Active("playerevents", "browse") + Active("playerevents", "details") + Active("playerevents", "pay") + Active("playerevents", "jointeam"))" href="/PlayerEvents/Browse"><i class="bi bi-ticket-perforated-fill"></i> Browse events</a>
                     <a class="sf-link @Active("playerevents", "myregistrations")" href="/PlayerEvents/MyRegistrations"><i class="bi bi-bookmark-star-fill"></i> My registrations</a>
+
+                    <div class="sf-group">My game</div>
+                    <a class="sf-link @Active("player", "myteams")" href="/Player/MyTeams"><i class="bi bi-people-fill"></i> My teams</a>
+                    <a class="sf-link @Active("player", "matches")" href="/Player/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
+                    <a class="sf-link @Active("player", "results")" href="/Player/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
+                    <a class="sf-link @Active("player", "profile")" href="/Player/Profile"><i class="bi bi-person-circle"></i> My profile</a>
                 }
 
                 <div class="sf-group">You</div>

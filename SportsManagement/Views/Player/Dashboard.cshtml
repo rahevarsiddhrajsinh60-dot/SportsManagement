@@ -1,0 +1,218 @@
+@model SportsManagement.Controllers.PlayerDashboardVm
+@{
+    ViewData["Title"] = "Dashboard";
+    var me = Model.Me;
+    string DaysLeft(DateTime d)
+    {
+        var days = (int)Math.Ceiling((d - DateTime.Now).TotalDays);
+        return days <= 0 ? "Today" : days == 1 ? "Tomorrow" : "In " + days + " days";
+    }
+}
+
+<h2 class="fw-bold mb-1">Welcome, @(me.FullName ?? "Player")</h2>
+<p class="mb-4" style="color:var(--text-muted);">
+    @if (!string.IsNullOrEmpty(me.Sport))
+    {
+        <span>Your sport: <b>@me.Sport</b>. </span>
+    }
+    Your events, payments and matches at a glance.
+</p>
+
+@if (Model.PendingPayCount > 0)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            You have <b>@Model.PendingPayCount</b> payment@(Model.PendingPayCount > 1 ? "s" : "") pending
+            (<b>Rs @Model.PendingPayAmount.ToString("0.##")</b>). Pay to confirm your seat.
+        </div>
+        <a href="/PlayerEvents/MyRegistrations" class="btn btn-warning btn-sm fw-bold">Pay Now</a>
+    </div>
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="ui-card">
+            <div class="lbl-sm">Active Registrations</div>
+            <div class="val-lg">@Model.ActiveRegistrations</div>
+            <div class="sub-sm">Events you have joined</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ui-card">
+            <div class="lbl-sm">Upcoming Events</div>
+            <div class="val-lg">@Model.UpcomingCount</div>
+            <div class="sub-sm">@(Model.Upcoming.Any() ? "Next: " + Model.Upcoming.First().EventDate.ToString("dd MMM") : "Nothing scheduled")</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ui-card">
+            <div class="lbl-sm">Payment Pending</div>
+            <div class="val-lg @(Model.PendingPayAmount > 0 ? "text-warning" : "")">Rs @Model.PendingPayAmount.ToString("0.##")</div>
+            <div class="sub-sm">@Model.PendingPayCount unpaid</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ui-card">
+            <div class="lbl-sm">My Teams</div>
+            <div class="val-lg">@Model.TeamsCount</div>
+            <div class="sub-sm">@(Model.MyTeamNames.Any() ? string.Join(", ", Model.MyTeamNames.Take(2)) : "No team yet")</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="ui-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">My Upcoming Events</h6>
+                <a href="/PlayerEvents/MyRegistrations" class="small text-decoration-none">View all</a>
+            </div>
+            @if (!Model.Upcoming.Any())
+            {
+                <div class="ui-subbox text-center">
+                    <div class="sub-sm mb-2">You have not joined any upcoming event.</div>
+                    <a href="/PlayerEvents/Browse" class="btn btn-warning btn-sm fw-bold">Browse Events</a>
+                </div>
+            }
+            @foreach (var e in Model.Upcoming)
+            {
+                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <a href="/PlayerEvents/Details/@e.EventId" class="fw-bold text-decoration-none">@e.Title</a>
+                        <div class="sub-sm">
+                            @e.Sport &bull; @e.EventDate.ToString("dd MMM yyyy, hh:mm tt") &bull; @e.Venue
+                        </div>
+                        @if (e.TeamName != null)
+                        {
+                            <div class="sub-sm">Team: @e.TeamName</div>
+                        }
+                    </div>
+                    <div class="text-end">
+                        <div class="small fw-bold">@DaysLeft(e.EventDate)</div>
+                        @if (e.PaymentStatus == "Paid")
+                        {
+                            <span class="pill-won">Paid</span>
+                        }
+                        else if (e.PaymentStatus == "Pending")
+                        {
+                            <span class="badge bg-warning text-dark">Payment Pending</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-info">Free</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ui-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Recommended Events</h6>
+                <a href="/PlayerEvents/Browse" class="small text-decoration-none">Browse all</a>
+            </div>
+            @if (!Model.Recommended.Any())
+            {
+                <div class="ui-subbox sub-sm text-center">No open events right now. Check back soon.</div>
+            }
+            @foreach (var e in Model.Recommended)
+            {
+                int pct = e.Max > 0 ? (int)Math.Min(100, e.Filled * 100.0 / e.Max) : 0;
+                <div class="ui-subbox mb-2">
+                    <div class="d-flex justify-content-between">
+                        <a href="/PlayerEvents/Details/@e.EventId" class="fw-bold text-decoration-none">@e.Title</a>
+                        @if (e.MatchesMySport)
+                        {
+                            <span class="badge bg-warning text-dark">Your sport</span>
+                        }
+                    </div>
+                    <div class="sub-sm">@e.Sport &bull; @e.ParticipationType &bull; @e.EventDate.ToString("dd MMM")</div>
+                    <div class="sub-sm mb-1">@(e.EntryFee <= 0 ? "FREE" : "Rs " + e.EntryFee.ToString("0.##")) &bull; Register by @e.Deadline.ToString("dd MMM")</div>
+                    <div class="progress" style="height:6px">
+                        <div class="progress-bar bg-success" style="width:@(pct)%"></div>
+                    </div>
+                    <div class="sub-sm mt-1">@e.Filled / @e.Max filled</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="ui-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Upcoming Matches</h6>
+                <a href="/Player/Matches" class="small text-decoration-none">View all</a>
+            </div>
+            @if (!Model.UpcomingMatches.Any())
+            {
+                <div class="ui-subbox sub-sm text-center">No matches scheduled for your teams yet.</div>
+            }
+            @foreach (var m in Model.UpcomingMatches)
+            {
+                <div class="ui-subbox mb-2">
+                    <div class="small fw-bold text-warning">@m.TournamentName @(string.IsNullOrEmpty(m.Sport) ? "" : "• " + m.Sport)</div>
+                    <div class="fw-bold">@m.TeamA vs @m.TeamB</div>
+                    <div class="sub-sm">@(m.MatchDate?.ToString("dd MMM yyyy, hh:mm tt") ?? "Date TBA") &bull; @(m.Venue ?? "Venue TBA")</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ui-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Recent Notifications</h6>
+                <a href="/Player/Notifications" class="small text-decoration-none">View all</a>
+            </div>
+            @if (!Model.Notifications.Any())
+            {
+                <div class="ui-subbox sub-sm text-center">No notifications yet.</div>
+            }
+            @foreach (var n in Model.Notifications)
+            {
+                <div class="ui-subbox mb-2">
+                    <div class="fw-bold">@n.Title @if (!n.IsRead) { <span class="badge bg-danger ms-1">New</span> }</div>
+                    <div class="sub-sm">@n.Message</div>
+                    <div class="sub-sm">@n.CreatedAt.ToString("dd MMM, hh:mm tt")</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.RecentResults.Any())
+{
+    <div class="ui-card mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0">Recent Results</h6>
+            <a href="/Player/Results" class="small text-decoration-none">View all</a>
+        </div>
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Match</th><th>Tournament</th><th>Date</th><th>Score</th><th>Result</th></tr></thead>
+            <tbody>
+                @foreach (var m in Model.RecentResults)
+                {
+                    bool mineA = Model.MyTeamNames.Any(n => string.Equals(n, m.TeamA, StringComparison.OrdinalIgnoreCase));
+                    bool mineB = Model.MyTeamNames.Any(n => string.Equals(n, m.TeamB, StringComparison.OrdinalIgnoreCase));
+                    bool won = !string.IsNullOrEmpty(m.Winner) && Model.MyTeamNames.Any(n => string.Equals(n, m.Winner, StringComparison.OrdinalIgnoreCase));
+                    <tr>
+                        <td class="fw-bold">@m.TeamA vs @m.TeamB</td>
+                        <td>@m.TournamentName</td>
+                        <td>@(m.MatchDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                        <td>@m.TeamAScore - @m.TeamBScore</td>
+                        <td>
+                            @if (won) { <span class="pill-won">Won</span> }
+                            else if (!string.IsNullOrEmpty(m.Winner) && (mineA || mineB)) { <span class="pill-red">Lost</span> }
+                            else { <span class="pill-grey">-</span> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

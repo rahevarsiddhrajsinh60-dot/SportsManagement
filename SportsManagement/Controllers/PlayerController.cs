@@ -1,0 +1,440 @@
+using Microsoft.AspNetCore.Mvc;
+using SportsManagement.Models;
+
+namespace SportsManagement.Controllers
+{
+    public class PlayerController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+
+        public PlayerController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        // =========================================================
+        // HELPERS
+        // =========================================================
+
+        // Login hua player: 1) session PlayerId  2) email  3) demo player ka record bana deta hai
+        private Player? GetCurrentPlayer()
+        {
+            if (HttpContext.Session.GetString("Role") != "Player") return null;
+
+            var pid = HttpContext.Session.GetInt32("PlayerId");
+            if (pid != null)
+            {
+                var byId = _context.Players.FirstOrDefault(p => p.PlayerId == pid.Value);
+                if (byId != null) return byId;
+            }
+
+            var email = HttpContext.Session.GetString("UserEmail") ?? "";
+            if (email == "") return null;
+
+            var byEmail = _context.Players.FirstOrDefault(p => p.Email == email);
+            if (byEmail != null) return byEmail;
+
+            if (email == "player@college.edu")
+            {
+                var demo = new Player { FullName = "Demo Player", Email = email, Role = "Player" };
+                _context.Players.Add(demo);
+                _context.SaveChanges();
+                HttpContext.Session.SetInt32("PlayerId", demo.PlayerId);
+                return demo;
+            }
+            return null;
+        }
+
+        // Event-teams jisme player member hai
+        private List<int> EventTeamIds(int playerId)
+        {
+            return _context.TeamMembers
+                .Where(m => m.PlayerId == playerId)
+                .Select(m => m.TeamId)
+                .ToList();
+        }
+
+        // Event-teams + purani direct team (Player.TeamId)
+        private List<int> AllTeamIds(Player me)
+        {
+            var ids = EventTeamIds(me.PlayerId);
+            if (me.TeamId != null) ids.Add(me.TeamId.Value);
+            return ids.Distinct().ToList();
+        }
+
+        private List<string> MyTeamNames(Player me)
+        {
+            var ids = AllTeamIds(me);
+            return _context.Teams
+                .Where(t => ids.Contains(t.TeamId))
+                .Select(t => t.TeamName)
+                .ToList();
+        }
+
+        private static bool IsMyMatch(Match m, List<string> names)
+        {
+            return names.Any(n =>
+                string.Equals(n, m.TeamA, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(n, m.TeamB, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // =========================================================
+        // DASHBOARD
+        // =========================================================
+        public IActionResult Dashboard()
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return RedirectToAction("Login", "Home");
+
+            var now = DateTime.Now;
+            var eventTeamIds = EventTeamIds(me.PlayerId);
+
+            // ---- meri registrations ----
+            var regs = _context.EventRegistrations
+                .Where(r => r.PlayerId == me.PlayerId ||
+                            (r.TeamId != null && eventTeamIds.Contains(r.TeamId.Value)))
+                .ToList();
+
+            var evIds = regs.Select(r => r.EventId).Distinct().ToList();
+            var myEvents = _context.Events.Where(e => evIds.Contains(e.Id)).ToList()
+                .ToDictionary(e => e.Id);
+
+            var teamIds = regs.Where(r => r.TeamId != null).Select(r => r.TeamId!.Value).Distinct().ToList();
+            var teams = _context.Teams.Where(t => teamIds.Contains(t.TeamId)).ToList()
+                .ToDictionary(t => t.TeamId);
+
+            var upcoming = new List<PlayerEventRow>();
+            int pendingCount = 0;
+            decimal pendingAmount = 0;
+            int activeCount = 0;
+
+            foreach (var r in regs)
+            {
+                if (!myEvents.TryGetValue(r.EventId, out var ev)) continue;
+
+                Team? team = null;
+                if (r.TeamId != null) teams.TryGetValue(r.TeamId.Value, out team);
+                bool isOwner = r.TeamId == null || (team != null && team.CaptainPlayerId == me.PlayerId);
+
+                bool isActive = ev.Status == "Approved";
+                if (isActive) activeCount++;
+
+                bool canPay = isOwner && r.PaymentStatus == "Pending" && ev.EntryFee > 0 && isActive;
+                if (canPay)
+                {
+                    pendingCount++;
+                    pendingAmount += ev.EntryFee;
+                }
+
+                if (isActive && ev.EventDate >= now)
+                {
+                    upcoming.Add(new PlayerEventRow
+                    {
+                        EventId = ev.Id,
+                        Title = ev.Title,
+                        Sport = ev.Sport,
+                        Venue = ev.Venue,
+                        EventDate = ev.EventDate,
+                        Deadline = ev.RegistrationDeadline,
+                        ParticipationType = ev.ParticipationType,
+                        EntryFee = ev.EntryFee,
+                        TeamName = team?.TeamName,
+                        PaymentStatus = r.PaymentStatus,
+                        CanPay = canPay
+                    });
+                }
+            }
+            upcoming = upcoming.OrderBy(x => x.EventDate).ToList();
+
+            // ---- recommended events ----
+            var open = _context.Events
+                .Where(e => e.Status == "Approved" && e.RegistrationDeadline > now)
+                .ToList();
+            var openIds = open.Select(e => e.Id).ToList();
+            var filled = _context.EventRegistrations
+                .Where(r => openIds.Contains(r.EventId))
+                .Select(r => r.EventId)
+                .ToList()
+                .GroupBy(x => x)
+                .ToDictionary(g => g.Key, g => g.Count());
+            var joinedIds = new HashSet<int>(evIds);
+
+            var recommended = open
+                .Where(e => !joinedIds.Contains(e.Id) &&
+                            (filled.ContainsKey(e.Id) ? filled[e.Id] : 0) < e.MaxParticipants)
+                .OrderByDescending(e => string.Equals(e.Sport, me.Sport, StringComparison.OrdinalIgnoreCase))
+                .ThenBy(e => e.EventDate)
+                .Take(4)
+                .Select(e => new PlayerEventRow
+                {
+                    EventId = e.Id,
+                    Title = e.Title,
+                    Sport = e.Sport,
+                    Venue = e.Venue,
+                    EventDate = e.EventDate,
+                    Deadline = e.RegistrationDeadline,
+                    ParticipationType = e.ParticipationType,
+                    EntryFee = e.EntryFee,
+                    Filled = filled.ContainsKey(e.Id) ? filled[e.Id] : 0,
+                    Max = e.MaxParticipants,
+                    MatchesMySport = string.Equals(e.Sport, me.Sport, StringComparison.OrdinalIgnoreCase)
+                })
+                .ToList();
+
+            // ---- matches / results meri teams ke ----
+            var names = MyTeamNames(me);
+            var myMatches = _context.Matches.ToList().Where(m => IsMyMatch(m, names)).ToList();
+
+            var upcomingMatches = myMatches
+                .Where(m => m.Status != "Completed")
+                .OrderBy(m => m.MatchDate ?? DateTime.MaxValue)
+                .Take(3)
+                .ToList();
+            var recentResults = myMatches
+                .Where(m => m.Status == "Completed")
+                .OrderByDescending(m => m.MatchDate ?? DateTime.MinValue)
+                .Take(3)
+                .ToList();
+
+            var vm = new PlayerDashboardVm
+            {
+                Me = me,
+                ActiveRegistrations = activeCount,
+                UpcomingCount = upcoming.Count,
+                PendingPayCount = pendingCount,
+                PendingPayAmount = pendingAmount,
+                TeamsCount = AllTeamIds(me).Count,
+                Upcoming = upcoming.Take(4).ToList(),
+                Recommended = recommended,
+                UpcomingMatches = upcomingMatches,
+                RecentResults = recentResults,
+                MyTeamNames = names,
+                Notifications = _context.Notifications
+                    .Where(n => n.UserEmail == (me.Email ?? ""))
+                    .OrderByDescending(n => n.CreatedAt)
+                    .Take(3)
+                    .ToList()
+            };
+            return View(vm);
+        }
+
+        // =========================================================
+        // MY TEAMS
+        // =========================================================
+        public IActionResult MyTeams()
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return RedirectToAction("Login", "Home");
+
+            var ids = AllTeamIds(me);
+            var teams = _context.Teams.Where(t => ids.Contains(t.TeamId)).ToList();
+
+            var members = _context.TeamMembers.Where(m => ids.Contains(m.TeamId)).ToList();
+            var legacyPlayers = _context.Players.Where(p => p.TeamId != null && ids.Contains(p.TeamId.Value)).ToList();
+
+            var allPlayerIds = members.Select(m => m.PlayerId).Distinct().ToList();
+            var players = _context.Players.Where(p => allPlayerIds.Contains(p.PlayerId)).ToList()
+                .ToDictionary(p => p.PlayerId);
+
+            var evIds = teams.Where(t => t.EventId != null).Select(t => t.EventId!.Value).Distinct().ToList();
+            var events = _context.Events.Where(e => evIds.Contains(e.Id)).ToList()
+                .ToDictionary(e => e.Id);
+
+            var payStatus = _context.EventRegistrations
+                .Where(r => r.TeamId != null && ids.Contains(r.TeamId.Value))
+                .ToList()
+                .GroupBy(r => r.TeamId!.Value)
+                .ToDictionary(g => g.Key, g => g.First().PaymentStatus);
+
+            var cards = new List<PlayerTeamCard>();
+            foreach (var t in teams)
+            {
+                var card = new PlayerTeamCard
+                {
+                    TeamId = t.TeamId,
+                    TeamName = t.TeamName,
+                    IsCaptain = t.CaptainPlayerId == me.PlayerId,
+                    EventId = t.EventId
+                };
+
+                if (t.EventId != null && events.TryGetValue(t.EventId.Value, out var ev))
+                {
+                    card.EventTitle = ev.Title;
+                    card.Sport = ev.Sport;
+                    card.EventDate = ev.EventDate;
+                }
+                if (payStatus.TryGetValue(t.TeamId, out var ps)) card.PaymentStatus = ps;
+
+                foreach (var m in members.Where(x => x.TeamId == t.TeamId))
+                {
+                    players.TryGetValue(m.PlayerId, out var p);
+                    bool cap = t.CaptainPlayerId == m.PlayerId;
+                    card.Members.Add((p?.FullName ?? "Player") + (cap ? " (Captain)" : ""));
+                }
+                foreach (var p in legacyPlayers.Where(x => x.TeamId == t.TeamId))
+                {
+                    var label = p.FullName ?? "Player";
+                    if (!card.Members.Any(x => x.StartsWith(label)))
+                        card.Members.Add(label);
+                }
+                if (card.Members.Count == 0 && !string.IsNullOrEmpty(t.CoachName))
+                    card.Members.Add(t.CoachName + " (Captain)");
+
+                cards.Add(card);
+            }
+
+            return View(cards.OrderBy(c => c.EventDate ?? DateTime.MaxValue).ToList());
+        }
+
+        // =========================================================
+        // MATCHES & RESULTS
+        // =========================================================
+        public IActionResult Matches(string? scope)
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return RedirectToAction("Login", "Home");
+
+            var names = MyTeamNames(me);
+            bool all = scope == "all";
+
+            var list = _context.Matches.ToList()
+                .Where(m => m.Status != "Completed")
+                .Where(m => all || IsMyMatch(m, names))
+                .OrderBy(m => m.MatchDate ?? DateTime.MaxValue)
+                .ToList();
+
+            return View(new PlayerMatchesVm { Items = list, All = all, MyTeamNames = names });
+        }
+
+        public IActionResult Results(string? scope)
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return RedirectToAction("Login", "Home");
+
+            var names = MyTeamNames(me);
+            bool all = scope == "all";
+
+            var list = _context.Matches.ToList()
+                .Where(m => m.Status == "Completed")
+                .Where(m => all || IsMyMatch(m, names))
+                .OrderByDescending(m => m.MatchDate ?? DateTime.MinValue)
+                .ToList();
+
+            return View(new PlayerMatchesVm { Items = list, All = all, MyTeamNames = names });
+        }
+
+        // =========================================================
+        // PROFILE
+        // =========================================================
+        [HttpGet]
+        public IActionResult Profile()
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return RedirectToAction("Login", "Home");
+
+            FillProfileStats(me);
+            return View(me);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Profile(string? fullName, string? sport, string? role, string? gender, DateTime? dob)
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return RedirectToAction("Login", "Home");
+
+            fullName = (fullName ?? "").Trim();
+            if (fullName.Length < 2 || fullName.Length > 80)
+            {
+                TempData["Error"] = "Name must be between 2 and 80 characters.";
+                return RedirectToAction("Profile");
+            }
+            if (dob != null && (dob.Value > DateTime.Today || dob.Value.Year < 1950))
+            {
+                TempData["Error"] = "Please enter a valid date of birth.";
+                return RedirectToAction("Profile");
+            }
+
+            me.FullName = fullName;
+            me.Sport = string.IsNullOrWhiteSpace(sport) ? null : sport.Trim();
+            me.Role = string.IsNullOrWhiteSpace(role) ? "Player" : role.Trim();
+            me.Gender = string.IsNullOrWhiteSpace(gender) ? null : gender.Trim();
+            me.DateOfBirth = dob;
+            _context.SaveChanges();
+
+            HttpContext.Session.SetString("PlayerName", fullName);
+            TempData["Success"] = "Profile updated.";
+            return RedirectToAction("Profile");
+        }
+
+        private void FillProfileStats(Player me)
+        {
+            var eventTeamIds = EventTeamIds(me.PlayerId);
+            var regs = _context.EventRegistrations
+                .Where(r => r.PlayerId == me.PlayerId ||
+                            (r.TeamId != null && eventTeamIds.Contains(r.TeamId.Value)))
+                .ToList();
+
+            var evIds = regs.Select(r => r.EventId).Distinct().ToList();
+            ViewBag.EventsJoined = evIds.Count;
+            ViewBag.EventsCompleted = _context.Events.Count(e => evIds.Contains(e.Id) && e.Status == "Completed");
+            ViewBag.TotalPaid = regs.Where(r => r.PlayerId == me.PlayerId && r.PaymentStatus == "Paid")
+                .Select(r => r.AmountPaid).ToList().Sum();
+        }
+    }
+
+    // ---------------- view models ----------------
+    public class PlayerEventRow
+    {
+        public int EventId { get; set; }
+        public string Title { get; set; } = "";
+        public string Sport { get; set; } = "";
+        public string Venue { get; set; } = "";
+        public DateTime EventDate { get; set; }
+        public DateTime Deadline { get; set; }
+        public string ParticipationType { get; set; } = "";
+        public decimal EntryFee { get; set; }
+        public string? TeamName { get; set; }
+        public string? PaymentStatus { get; set; }
+        public bool CanPay { get; set; }
+        public int Filled { get; set; }
+        public int Max { get; set; }
+        public bool MatchesMySport { get; set; }
+    }
+
+    public class PlayerDashboardVm
+    {
+        public Player Me { get; set; } = new Player();
+        public int ActiveRegistrations { get; set; }
+        public int UpcomingCount { get; set; }
+        public int PendingPayCount { get; set; }
+        public decimal PendingPayAmount { get; set; }
+        public int TeamsCount { get; set; }
+        public List<PlayerEventRow> Upcoming { get; set; } = new List<PlayerEventRow>();
+        public List<PlayerEventRow> Recommended { get; set; } = new List<PlayerEventRow>();
+        public List<Match> UpcomingMatches { get; set; } = new List<Match>();
+        public List<Match> RecentResults { get; set; } = new List<Match>();
+        public List<string> MyTeamNames { get; set; } = new List<string>();
+        public List<Notification> Notifications { get; set; } = new List<Notification>();
+    }
+
+    public class PlayerTeamCard
+    {
+        public int TeamId { get; set; }
+        public string TeamName { get; set; } = "";
+        public bool IsCaptain { get; set; }
+        public int? EventId { get; set; }
+        public string? EventTitle { get; set; }
+        public string? Sport { get; set; }
+        public DateTime? EventDate { get; set; }
+        public string? PaymentStatus { get; set; }
+        public List<string> Members { get; set; } = new List<string>();
+    }
+
+    public class PlayerMatchesVm
+    {
+        public List<Match> Items { get; set; } = new List<Match>();
+        public bool All { get; set; }
+        public List<string> MyTeamNames { get; set; } = new List<string>();
+    }
+}

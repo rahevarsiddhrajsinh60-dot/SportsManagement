@@ -1,0 +1,55 @@
+@model SportsManagement.Controllers.PlayerMatchesVm
+@{
+    ViewData["Title"] = "Results";
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Results</h2>
+        <div style="color:var(--text-muted);">@(Model.All ? "All completed matches." : "Completed matches of your teams.")</div>
+    </div>
+    <div class="btn-group">
+        <a href="/Player/Results" class="btn btn-sm @(Model.All ? "btn-outline-secondary" : "btn-warning")">My Teams</a>
+        <a href="/Player/Results?scope=all" class="btn btn-sm @(Model.All ? "btn-warning" : "btn-outline-secondary")">All</a>
+    </div>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="ui-card text-center">
+        <i class="bi bi-trophy fs-1 d-block mb-2"></i>
+        No completed matches yet.
+    </div>
+}
+else
+{
+    <div class="ui-card" style="height:auto">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Match</th><th>Tournament</th><th>Date</th><th>Score</th><th>Summary</th><th>Result</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model.Items)
+                    {
+                        bool mine = Model.MyTeamNames.Any(n =>
+                            string.Equals(n, m.TeamA, StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(n, m.TeamB, StringComparison.OrdinalIgnoreCase));
+                        bool won = !string.IsNullOrEmpty(m.Winner) &&
+                            Model.MyTeamNames.Any(n => string.Equals(n, m.Winner, StringComparison.OrdinalIgnoreCase));
+                        <tr>
+                            <td class="fw-bold">@m.TeamA vs @m.TeamB</td>
+                            <td>@m.TournamentName</td>
+                            <td>@(m.MatchDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                            <td>@m.TeamAScore - @m.TeamBScore</td>
+                            <td class="small">@(string.IsNullOrEmpty(m.ResultDescription) ? (string.IsNullOrEmpty(m.Winner) ? "-" : m.Winner + " won") : m.ResultDescription)</td>
+                            <td>
+                                @if (won) { <span class="pill-won">Won</span> }
+                                else if (mine && !string.IsNullOrEmpty(m.Winner)) { <span class="pill-red">Lost</span> }
+                                else { <span class="pill-grey">-</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

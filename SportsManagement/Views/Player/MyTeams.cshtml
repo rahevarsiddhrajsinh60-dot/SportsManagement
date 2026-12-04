@@ -1,0 +1,59 @@
+@model List<SportsManagement.Controllers.PlayerTeamCard>
+@{
+    ViewData["Title"] = "My Teams";
+}
+
+<h2 class="fw-bold mb-1">My Teams</h2>
+<p class="mb-4" style="color:var(--text-muted);">Teams you are part of, with the event and members.</p>
+
+@if (!Model.Any())
+{
+    <div class="ui-card text-center">
+        <div class="mb-2">You are not part of any team yet.</div>
+        <a href="/PlayerEvents/Browse" class="btn btn-warning fw-bold">Find a team event</a>
+    </div>
+}
+
+<div class="row g-4">
+    @foreach (var t in Model)
+    {
+        <div class="col-lg-6">
+            <div class="ui-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="fw-bold mb-0">@t.TeamName</h5>
+                        @if (t.EventTitle != null)
+                        {
+                            <a href="/PlayerEvents/Details/@t.EventId" class="sub-sm text-decoration-none">@t.EventTitle &bull; @t.Sport &bull; @t.EventDate?.ToString("dd MMM yyyy")</a>
+                        }
+                        else
+                        {
+                            <div class="sub-sm">General team</div>
+                        }
+                    </div>
+                    <div class="text-end">
+                        @if (t.IsCaptain)
+                        {
+                            <span class="badge bg-warning text-dark">Captain</span>
+                        }
+                        @if (t.PaymentStatus == "Paid")
+                        {
+                            <span class="pill-won ms-1">Paid</span>
+                        }
+                        else if (t.PaymentStatus == "Pending")
+                        {
+                            <span class="badge bg-warning text-dark ms-1">Payment Pending</span>
+                        }
+                    </div>
+                </div>
+                <div class="lbl-sm mt-3">Members (@t.Members.Count)</div>
+                <div class="ui-subbox">
+                    @foreach (var m in t.Members)
+                    {
+                        <div class="py-1"><i class="bi bi-person-fill"></i> @m</div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
