@@ -1,0 +1,152 @@
+@using SportsManagement.Services
+@{
+    ViewData["Title"] = "Reports";
+    var st = ViewBag.Stats as AdminStats ?? new AdminStats();
+
+    string Money(decimal d) => "Rs " + d.ToString("#,##0.##");
+    int Pct(int part) => st.TotalEvents > 0 ? (int)Math.Round(part * 100.0 / st.TotalEvents) : 0;
+
+    var statusRows = new List<(string Name, int Count, string Bar)>
+    {
+        ("Pending", st.Pending, "bg-warning"),
+        ("Approved", st.Approved, "bg-success"),
+        ("Completed", st.Completed, ""),
+        ("Rejected", st.Rejected, "bg-danger"),
+        ("Cancelled", st.Cancelled, "bg-secondary")
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 fade-in-up">
+    <div>
+        <h2 class="page-title mb-1">Reports</h2>
+        <p class="mb-0" style="color: var(--muted);">Real numbers from your platform. Download any table as a CSV file.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="/Admin/ExportEvents" class="btn btn-primary fw-bold"><i class="bi bi-download me-1"></i> Events CSV</a>
+        <a href="/Admin/ExportPayments" class="btn btn-outline-secondary fw-bold"><i class="bi bi-download me-1"></i> Payments CSV</a>
+        <a href="/Admin/ExportPlayers" class="btn btn-outline-secondary fw-bold"><i class="bi bi-download me-1"></i> Players CSV</a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 fade-in-up">
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #f4c97a;">
+            <div class="adm-stat-label">Total events</div>
+            <div class="adm-stat-val">@st.TotalEvents</div>
+            <div class="adm-stat-sub">@st.Approved live now</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #ff7a45;">
+            <div class="adm-stat-label">Registrations</div>
+            <div class="adm-stat-val">@st.TotalRegistrations</div>
+            <div class="adm-stat-sub">@st.PaidRegistrations paid, @st.UnpaidRegistrations unpaid</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #34e0aa;">
+            <div class="adm-stat-label">Collected</div>
+            <div class="adm-stat-val">@Money(st.Collected)</div>
+            <div class="adm-stat-sub">@Money(st.PendingAmount) still pending</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #ff2f7d;">
+            <div class="adm-stat-label">Platform earnings</div>
+            <div class="adm-stat-val">@Money(st.PlatformEarnings)</div>
+            <div class="adm-stat-sub">@st.CommissionPercent.ToString("0.##")% commission</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 fade-in-up">
+    <div class="col-lg-5">
+        <div class="adm-card">
+            <h6 class="fw-bold mb-3">Events by status</h6>
+            @if (st.TotalEvents == 0)
+            {
+                <div class="adm-subbox text-center py-4" style="color: var(--muted);">No events yet.</div>
+            }
+            else
+            {
+                <div class="d-grid gap-3">
+                    @foreach (var s in statusRows)
+                    {
+                        <div>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="fw-bold">@s.Name</span>
+                                <span>@s.Count</span>
+                            </div>
+                            <div class="progress"><div class="progress-bar @s.Bar" style="width: @(Pct(s.Count))%"></div></div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="adm-card">
+            <h6 class="fw-bold mb-3">Sport wise summary</h6>
+            @if (!st.SportRows.Any())
+            {
+                <div class="adm-subbox text-center py-4" style="color: var(--muted);">No data yet.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Sport</th><th>Events</th><th>Registrations</th><th>Collected</th><th>Commission</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in st.SportRows)
+                            {
+                                <tr>
+                                    <td class="fw-bold">@r.Sport</td>
+                                    <td>@r.Events</td>
+                                    <td>@r.Registrations</td>
+                                    <td>@Money(r.Collected)</td>
+                                    <td>@Money(r.Commission)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="adm-card fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Top events by collection</h6>
+        <a href="/Admin/Events?status=All" class="fw-bold text-decoration-none" style="font-size: 13px;">All events &rarr;</a>
+    </div>
+    @if (!st.TopEvents.Any())
+    {
+        <div class="adm-subbox text-center py-4" style="color: var(--muted);">No event has registrations yet.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Event</th><th>Sport</th><th>Seats</th><th>Collected</th><th>Platform share</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in st.TopEvents)
+                    {
+                        <tr>
+                            <td><a href="/Admin/EventDetails/@t.Id" class="fw-bold text-decoration-none">@t.Title</a></td>
+                            <td>@t.Sport</td>
+                            <td>@t.Registered / @t.Max</td>
+                            <td>@Money(t.Collected)</td>
+                            <td>@Money(t.Commission)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

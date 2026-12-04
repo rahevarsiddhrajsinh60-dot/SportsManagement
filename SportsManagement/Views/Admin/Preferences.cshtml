@@ -1,0 +1,85 @@
+@{
+    ViewData["Title"] = "Preferences";
+    decimal pct = ViewBag.Commission is decimal c ? c : 10m;
+}
+
+<div class="mb-4 fade-in-up">
+    <h2 class="page-title mb-1">Preferences</h2>
+    <p class="mb-0" style="color: var(--muted);">Control how the platform earns from paid events.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-4 fade-in-up">
+    <div class="col-lg-6">
+        <div class="adm-card">
+            <h6 class="fw-bold mb-1">Platform commission</h6>
+            <p class="small mb-3" style="color: var(--muted);">
+                This percentage is kept by the platform from every paid registration. The rest goes to the organizer.
+                Set it to 0 to run every event commission free.
+            </p>
+
+            <form asp-controller="Admin" asp-action="Preferences" method="post">
+                <label class="form-label fw-bold" for="commission">Commission (%)</label>
+                <div class="input-group mb-3" style="max-width: 260px;">
+                    <input type="number" id="commission" name="commission" class="form-control"
+                           min="0" max="100" step="0.5" value="@pct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" required />
+                    <span class="input-group-text">%</span>
+                </div>
+                <button type="submit" class="btn btn-primary fw-bold"><i class="bi bi-check-lg me-1"></i> Save commission</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="adm-card">
+            <h6 class="fw-bold mb-3">Preview</h6>
+            <div class="adm-subbox mb-3">
+                <label class="small mb-1" style="color: var(--muted);">If the entry fee is (Rs)</label>
+                <input type="number" id="sampleFee" class="form-control" value="1000" min="0" step="50" style="max-width: 200px;" />
+            </div>
+            <div class="d-grid gap-2">
+                <div class="adm-subbox d-flex justify-content-between"><span>Player pays</span><b id="pvFee">Rs 1,000</b></div>
+                <div class="adm-subbox d-flex justify-content-between"><span>Platform keeps</span><b id="pvPlat">Rs 100</b></div>
+                <div class="adm-subbox d-flex justify-content-between"><span>Organizer gets</span><b id="pvOrg">Rs 900</b></div>
+            </div>
+            <p class="small mt-3 mb-0" style="color: var(--muted);">
+                Free events (fee 0) never earn commission. Changing the percentage updates all dashboards and reports.
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var pctEl = document.getElementById('commission');
+            var feeEl = document.getElementById('sampleFee');
+            function rs(n) { return 'Rs ' + (Math.round(n * 100) / 100).toLocaleString('en-IN'); }
+            function update() {
+                var pct = parseFloat(pctEl.value) || 0;
+                var fee = parseFloat(feeEl.value) || 0;
+                var plat = fee * pct / 100;
+                document.getElementById('pvFee').innerText = rs(fee);
+                document.getElementById('pvPlat').innerText = rs(plat);
+                document.getElementById('pvOrg').innerText = rs(fee - plat);
+            }
+            pctEl.addEventListener('input', update);
+            feeEl.addEventListener('input', update);
+            update();
+        })();
+    </script>
+}

@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
+using System.Text;
+using Microsoft.AspNetCore.Mvc;
 using SportsManagement.Models;
 using SportsManagement.Services;
 
@@ -44,7 +46,7 @@ namespace SportsManagement.Controllers
         }
 
         // =========================================================
-        // EVENT APPROVALS (Pending / Approved / Rejected / Completed / All)
+        // EVENT APPROVALS (Pending / Approved / Rejected / Completed / Cancelled / All)
         // =========================================================
         public IActionResult Events(string? status)
         {
@@ -74,9 +76,14 @@ namespace SportsManagement.Controllers
                 .Where(r => r.PaymentStatus == "Paid")
                 .Select(r => r.AmountPaid)
                 .ToList();
+            var pct = PlatformService.GetCommission(_context);
+            decimal collected = paid.Sum();
+
             ViewBag.TotalRegs = _context.EventRegistrations.Count();
             ViewBag.PaidCount = paid.Count;
-            ViewBag.TotalCollected = paid.Sum();
+            ViewBag.TotalCollected = collected;
+            ViewBag.CommissionPercent = pct;
+            ViewBag.PlatformEarnings = PlatformService.Share(collected, pct);
 
             var list = filter == "All"
                 ? all
@@ -153,7 +160,7 @@ namespace SportsManagement.Controllers
         }
 
         // =========================================================
-        // EVENT DETAILS (registrations, team members, payments)
+        // EVENT DETAILS (registrations, team members, payments, commission)
         // =========================================================
         public IActionResult EventDetails(int id)
         {
@@ -220,10 +227,17 @@ namespace SportsManagement.Controllers
                 rows.Add(row);
             }
 
+            var pct = PlatformService.GetCommission(_context);
+            decimal collected = regs.Where(r => r.PaymentStatus == "Paid").Select(r => r.AmountPaid).ToList().Sum();
+            decimal platformShare = PlatformService.Share(collected, pct);
+
             ViewBag.Rows = rows;
             ViewBag.Registered = regs.Count;
-            ViewBag.Collected = regs.Where(r => r.PaymentStatus == "Paid").Select(r => r.AmountPaid).ToList().Sum();
+            ViewBag.Collected = collected;
             ViewBag.PendingAmount = regs.Count(r => r.PaymentStatus == "Pending") * ev.EntryFee;
+            ViewBag.CommissionPercent = pct;
+            ViewBag.PlatformShare = platformShare;
+            ViewBag.OrganizerShare = collected - platformShare;
             return View(ev);
         }
 
@@ -268,14 +282,10 @@ namespace SportsManagement.Controllers
         }
 
         // =========================================================
-        // PAYMENTS (sab events ka collection)
+        // PAYMENTS (sab events ka collection + commission)
         // =========================================================
-        public IActionResult Payments(string? status)
+        private List<AdminPaymentRow> BuildPaymentRows(decimal pct)
         {
-            if (!IsAdmin()) return RedirectToAction("Login", "Home");
-
-            var filter = string.IsNullOrWhiteSpace(status) ? "All" : status;
-
             var regs = _context.EventRegistrations
                 .Where(r => r.PaymentStatus == "Paid" || r.PaymentStatus == "Pending")
                 .OrderByDescending(r => r.RegisteredAt)
@@ -314,6 +324,10 @@ namespace SportsManagement.Controllers
                     kind = "Player";
                 }
 
+                bool isPaid = r.PaymentStatus == "Paid";
+                decimal amount = isPaid ? r.AmountPaid : ev.EntryFee;
+                decimal commission = isPaid ? PlatformService.Share(amount, pct) : 0m;
+
                 all.Add(new AdminPaymentRow
                 {
                     EventId = ev.Id,
@@ -321,20 +335,222 @@ namespace SportsManagement.Controllers
                     Payer = payer,
                     Kind = kind,
                     Status = r.PaymentStatus,
-                    Amount = r.PaymentStatus == "Paid" ? r.AmountPaid : ev.EntryFee,
+                    Amount = amount,
+                    Commission = commission,
+                    OrganizerShare = isPaid ? amount - commission : 0m,
                     PaymentId = r.PaymentId,
                     Date = r.RegisteredAt
                 });
             }
+            return all;
+        }
+
+        public IActionResult Payments(string? status)
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+
+            var filter = string.IsNullOrWhiteSpace(status) ? "All" : status;
+            var pct = PlatformService.GetCommission(_context);
+            var all = BuildPaymentRows(pct);
 
             ViewBag.Filter = filter;
+            ViewBag.CommissionPercent = pct;
             ViewBag.TotalCollected = all.Where(x => x.Status == "Paid").Select(x => x.Amount).ToList().Sum();
+            ViewBag.TotalCommission = all.Where(x => x.Status == "Paid").Select(x => x.Commission).ToList().Sum();
+            ViewBag.TotalOrganizer = all.Where(x => x.Status == "Paid").Select(x => x.OrganizerShare).ToList().Sum();
             ViewBag.TotalPending = all.Where(x => x.Status == "Pending").Select(x => x.Amount).ToList().Sum();
             ViewBag.PaidCount = all.Count(x => x.Status == "Paid");
             ViewBag.PendingCount = all.Count(x => x.Status == "Pending");
 
             var shown = filter == "All" ? all : all.Where(x => x.Status == filter).ToList();
             return View(shown);
+        }
+
+        // =========================================================
+        // REPORTS (real numbers) + CSV EXPORTS
+        // =========================================================
+        public IActionResult Reports()
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+
+            AdminStats stats;
+            try { stats = PlatformService.Build(_context); }
+            catch { stats = new AdminStats(); }
+
+            ViewBag.Stats = stats;
+            return View();
+        }
+
+        public IActionResult ExportEvents()
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+
+            var pct = PlatformService.GetCommission(_context);
+            var events = _context.Events.OrderByDescending(e => e.CreatedAt).ToList();
+            var regs = _context.EventRegistrations.ToList();
+
+            var rows = new List<string[]>
+            {
+                new[] { "Id", "Title", "Sport", "Type", "Venue", "Event Date", "Entry Fee", "Status",
+                        "Organizer", "Registrations", "Max", "Collected", "Platform Commission", "Organizer Share" }
+            };
+
+            foreach (var e in events)
+            {
+                var mine = regs.Where(r => r.EventId == e.Id).ToList();
+                decimal col = mine.Where(r => r.PaymentStatus == "Paid").Sum(r => r.AmountPaid);
+                decimal com = PlatformService.Share(col, pct);
+                rows.Add(new[]
+                {
+                    e.Id.ToString(), e.Title, e.Sport, e.ParticipationType, e.Venue,
+                    e.EventDate.ToString("yyyy-MM-dd HH:mm"), e.EntryFee.ToString("0.##", CultureInfo.InvariantCulture),
+                    e.Status, e.OrganizerEmail, mine.Count.ToString(), e.MaxParticipants.ToString(),
+                    col.ToString("0.##", CultureInfo.InvariantCulture),
+                    com.ToString("0.##", CultureInfo.InvariantCulture),
+                    (col - com).ToString("0.##", CultureInfo.InvariantCulture)
+                });
+            }
+            return CsvFile("sportify-events.csv", rows);
+        }
+
+        public IActionResult ExportPayments()
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+
+            var pct = PlatformService.GetCommission(_context);
+            var list = BuildPaymentRows(pct);
+
+            var rows = new List<string[]>
+            {
+                new[] { "Event", "Paid By", "Type", "Status", "Amount", "Platform Commission", "Organizer Share", "Payment ID", "Date" }
+            };
+            foreach (var p in list)
+            {
+                rows.Add(new[]
+                {
+                    p.EventTitle, p.Payer, p.Kind, p.Status,
+                    p.Amount.ToString("0.##", CultureInfo.InvariantCulture),
+                    p.Commission.ToString("0.##", CultureInfo.InvariantCulture),
+                    p.OrganizerShare.ToString("0.##", CultureInfo.InvariantCulture),
+                    p.PaymentId ?? "", p.Date.ToString("yyyy-MM-dd HH:mm")
+                });
+            }
+            return CsvFile("sportify-payments.csv", rows);
+        }
+
+        public IActionResult ExportPlayers()
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+
+            var rows = new List<string[]> { new[] { "Name", "Email", "Mobile", "Sport", "Role" } };
+            foreach (var p in _context.Players.OrderBy(p => p.FullName).ToList())
+                rows.Add(new[] { p.FullName ?? "", p.Email ?? "", p.Mobile ?? "", p.Sport ?? "", p.Role ?? "" });
+
+            return CsvFile("sportify-players.csv", rows);
+        }
+
+        // CSV me koi bhi value formula na ban jaye (= + - @) aur comma/quote safe rahe
+        private static string Csv(string? v)
+        {
+            var s = v ?? "";
+            if (s.Length > 0 && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@')) s = "'" + s;
+            if (s.Contains('"') || s.Contains(',') || s.Contains('\n') || s.Contains('\r'))
+                s = "\"" + s.Replace("\"", "\"\"") + "\"";
+            return s;
+        }
+
+        private FileContentResult CsvFile(string fileName, List<string[]> rows)
+        {
+            var sb = new StringBuilder();
+            foreach (var r in rows)
+                sb.AppendLine(string.Join(",", r.Select(x => Csv(x))));
+
+            // BOM taaki Excel mein hindi/special characters sahi dikhe
+            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
+            return File(bytes, "text/csv", fileName);
+        }
+
+        // =========================================================
+        // PREFERENCES (commission %)
+        // =========================================================
+        [HttpGet]
+        public IActionResult Preferences()
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+
+            ViewBag.Commission = PlatformService.GetCommission(_context);
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Preferences(decimal commission)
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+
+            if (commission < 0 || commission > 100)
+            {
+                TempData["Error"] = "Commission must be between 0 and 100.";
+                return RedirectToAction("Preferences");
+            }
+
+            try
+            {
+                PlatformService.SetCommission(_context, commission);
+                TempData["Success"] = $"Platform commission saved: {commission:0.##}%.";
+            }
+            catch
+            {
+                TempData["Error"] = "Could not save. Please run Update-Database once, then try again.";
+            }
+            return RedirectToAction("Preferences");
+        }
+
+        // =========================================================
+        // TEAMS (event teams jo captains ne banayi)
+        // =========================================================
+        public IActionResult Teams()
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+
+            var teams = _context.Teams.OrderByDescending(t => t.TeamId).ToList();
+
+            var eventIds = teams.Where(t => t.EventId != null).Select(t => t.EventId!.Value).Distinct().ToList();
+            var events = _context.Events.Where(e => eventIds.Contains(e.Id)).ToList()
+                .ToDictionary(e => e.Id);
+
+            var teamIds = teams.Select(t => t.TeamId).ToList();
+            var memberCounts = _context.TeamMembers
+                .Where(m => teamIds.Contains(m.TeamId))
+                .Select(m => m.TeamId)
+                .ToList()
+                .GroupBy(x => x)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            var capIds = teams.Where(t => t.CaptainPlayerId != null).Select(t => t.CaptainPlayerId!.Value).Distinct().ToList();
+            var caps = _context.Players.Where(p => capIds.Contains(p.PlayerId)).ToList()
+                .ToDictionary(p => p.PlayerId);
+
+            var rows = new List<AdminTeamRow>();
+            foreach (var t in teams)
+            {
+                string lead = "";
+                if (t.CaptainPlayerId != null && caps.ContainsKey(t.CaptainPlayerId.Value))
+                    lead = (caps[t.CaptainPlayerId.Value].FullName ?? "Player") + " (Captain)";
+                else if (!string.IsNullOrWhiteSpace(t.CoachName))
+                    lead = t.CoachName!;
+
+                rows.Add(new AdminTeamRow
+                {
+                    TeamId = t.TeamId,
+                    TeamName = t.TeamName,
+                    EventId = t.EventId,
+                    EventTitle = (t.EventId != null && events.ContainsKey(t.EventId.Value)) ? events[t.EventId.Value].Title : "",
+                    Lead = lead,
+                    Members = memberCounts.ContainsKey(t.TeamId) ? memberCounts[t.TeamId] : 0
+                });
+            }
+            return View(rows);
         }
     }
 
@@ -360,7 +576,20 @@ namespace SportsManagement.Controllers
         public string Kind { get; set; } = "";
         public string Status { get; set; } = "";
         public decimal Amount { get; set; }
+        public decimal Commission { get; set; }
+        public decimal OrganizerShare { get; set; }
         public string? PaymentId { get; set; }
         public DateTime Date { get; set; }
+    }
+
+    // Teams page ki ek row
+    public class AdminTeamRow
+    {
+        public int TeamId { get; set; }
+        public string TeamName { get; set; } = "";
+        public int? EventId { get; set; }
+        public string EventTitle { get; set; } = "";
+        public string Lead { get; set; } = "";
+        public int Members { get; set; }
     }
 }

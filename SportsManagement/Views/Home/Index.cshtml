@@ -1,150 +1,237 @@
-﻿@model IEnumerable<SportsManagement.Models.Player>
+@model IEnumerable<SportsManagement.Models.Player>
+@using SportsManagement.Services
 @{
     ViewData["Title"] = "Dashboard";
+
+    var st = ViewBag.Stats as AdminStats ?? new AdminStats();
+    var players = (Model ?? Enumerable.Empty<SportsManagement.Models.Player>())
+                    .OrderByDescending(p => p.PlayerId).Take(8).ToList();
+
+    string Money(decimal d) => "Rs " + d.ToString("#,##0.##");
+    string Pill(string s) => (s == "Approved" || s == "Paid" || s == "Free") ? "pill-won"
+                           : s == "Rejected" ? "pill-red"
+                           : s == "Pending" ? "pill-amber" : "pill-grey";
 }
 
-
-<!-- HEADER & QUICK BUTTONS -->
-<div class="d-flex justify-content-between align-items-center mb-4">
+<!-- HEADER -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 fade-in-up">
     <div>
-        <h2 class="fw-bold mb-1">Admin Dashboard</h2>
-        <p style="color: var(--text-muted);" class="mb-0">Complete overview of tournaments, teams, registered players, and fixtures.</p>
+        <h2 class="page-title mb-1">Admin Dashboard</h2>
+        <p class="mb-0" style="color: var(--muted);">Live overview of events, registrations and platform earnings.</p>
     </div>
-    <div class="d-flex gap-2">
-        <a href="/Home/AddTeam" class="btn btn-outline-warning fw-bold px-3 py-2" style="color: var(--text-main); border-color: var(--border-color);">
-            <i class="bi bi-shield-plus me-1 text-warning"></i> + Add Team
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="/Admin/Events?status=Pending" class="btn btn-primary fw-bold">
+            <i class="bi bi-calendar-check-fill me-1"></i> Review events
+            @if (st.Pending > 0)
+            {
+                <span class="badge bg-light text-dark ms-1">@st.Pending</span>
+            }
         </a>
-        <a href="/Home/AddPlayer" class="btn btn-warning text-dark fw-bold px-4 py-2">
-            <i class="bi bi-person-plus-fill me-1"></i> + Add Player
-        </a>
+        <a href="/Home/AddPlayer" class="btn btn-outline-secondary fw-bold"><i class="bi bi-person-plus-fill me-1"></i> Add player</a>
     </div>
 </div>
 
 <!-- 4 TOP STAT CARDS -->
-<div class="row g-4 mb-4">
-    <div class="col-md-3">
+<div class="row g-4 mb-4 fade-in-up">
+    <div class="col-6 col-lg-3">
         <div class="adm-card" style="border-top: 4px solid #f4c97a;">
             <div class="d-flex justify-content-between">
-                <div class="adm-stat-label">Total Players</div>
+                <div class="adm-stat-label">Players</div>
                 <i class="bi bi-people-fill text-warning fs-5"></i>
             </div>
-            <div class="adm-stat-val">@(ViewBag.TotalPlayers ?? 0)</div>
-            <div class="adm-stat-sub">Registered in database</div>
+            <div class="adm-stat-val">@st.TotalPlayers</div>
+            <div class="adm-stat-sub">@st.TotalTeams teams registered</div>
         </div>
     </div>
-
-    <div class="col-md-3">
-        <div class="adm-card" style="border-top: 4px solid #ff2f7d;">
-            <div class="d-flex justify-content-between">
-                <div class="adm-stat-label">Total Teams</div>
-                <i class="bi bi-shield-shaded text-primary fs-5"></i>
-            </div>
-            <div class="adm-stat-val">@(ViewBag.TotalTeams ?? 0)</div>
-            <div class="adm-stat-sub">Active squads</div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
+    <div class="col-6 col-lg-3">
         <div class="adm-card" style="border-top: 4px solid #34e0aa;">
             <div class="d-flex justify-content-between">
-                <div class="adm-stat-label">Upcoming Matches</div>
-                <i class="bi bi-calendar2-event text-success fs-5"></i>
+                <div class="adm-stat-label">Live events</div>
+                <i class="bi bi-broadcast text-success fs-5"></i>
             </div>
-            <div class="adm-stat-val">@(ViewBag.UpcomingMatches ?? 0)</div>
-            <div class="adm-stat-sub">Scheduled fixtures</div>
+            <div class="adm-stat-val">@st.Approved</div>
+            <div class="adm-stat-sub">@st.TotalEvents total, @st.Completed completed</div>
         </div>
     </div>
-
-    <div class="col-md-3">
+    <div class="col-6 col-lg-3">
         <div class="adm-card" style="border-top: 4px solid #ff7a45;">
             <div class="d-flex justify-content-between">
-                <div class="adm-stat-label">Active Tournaments</div>
-                <i class="bi bi-trophy-fill fs-5" style="color: #ff7a45;"></i>
+                <div class="adm-stat-label">Registrations</div>
+                <i class="bi bi-ticket-perforated-fill fs-5" style="color: #ff7a45;"></i>
             </div>
-            <div class="adm-stat-val">4</div>
-            <div class="adm-stat-sub">Cricket, Football, Kabaddi</div>
+            <div class="adm-stat-val">@st.TotalRegistrations</div>
+            <div class="adm-stat-sub">@st.PaidRegistrations paid, @st.UnpaidRegistrations unpaid</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #ff2f7d;">
+            <div class="d-flex justify-content-between">
+                <div class="adm-stat-label">Platform earnings</div>
+                <i class="bi bi-cash-coin fs-5" style="color: #ff2f7d;"></i>
+            </div>
+            <div class="adm-stat-val">@Money(st.PlatformEarnings)</div>
+            <div class="adm-stat-sub">@st.CommissionPercent.ToString("0.##")% of @Money(st.Collected)</div>
         </div>
     </div>
 </div>
 
-<!-- MIDDLE ROW: UPCOMING MATCH & QUICK LINKS -->
-<div class="row g-4 mb-4">
-    <div class="col-lg-8">
+<!-- MIDDLE ROW: APPROVALS + REVENUE -->
+<div class="row g-4 mb-4 fade-in-up">
+    <div class="col-lg-7">
         <div class="adm-card">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Featured Upcoming Match</h6>
-                <span class="badge bg-warning text-dark fw-bold">13 Oct 2026</span>
+                <h6 class="fw-bold mb-0">Waiting for approval</h6>
+                <a href="/Admin/Events?status=Pending" class="fw-bold text-decoration-none" style="font-size: 13px;">Open all &rarr;</a>
             </div>
-            <div class="adm-subbox d-flex justify-content-between align-items-center py-4 px-4 mb-3">
-                <div>
-                    <h4 class="fw-bold mb-0">NCC Warriors</h4>
-                    <small style="color: var(--text-muted);">Cricket • Host Team</small>
+
+            @if (!st.PendingList.Any())
+            {
+                <div class="adm-subbox text-center py-4" style="color: var(--muted);">
+                    <i class="bi bi-check2-circle fs-3 d-block mb-1"></i>
+                    All caught up. No events are waiting.
                 </div>
-                <span class="badge bg-warning text-dark px-3 py-2 fw-bold fs-6">VS</span>
-                <div class="text-end">
-                    <h4 class="fw-bold mb-0">City Strikers</h4>
-                    <small style="color: var(--text-muted);">Cricket • Challenger</small>
+            }
+            else
+            {
+                <div class="d-grid gap-2">
+                    @foreach (var e in st.PendingList)
+                    {
+                        <div class="adm-subbox d-flex justify-content-between align-items-center gap-3 flex-wrap">
+                            <div>
+                                <div class="fw-bold">@e.Title</div>
+                                <div class="small" style="color: var(--muted);">
+                                    @e.Sport &bull; @e.ParticipationType &bull; @e.EventDate.ToString("dd MMM yyyy") &bull;
+                                    @(e.EntryFee <= 0 ? "FREE" : Money(e.EntryFee))
+                                </div>
+                                <div class="small" style="color: var(--muted);">by @e.OrganizerEmail</div>
+                            </div>
+                            <a href="/Admin/EventDetails/@e.Id" class="btn btn-sm btn-outline-primary fw-bold">Review</a>
+                        </div>
+                    }
                 </div>
-            </div>
-            <div class="d-flex justify-content-between align-items-center">
-                <small style="color: var(--text-muted);"><i class="bi bi-geo-alt-fill text-warning me-1"></i> Venue: Riverfront Stadium • 04:00 PM</small>
-                <a href="/Home/Matches" class="btn btn-sm btn-outline-warning fw-bold" style="color: var(--text-main); border-color: var(--border-color);">Manage Matches</a>
-            </div>
+            }
         </div>
     </div>
 
-    <div class="col-lg-4">
+    <div class="col-lg-5">
         <div class="adm-card">
-            <h6 class="fw-bold mb-3">Quick Management</h6>
-            <div class="d-grid gap-2">
-                <a href="/Home/Tournaments" class="adm-subbox text-decoration-none d-flex justify-content-between align-items-center" style="color: var(--text-main);">
-                    <span><i class="bi bi-trophy text-warning me-2"></i> Manage Tournaments</span>
-                    <i class="bi bi-chevron-right"></i>
-                </a>
-                <a href="/Home/Results" class="adm-subbox text-decoration-none d-flex justify-content-between align-items-center" style="color: var(--text-main);">
-                    <span><i class="bi bi-clipboard-check text-success me-2"></i> Update Match Scores</span>
-                    <i class="bi bi-chevron-right"></i>
-                </a>
-                <a href="/Home/Reports" class="adm-subbox text-decoration-none d-flex justify-content-between align-items-center" style="color: var(--text-main);">
-                    <span><i class="bi bi-bar-chart-line text-primary me-2"></i> View System Reports</span>
-                    <i class="bi bi-chevron-right"></i>
-                </a>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Revenue split</h6>
+                <a href="/Admin/Payments" class="fw-bold text-decoration-none" style="font-size: 13px;">Payments &rarr;</a>
             </div>
+            <div class="d-grid gap-2">
+                <div class="adm-subbox d-flex justify-content-between align-items-center">
+                    <span>Collected from players</span><b>@Money(st.Collected)</b>
+                </div>
+                <div class="adm-subbox d-flex justify-content-between align-items-center">
+                    <span>Platform commission (@st.CommissionPercent.ToString("0.##")%)</span><b>@Money(st.PlatformEarnings)</b>
+                </div>
+                <div class="adm-subbox d-flex justify-content-between align-items-center">
+                    <span>Organizer payouts</span><b>@Money(st.OrganizerShare)</b>
+                </div>
+                <div class="adm-subbox d-flex justify-content-between align-items-center">
+                    <span>Still pending</span><b>@Money(st.PendingAmount)</b>
+                </div>
+            </div>
+            <a href="/Admin/Preferences" class="small text-decoration-none d-inline-block mt-3">Change commission</a>
         </div>
     </div>
 </div>
 
-<!-- REGISTERED PLAYERS TABLE -->
-<div class="adm-card">
+<!-- RECENT REGISTRATIONS + TOP EVENTS -->
+<div class="row g-4 mb-4 fade-in-up">
+    <div class="col-lg-7">
+        <div class="adm-card">
+            <h6 class="fw-bold mb-3">Recent registrations</h6>
+            @if (!st.Recent.Any())
+            {
+                <div class="adm-subbox text-center py-4" style="color: var(--muted);">No registrations yet.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Who</th><th>Event</th><th>Amount</th><th>Payment</th><th>Date</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in st.Recent)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">@r.Who</div>
+                                        <div class="small" style="color: var(--muted);">@r.Kind</div>
+                                    </td>
+                                    <td>@r.EventTitle</td>
+                                    <td>@(r.Amount <= 0 ? "FREE" : Money(r.Amount))</td>
+                                    <td><span class="@Pill(r.Status)">@r.Status</span></td>
+                                    <td class="small">@r.Date.ToString("dd MMM, hh:mm tt")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="adm-card">
+            <h6 class="fw-bold mb-3">Top events</h6>
+            @if (!st.TopEvents.Any())
+            {
+                <div class="adm-subbox text-center py-4" style="color: var(--muted);">No event has registrations yet.</div>
+            }
+            else
+            {
+                <div class="d-grid gap-3">
+                    @foreach (var t in st.TopEvents)
+                    {
+                        int fill = t.Max > 0 ? Math.Min(100, (int)Math.Round(t.Registered * 100.0 / t.Max)) : 0;
+                        <div>
+                            <div class="d-flex justify-content-between">
+                                <a href="/Admin/EventDetails/@t.Id" class="fw-bold text-decoration-none">@t.Title</a>
+                                <span class="small">@Money(t.Collected)</span>
+                            </div>
+                            <div class="small mb-1" style="color: var(--muted);">@t.Sport &bull; @t.Registered / @t.Max seats</div>
+                            <div class="progress"><div class="progress-bar" style="width: @(fill)%"></div></div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- PLAYERS DIRECTORY -->
+<div class="adm-card fade-in-up">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0">Registered Players Directory</h6>
-        <a href="/Home/Players" class="text-warning fw-bold text-decoration-none" style="font-size: 13px;">View All Players &rarr;</a>
+        <h6 class="fw-bold mb-0">Newest players</h6>
+        <a href="/Home/Players" class="fw-bold text-decoration-none" style="font-size: 13px;">View all players &rarr;</a>
     </div>
 
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead>
-                <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); font-size: 13px;">
-                    <th>Player Name</th>
+                <tr>
+                    <th>Player</th>
                     <th>Email</th>
                     <th>Sport</th>
-                    <th>Team</th>
                     <th>Role</th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
-                @if (Model != null && Model.Any())
+                @if (players.Any())
                 {
-                    foreach (var player in Model)
+                    foreach (var player in players)
                     {
-                        <tr style="border-bottom: 1px solid var(--border-color);">
+                        <tr>
                             <td class="fw-bold">@player.FullName</td>
                             <td>@player.Email</td>
-                            <td>@(player.Sport ?? "Cricket")</td>
-                            <td>@(player.Team != null ? player.Team.TeamName : "NCC Warriors")</td>
+                            <td>@(player.Sport ?? "-")</td>
                             <td><span class="badge bg-secondary">@(player.Role ?? "Player")</span></td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 <a href="/Home/EditPlayer/@player.PlayerId" class="btn btn-sm btn-outline-primary me-1">Edit</a>
                                 <form asp-controller="Home" asp-action="DeletePlayer" asp-route-id="@player.PlayerId" method="post" class="d-inline" onsubmit="return confirm('Delete this player?');">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
@@ -155,14 +242,9 @@
                 }
                 else
                 {
-                    <tr style="border-bottom: 1px solid var(--border-color);">
-                        <td class="fw-bold">Rahul Patel</td>
-                        <td>player@college.edu</td>
-                        <td>Cricket</td>
-                        <td>NCC Warriors</td>
-                        <td><span class="badge bg-success">Captain</span></td>
-                        <td class="text-end">
-                            <a href="/Home/AddPlayer" class="btn btn-sm btn-warning fw-bold text-dark">+ Add DB Player</a>
+                    <tr>
+                        <td colspan="5" class="text-center py-4" style="color: var(--muted);">
+                            No players yet. <a href="/Home/AddPlayer">Add the first player</a>.
                         </td>
                     </tr>
                 }
