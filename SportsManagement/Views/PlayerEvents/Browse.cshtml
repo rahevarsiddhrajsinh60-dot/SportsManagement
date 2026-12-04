@@ -25,6 +25,12 @@
             </form>
         </div>
 
+        <form method="post" asp-action="JoinByCode" class="ui-subbox d-flex align-items-center gap-2 flex-wrap mb-4">
+            <div class="me-auto"><i class="bi bi-lock-fill text-warning"></i> <b>Have an invite code?</b> <span class="small" style="color:var(--muted)">Private events are not listed here.</span></div>
+            <input name="code" class="form-control text-uppercase" style="max-width:220px" maxlength="12" placeholder="ENTER CODE" autocomplete="off" />
+            <button class="btn btn-primary">Join with code</button>
+        </form>
+
         <div class="sf-chips">
             <a class="sf-chip @(string.IsNullOrEmpty(selected) ? "active" : "")" href="/PlayerEvents/Browse">All sports</a>
             @foreach (var sp in sports)

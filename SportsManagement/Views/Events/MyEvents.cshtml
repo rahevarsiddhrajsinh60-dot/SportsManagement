@@ -52,7 +52,7 @@
                                 int rc = regCounts.ContainsKey(e.Id) ? regCounts[e.Id] : 0;
                                 decimal col = collected.ContainsKey(e.Id) ? collected[e.Id] : 0m;
                                 <tr>
-                                    <td class="fw-semibold">@e.Title</td>
+                                    <td class="fw-semibold">@e.Title@(e.IsPrivate ? Html.Raw(" <i class=\"bi bi-lock-fill text-warning\" title=\"Private event\"></i>") : null)</td>
                                     <td>@e.Sport</td>
                                     <td>@e.ParticipationType</td>
                                     <td>@e.EventDate.ToString("dd MMM yyyy, hh:mm tt")</td>

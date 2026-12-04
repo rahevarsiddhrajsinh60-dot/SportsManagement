@@ -1,4 +1,4 @@
-@using Microsoft.AspNetCore.Http
+﻿@using Microsoft.AspNetCore.Http
 @inject SportsManagement.Models.ApplicationDbContext Db
 @{
     string role = Context.Session.GetString("Role") ?? "";
@@ -122,7 +122,7 @@
                     <a class="sf-link @Active("admin", "payments")" href="/Admin/Payments"><i class="bi bi-credit-card-2-front-fill"></i> Payments</a>
                     <a class="sf-link @(Active("home", "matches") + Active("home", "matchdetails"))" href="/Home/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
                     <a class="sf-link @Active("home", "results")" href="/Home/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
-                    <a class="sf-link @Active("home", "venues")" href="/Home/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
+                    <a class="sf-link @ActiveCtrl("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
                     <a class="sf-link @Active("home", "reports")" href="/Home/Reports"><i class="bi bi-bar-chart-line-fill"></i> Reports</a>
                     <a class="sf-link @Active("home", "preferences")" href="/Home/Preferences"><i class="bi bi-gear-fill"></i> Preferences</a>
                 }
@@ -132,6 +132,7 @@
                     <a class="sf-link @Active("home", "organizerdashboard")" href="/Home/OrganizerDashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
                     <a class="sf-link @Active("events", "create")" href="/Events/Create"><i class="bi bi-plus-circle-fill"></i> Create event</a>
                     <a class="sf-link @(Active("events", "myevents") + Active("events", "details") + Active("events", "edit"))" href="/Events/MyEvents"><i class="bi bi-calendar-event-fill"></i> My events</a>
+                    <a class="sf-link @ActiveCtrl("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
                 }
                 else
                 {

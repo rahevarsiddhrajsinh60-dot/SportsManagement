@@ -49,6 +49,56 @@ namespace SportsManagement.Controllers
         {
             ModelState.Remove("OrganizerEmail");
             ModelState.Remove("Status");
+            ModelState.Remove("InviteCode");
+
+            // ---- Venue: master list se ya "Other" (text) ----
+            if (ev.VenueId.HasValue && ev.VenueId.Value > 0)
+            {
+                var v = _context.Venues.FirstOrDefault(x => x.Id == ev.VenueId.Value);
+                if (v == null) ModelState.AddModelError("VenueId", "Selected venue was not found.");
+                else
+                {
+                    ev.Venue = string.IsNullOrWhiteSpace(v.City) ? $"{v.Name}, {v.Address}" : $"{v.Name}, {v.Address}, {v.City}";
+                    ModelState.Remove("Venue");
+                }
+            }
+            else
+            {
+                ev.VenueId = null;
+            }
+
+            // ---- End time ----
+            if (ev.EndDate == null) ev.EndDate = ev.EventDate.AddHours(2);
+            if (ev.EndDate <= ev.EventDate)
+                ModelState.AddModelError("EndDate", "End time must be after the start time.");
+
+            // ---- Venue slot clash ----
+            if (ev.VenueId.HasValue && ev.EndDate > ev.EventDate)
+            {
+                var clash = FindClash(ev.VenueId.Value, ev.EventDate, ev.EndDate.Value, ev.Id);
+                if (clash != null)
+                    ModelState.AddModelError("VenueId",
+                        $"This venue is already booked for \"{clash.Title}\" ({clash.EventDate:dd MMM, hh:mm tt} to {(clash.EndDate ?? clash.EventDate.AddHours(2)):hh:mm tt}). Pick another venue or time.");
+            }
+
+            // ---- Format ----
+            if (ev.Format != "Knockout" && ev.Format != "League") ev.Format = "Single";
+
+            // ---- Private event + invite code ----
+            if (ev.IsPrivate)
+            {
+                var code = (ev.InviteCode ?? "").Trim().ToUpperInvariant();
+                if (code == "") code = GenerateCode();
+                else if (code.Length < 4 || code.Length > 12 || !code.All(char.IsLetterOrDigit))
+                    ModelState.AddModelError("InviteCode", "Invite code must be 4 to 12 letters or digits.");
+                else if (_context.Events.Any(e => e.InviteCode == code && e.Id != ev.Id))
+                    ModelState.AddModelError("InviteCode", "This code is already used by another event. Try a different one.");
+                ev.InviteCode = code;
+            }
+            else
+            {
+                ev.InviteCode = null;
+            }
 
             if (ev.EventDate <= DateTime.Now)
                 ModelState.AddModelError("EventDate", "Event date must be in the future.");
@@ -70,6 +120,50 @@ namespace SportsManagement.Controllers
             }
         }
 
+        // Is venue par us time ke beech koi aur (Pending/Approved/Completed) event hai?
+        private Event? FindClash(int venueId, DateTime start, DateTime end, int exceptEventId)
+        {
+            return (from b in _context.VenueBookings
+                    join e in _context.Events on b.EventId equals e.Id
+                    where b.VenueId == venueId && e.Id != exceptEventId
+                          && e.Status != "Rejected" && e.Status != "Cancelled"
+                          && b.StartTime < end && start < b.EndTime
+                    select e).FirstOrDefault();
+        }
+
+        private string GenerateCode()
+        {
+            const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            var rnd = new Random();
+            string code;
+            do { code = new string(Enumerable.Range(0, 6).Select(_ => chars[rnd.Next(chars.Length)]).ToArray()); }
+            while (_context.Events.Any(e => e.InviteCode == code));
+            return code;
+        }
+
+        // Event ke saath venue ka time slot (booking number) save/update karta hai
+        private async Task SyncBookingAsync(Event ev)
+        {
+            var b = _context.VenueBookings.FirstOrDefault(x => x.EventId == ev.Id);
+            if (ev.VenueId == null)
+            {
+                if (b != null) _context.VenueBookings.Remove(b);
+            }
+            else
+            {
+                if (b == null) { b = new VenueBooking { EventId = ev.Id }; _context.VenueBookings.Add(b); }
+                b.VenueId = ev.VenueId.Value;
+                b.StartTime = ev.EventDate;
+                b.EndTime = ev.EndDate ?? ev.EventDate.AddHours(2);
+            }
+            await _context.SaveChangesAsync();
+        }
+
+        private void LoadVenues()
+        {
+            ViewBag.Venues = _context.Venues.OrderBy(v => v.Name).ToList();
+        }
+
         // =========================================================
         // CREATE
         // =========================================================
@@ -77,6 +171,7 @@ namespace SportsManagement.Controllers
         public IActionResult Create()
         {
             if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+            LoadVenues();
 
             return View(new Event
             {
@@ -95,7 +190,7 @@ namespace SportsManagement.Controllers
             if (!IsOrganizer()) return RedirectToAction("Login", "Home");
 
             ValidateEvent(ev);
-            if (!ModelState.IsValid) return View(ev);
+            if (!ModelState.IsValid) { LoadVenues(); return View(ev); }
 
             ev.Id = 0;
             ev.OrganizerEmail = MyEmail();
@@ -104,6 +199,7 @@ namespace SportsManagement.Controllers
 
             _context.Events.Add(ev);
             await _context.SaveChangesAsync();
+            await SyncBookingAsync(ev);
 
             try
             {
@@ -133,6 +229,7 @@ namespace SportsManagement.Controllers
                 TempData["Error"] = "Only Pending or Rejected events can be edited.";
                 return RedirectToAction("Details", new { id });
             }
+            LoadVenues();
             return View(ev);
         }
 
@@ -151,14 +248,23 @@ namespace SportsManagement.Controllers
                 return RedirectToAction("Details", new { id });
             }
 
+            form.Id = id;           // clash check apne aap ko ignore kare
             ValidateEvent(form);
-            if (!ModelState.IsValid) { form.Id = id; form.Status = ev.Status; return View(form); }
+            if (!ModelState.IsValid) { form.Id = id; form.Status = ev.Status; LoadVenues(); return View(form); }
 
             bool wasRejected = ev.Status == "Rejected";
 
             ev.Title = form.Title;
             ev.Sport = form.Sport;
             ev.Venue = form.Venue;
+            ev.VenueId = form.VenueId;
+            ev.EndDate = form.EndDate;
+            ev.IsPrivate = form.IsPrivate;
+            ev.InviteCode = form.InviteCode;
+            ev.Format = form.Format;
+            ev.ContactPhone = form.ContactPhone;
+            ev.Prize = form.Prize;
+            ev.Rules = form.Rules;
             ev.EventDate = form.EventDate;
             ev.RegistrationDeadline = form.RegistrationDeadline;
             ev.MaxParticipants = form.MaxParticipants;
@@ -170,6 +276,7 @@ namespace SportsManagement.Controllers
             ev.Status = "Pending";          // edit ke baad admin dobara approve karega
 
             await _context.SaveChangesAsync();
+            await SyncBookingAsync(ev);
 
             if (wasRejected)
             {
@@ -222,6 +329,8 @@ namespace SportsManagement.Controllers
             var rows = BuildRows(ev);
 
             ViewBag.Rows = rows;
+            ViewBag.Booking = _context.VenueBookings.FirstOrDefault(b => b.EventId == ev.Id);
+            ViewBag.VenueObj = ev.VenueId == null ? null : _context.Venues.FirstOrDefault(v => v.Id == ev.VenueId);
             ViewBag.Registered = rows.Count;
             ViewBag.Collected = rows.Where(r => r.PaymentStatus == "Paid").Select(r => r.AmountPaid).ToList().Sum();
             ViewBag.PendingAmount = rows.Count(r => r.PaymentStatus == "Pending") * ev.EntryFee;

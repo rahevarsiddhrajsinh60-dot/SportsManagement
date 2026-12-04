@@ -43,6 +43,28 @@ namespace SportsManagement.Models
         public string Status { get; set; } = "Pending";
 
         public string? Description { get; set; }
+
+        // ---------- Phase A ----------
+        // Venue master se select kiya ho to id, warna null (Venue text hi use hota hai)
+        public int? VenueId { get; set; }
+
+        // Khali ho to EventDate + 2 ghante maana jata hai
+        [DataType(DataType.DateTime)]
+        public DateTime? EndDate { get; set; }
+
+        // Private event Browse me nahi dikhta, sirf invite code se milta hai
+        public bool IsPrivate { get; set; }
+        [StringLength(12)]
+        public string? InviteCode { get; set; }
+
+        // "Single" / "Knockout" / "League"
+        public string Format { get; set; } = "Single";
+
+        [StringLength(20)]
+        public string? ContactPhone { get; set; }
+        [StringLength(200)]
+        public string? Prize { get; set; }
+        public string? Rules { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
     }
 }

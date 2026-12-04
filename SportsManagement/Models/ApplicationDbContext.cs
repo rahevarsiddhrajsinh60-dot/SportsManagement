@@ -21,5 +21,12 @@ namespace SportsManagement.Models
         public DbSet<Event> Events { get; set; }
         public DbSet<EventRegistration> EventRegistrations { get; set; }
         public DbSet<TeamMember> TeamMembers { get; set; }
+
+        // Platform settings (PlatformService.cs isse use karta hai)
+        public DbSet<PlatformSetting> PlatformSettings { get; set; }
+
+        // Phase A
+        public DbSet<Venue> Venues { get; set; }
+        public DbSet<VenueBooking> VenueBookings { get; set; }
     }
 }

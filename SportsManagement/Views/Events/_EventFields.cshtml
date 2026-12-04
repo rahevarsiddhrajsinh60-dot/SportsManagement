@@ -1,0 +1,137 @@
+﻿@model SportsManagement.Models.Event
+@{
+    var venues = ViewBag.Venues as List<SportsManagement.Models.Venue> ?? new List<SportsManagement.Models.Venue>();
+    var sports = new[] { "Cricket", "Football", "Basketball", "Volleyball", "Kabaddi", "Badminton", "Tennis", "Hockey", "Table Tennis", "Chess", "Athletics" };
+}
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <label class="form-label">Event title</label>
+        <input asp-for="Title" class="form-control" placeholder="City Football Cup" />
+        <span asp-validation-for="Title" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Sport</label>
+        <select asp-for="Sport" class="form-select">
+            <option value="">Select sport</option>
+            @foreach (var s in sports) { <option value="@s">@s</option> }
+        </select>
+        <span asp-validation-for="Sport" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-5">
+        <label class="form-label">Venue</label>
+        <select asp-for="VenueId" class="form-select" id="venueSel" onchange="toggleVenue()">
+            <option value="">Other (type the venue below)</option>
+            @foreach (var v in venues) { <option value="@v.Id">@v.Name, @v.Address</option> }
+        </select>
+        <span asp-validation-for="VenueId" class="text-danger small"></span>
+        <div class="small mt-1" style="color:var(--muted)">Not listed? <a href="/Venues" target="_blank">Add a venue</a> and refresh this page.</div>
+    </div>
+    <div class="col-md-7" id="venueTextBox">
+        <label class="form-label">Venue name &amp; address</label>
+        <input asp-for="Venue" class="form-control" placeholder="Riverfront Sports Arena, Ahmedabad" />
+        <span asp-validation-for="Venue" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Starts</label>
+        <input asp-for="EventDate" type="datetime-local" class="form-control" />
+        <span asp-validation-for="EventDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Ends <span style="font-weight:500">(blank = +2 hours)</span></label>
+        <input asp-for="EndDate" type="datetime-local" class="form-control" />
+        <span asp-validation-for="EndDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Registration deadline</label>
+        <input asp-for="RegistrationDeadline" type="datetime-local" class="form-control" />
+        <span asp-validation-for="RegistrationDeadline" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Participation</label>
+        <select asp-for="ParticipationType" class="form-select" id="ptype" onchange="toggleTeam()">
+            <option value="Individual">Individual</option>
+            <option value="Team">Team (group)</option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" id="maxLabel">Max players</label>
+        <input asp-for="MaxParticipants" type="number" class="form-control" />
+        <span asp-validation-for="MaxParticipants" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" id="feeLabel">Entry fee (Rs) <span style="font-weight:500">0 = free</span></label>
+        <input asp-for="EntryFee" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="EntryFee" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6 team-only">
+        <label class="form-label">Min team size</label>
+        <input asp-for="MinTeamSize" type="number" class="form-control" />
+        <span asp-validation-for="MinTeamSize" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6 team-only">
+        <label class="form-label">Max team size</label>
+        <input asp-for="MaxTeamSize" type="number" class="form-control" />
+        <span asp-validation-for="MaxTeamSize" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Format</label>
+        <select asp-for="Format" class="form-select">
+            <option value="Single">Single match</option>
+            <option value="Knockout">Knockout</option>
+            <option value="League">League (points table)</option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Contact phone</label>
+        <input asp-for="ContactPhone" class="form-control" placeholder="9876543210" />
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Prize</label>
+        <input asp-for="Prize" class="form-control" placeholder="Winner Rs 10,000 + trophy" />
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Description</label>
+        <textarea asp-for="Description" class="form-control" rows="2" placeholder="What is this event about?"></textarea>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Rules</label>
+        <textarea asp-for="Rules" class="form-control" rows="2" placeholder="Format, eligibility, equipment, fair play..."></textarea>
+    </div>
+
+    <div class="col-12">
+        <div class="ui-subbox">
+            <div class="form-check form-switch">
+                <input asp-for="IsPrivate" class="form-check-input" id="privSw" onchange="togglePrivate()" />
+                <label class="form-check-label fw-bold" for="privSw">Private event (invite code only)</label>
+            </div>
+            <div class="small mt-1" style="color:var(--muted)">Private events do not appear in Browse. Players open them with a code. Admin approval is still required.</div>
+            <div class="mt-3" id="codeBox" style="max-width:340px">
+                <label class="form-label">Invite code <span style="font-weight:500">(blank = auto-generate)</span></label>
+                <input asp-for="InviteCode" class="form-control text-uppercase" maxlength="12" placeholder="e.g. CUP2026" />
+                <span asp-validation-for="InviteCode" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleTeam() {
+        var isTeam = document.getElementById('ptype').value === 'Team';
+        document.querySelectorAll('.team-only').forEach(function (e) { e.style.display = isTeam ? '' : 'none'; });
+        document.getElementById('maxLabel').innerText = isTeam ? 'Max teams' : 'Max players';
+    }
+    function toggleVenue() {
+        document.getElementById('venueTextBox').style.display = document.getElementById('venueSel').value ? 'none' : '';
+    }
+    function togglePrivate() {
+        document.getElementById('codeBox').style.display = document.getElementById('privSw').checked ? '' : 'none';
+    }
+    toggleTeam(); toggleVenue(); togglePrivate();
+</script>

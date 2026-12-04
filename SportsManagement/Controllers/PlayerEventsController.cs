@@ -20,6 +20,27 @@ namespace SportsManagement.Controllers
         // HELPERS
         // =========================================================
 
+        // ---- Private event: invite code unlock (session me yaad rehta hai) ----
+        private const string UnlockKey = "UnlockedEvents";
+
+        private bool IsUnlocked(int eventId)
+        {
+            var s = HttpContext.Session.GetString(UnlockKey) ?? "";
+            return s.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(eventId.ToString());
+        }
+
+        private void Unlock(int eventId)
+        {
+            var list = (HttpContext.Session.GetString(UnlockKey) ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+            if (!list.Contains(eventId.ToString())) list.Add(eventId.ToString());
+            HttpContext.Session.SetString(UnlockKey, string.Join(",", list));
+        }
+
+        // Galat code 5 baar -> 10 minute ka lock (player email ke hisaab se)
+        private static readonly Dictionary<string, (int Fails, DateTime LockedUntil)> _codeTries = new();
+        private static readonly object _codeLock = new();
+
         // Login hua player nikalta hai:
         // 1) session ke PlayerId se  2) email se  3) demo player ke liye record bana deta hai
         private Player? GetCurrentPlayer()
@@ -92,6 +113,7 @@ namespace SportsManagement.Controllers
         private string? CheckCanRegister(Event ev, Player me)
         {
             if (ev.Status != "Approved") return "This event is not open for registration.";
+            if (ev.IsPrivate && !IsUnlocked(ev.Id)) return "This is a private event. Enter the invite code on the Browse page first.";
             if (DateTime.Now > ev.RegistrationDeadline) return "Registration is closed for this event.";
             if (IsPlayerRegistered(ev.Id, me.PlayerId)) return "You are already registered for this event.";
             if (_context.EventRegistrations.Count(r => r.EventId == ev.Id) >= ev.MaxParticipants)
@@ -107,7 +129,8 @@ namespace SportsManagement.Controllers
             var player = GetCurrentPlayer();
             if (player == null) return RedirectToAction("Login", "Home");
 
-            var q = _context.Events.Where(e => e.Status == "Approved");
+            // Private events Browse me nahi dikhte (sirf invite code se milte hain)
+            var q = _context.Events.Where(e => e.Status == "Approved" && !e.IsPrivate);
             if (!string.IsNullOrEmpty(sport))
                 q = q.Where(e => e.Sport == sport);
 
@@ -130,7 +153,7 @@ namespace SportsManagement.Controllers
                 .ToHashSet();
 
             ViewBag.Sports = _context.Events
-                .Where(e => e.Status == "Approved")
+                .Where(e => e.Status == "Approved" && !e.IsPrivate)
                 .Select(e => e.Sport)
                 .Distinct()
                 .OrderBy(s => s)
@@ -150,6 +173,22 @@ namespace SportsManagement.Controllers
 
             var ev = _context.Events.FirstOrDefault(e => e.Id == id && e.Status == "Approved");
             if (ev == null) return NotFound();
+
+            // Private event: sirf code daalne wale ya already registered player dekh sakte hain
+            if (ev.IsPrivate && !IsUnlocked(id) && !IsPlayerRegistered(id, player.PlayerId))
+            {
+                TempData["Error"] = "This is a private event. Use \"Join with code\" to open it.";
+                return RedirectToAction("Browse");
+            }
+
+            // Venue + map
+            var venue = ev.VenueId == null ? null : _context.Venues.FirstOrDefault(v => v.Id == ev.VenueId);
+            ViewBag.VenueObj = venue;
+            string mapQuery = Uri.EscapeDataString(venue != null ? $"{venue.Name} {venue.Address} {venue.City}" : ev.Venue);
+            ViewBag.MapLink = !string.IsNullOrWhiteSpace(venue?.MapLink)
+                ? venue!.MapLink
+                : $"https://www.google.com/maps/search/?api=1&query={mapQuery}";
+            ViewBag.MapEmbed = $"https://maps.google.com/maps?q={mapQuery}&output=embed";
 
             ViewBag.Filled = _context.EventRegistrations.Count(r => r.EventId == id);
             ViewBag.AlreadyJoined = IsPlayerRegistered(id, player.PlayerId);
@@ -176,6 +215,54 @@ namespace SportsManagement.Controllers
                                   where r.EventId == id && m.PlayerId == player.PlayerId
                                   select t.TeamName).FirstOrDefault();
             return View(ev);
+        }
+
+        // =========================================================
+        // JOIN WITH INVITE CODE (private events)
+        // =========================================================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult JoinByCode(string? code)
+        {
+            var player = GetCurrentPlayer();
+            if (player == null) return RedirectToAction("Login", "Home");
+
+            string key = (HttpContext.Session.GetString("UserEmail") ?? "").ToLowerInvariant();
+            code = (code ?? "").Trim().ToUpperInvariant();
+
+            lock (_codeLock)
+            {
+                if (_codeTries.TryGetValue(key, out var t) && t.LockedUntil > DateTime.Now)
+                {
+                    var mins = (int)Math.Ceiling((t.LockedUntil - DateTime.Now).TotalMinutes);
+                    TempData["Error"] = $"Too many wrong codes. Try again in {mins} minute(s).";
+                    return RedirectToAction("Browse");
+                }
+            }
+
+            if (code.Length == 0)
+            {
+                TempData["Error"] = "Please enter an invite code.";
+                return RedirectToAction("Browse");
+            }
+
+            var ev = _context.Events.FirstOrDefault(e => e.InviteCode == code && e.IsPrivate && e.Status == "Approved");
+            if (ev == null)
+            {
+                lock (_codeLock)
+                {
+                    _codeTries.TryGetValue(key, out var t);
+                    int fails = t.Fails + 1;
+                    if (fails >= 5) { _codeTries[key] = (0, DateTime.Now.AddMinutes(10)); TempData["Error"] = "Too many wrong codes. Locked for 10 minutes."; }
+                    else { _codeTries[key] = (fails, t.LockedUntil); TempData["Error"] = $"Invalid code. {5 - fails} attempt(s) left."; }
+                }
+                return RedirectToAction("Browse");
+            }
+
+            lock (_codeLock) { _codeTries.Remove(key); }
+            Unlock(ev.Id);
+            TempData["Success"] = $"Code accepted. Welcome to \"{ev.Title}\".";
+            return RedirectToAction("Details", new { id = ev.Id });
         }
 
         // =========================================================

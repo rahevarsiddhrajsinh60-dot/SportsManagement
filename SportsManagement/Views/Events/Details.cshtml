@@ -9,6 +9,10 @@
     var badge = Model.Status == "Approved" ? "success" : Model.Status == "Rejected" ? "danger"
               : Model.Status == "Completed" ? "secondary" : Model.Status == "Cancelled" ? "dark" : "warning text-dark";
     bool isTeam = Model.ParticipationType == "Team";
+    var booking = ViewBag.Booking as SportsManagement.Models.VenueBooking;
+    var venueObj = ViewBag.VenueObj as SportsManagement.Models.Venue;
+    string mapQ = Uri.EscapeDataString(venueObj != null ? $"{venueObj.Name} {venueObj.Address} {venueObj.City}" : Model.Venue);
+    string mapLink = !string.IsNullOrWhiteSpace(venueObj?.MapLink) ? venueObj!.MapLink! : $"https://www.google.com/maps/search/?api=1&query={mapQ}";
 }
     <div class="container py-4" style="max-width:1100px">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -56,16 +60,34 @@
 
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body">
-                <div class="row g-2 small">
+                <div class="row g-3 small">
                     <div class="col-md-3"><b>Sport:</b> @Model.Sport</div>
                     <div class="col-md-3"><b>Type:</b> @Model.ParticipationType@(isTeam ? $" ({Model.MinTeamSize}-{Model.MaxTeamSize} players)" : "")</div>
-                    <div class="col-md-3"><b>Venue:</b> @Model.Venue</div>
-                    <div class="col-md-3"><b>Date:</b> @Model.EventDate.ToString("dd MMM yyyy, hh:mm tt")</div>
-                    <div class="col-md-12"><b>Registration deadline:</b> @Model.RegistrationDeadline.ToString("dd MMM yyyy, hh:mm tt")</div>
-                    @if (!string.IsNullOrWhiteSpace(Model.Description))
+                    <div class="col-md-3"><b>Format:</b> @(Model.Format == "Single" || string.IsNullOrEmpty(Model.Format) ? "Single match" : Model.Format)</div>
+                    <div class="col-md-3"><b>Contact:</b> @(string.IsNullOrWhiteSpace(Model.ContactPhone) ? "-" : Model.ContactPhone)</div>
+                    <div class="col-md-6"><b>Venue:</b> @Model.Venue <a href="@mapLink" target="_blank" rel="noopener" class="ms-1"><i class="bi bi-sign-turn-right-fill"></i> Directions</a></div>
+                    <div class="col-md-6"><b>When:</b> @Model.EventDate.ToString("dd MMM yyyy, hh:mm tt") to @((Model.EndDate ?? Model.EventDate.AddHours(2)).ToString("hh:mm tt"))</div>
+                    <div class="col-md-6"><b>Registration deadline:</b> @Model.RegistrationDeadline.ToString("dd MMM yyyy, hh:mm tt")</div>
+                    <div class="col-md-6">
+                        <b>Venue booking:</b>
+                        @if (booking != null) { <span class="badge bg-primary">@booking.BookingNo</span> }
+                        else { <span style="color:var(--muted)">Custom venue (no slot booked)</span> }
+                    </div>
+                    @if (Model.IsPrivate)
                     {
-                        <div class="col-12"><b>Description:</b> @Model.Description</div>
+                        <div class="col-12">
+                            <div class="ui-subbox d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <div><i class="bi bi-lock-fill text-warning"></i> <b>Private event.</b> Share this invite code with your players:</div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <code class="fs-5 px-3 py-1" id="invCode">@Model.InviteCode</code>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('invCode').innerText); this.innerText='Copied';"><i class="bi bi-clipboard"></i> Copy</button>
+                                </div>
+                            </div>
+                        </div>
                     }
+                    @if (!string.IsNullOrWhiteSpace(Model.Prize)) { <div class="col-12"><b>Prize:</b> @Model.Prize</div> }
+                    @if (!string.IsNullOrWhiteSpace(Model.Description)) { <div class="col-12"><b>Description:</b> @Model.Description</div> }
+                    @if (!string.IsNullOrWhiteSpace(Model.Rules)) { <div class="col-12"><b>Rules:</b> @Model.Rules</div> }
                 </div>
             </div>
         </div>
