@@ -3,50 +3,48 @@
     ViewData["Shell"] = "public";
 }
 
-<div class="container" style="max-width:1180px; padding: 30px 20px 70px">
+<div class="container" style="max-width:1220px; padding: 30px 20px 70px">
     <div class="sf-rise mb-5">
-        <h2 class="fw-bold mb-2">Explore campus sports</h2>
-        <p class="mb-0" style="max-width:520px">Your next game, tournament or result starts here. Sign in to book a spot.</p>
+        <h2 class="fw-bold mb-2">Explore sports events</h2>
+        <p class="mb-0" style="max-width:540px">Tournaments, leagues and local matches in one place. Sign in to book your spot.</p>
     </div>
 
-    <div class="row g-4 mb-5 sf-rise">
-        <div class="col-6 col-md-3"><div class="stat-box"><div class="lbl-sm">Sports</div><div class="val-lg">12</div><div class="sub-sm">disciplines</div></div></div>
-        <div class="col-6 col-md-3"><div class="stat-box"><div class="lbl-sm">Tournaments</div><div class="val-lg">4</div><div class="sub-sm">upcoming</div></div></div>
-        <div class="col-6 col-md-3"><div class="stat-box"><div class="lbl-sm">Matches</div><div class="val-lg">8</div><div class="sub-sm">scheduled</div></div></div>
-        <div class="col-6 col-md-3"><div class="stat-box"><div class="lbl-sm">Results</div><div class="val-lg">Live</div><div class="sub-sm">latest scores</div></div></div>
+    <div class="sport-grid mb-5 sf-rise">
+        @foreach (var sp in new[] { "Cricket", "Football", "Basketball", "Badminton", "Kabaddi" })
+        {
+            <a class="sport-tile" href="/Home/Login"><partial name="_SportImg" model="sp" /><span>@sp <i class="bi bi-arrow-up-right"></i></span></a>
+        }
     </div>
 
-    <h4 class="mb-3 sf-rise">Upcoming tournaments</h4>
-    <div class="row g-4 sf-rise">
-        <div class="col-md-6 col-lg-4">
-            <div class="ticket" style="--h:340">
-                <div class="ticket-top">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div class="ticket-icon"><i class="bi bi-trophy-fill"></i></div>
-                        <span class="badge bg-success">Registration open</span>
-                    </div>
-                    <div class="ticket-title">Inter-College Cricket Cup</div>
-                    <div class="ticket-meta"><i class="bi bi-calendar3"></i> 12&ndash;18 Oct 2026</div>
-                    <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> College Cricket Ground</div>
-                    <div class="ticket-meta mb-0"><i class="bi bi-people-fill"></i> 8 teams</div>
-                </div>
-                <div class="ticket-bot"><a href="/Home/Login" class="btn btn-primary w-100">Sign in to join</a></div>
+    <h4 class="mb-3 sf-rise">Featured events</h4>
+    <div class="lp-trend sf-rise">
+        <div class="ticket" style="--h:340">
+            <div class="ticket-top">
+                <div class="ticket-media"><partial name="_SportImg" model="@("Cricket")" /><div class="ticket-chips"><span class="badge bg-primary">Cricket</span><span class="badge bg-success">Registration open</span></div><div class="ticket-date"><b>12</b><span>OCT</span></div></div>
+                <div class="ticket-title">City Premier Cricket Cup</div>
+                <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> Riverfront Stadium</div>
+                <div class="ticket-meta mb-0"><i class="bi bi-people-fill"></i> 8 teams</div>
             </div>
+            <div class="ticket-bot"><a href="/Home/Login" class="btn btn-primary w-100">Sign in to book</a></div>
         </div>
-        <div class="col-md-6 col-lg-4">
-            <div class="ticket" style="--h:18">
-                <div class="ticket-top">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div class="ticket-icon"><i class="bi bi-dribbble"></i></div>
-                        <span class="badge bg-warning">Upcoming</span>
-                    </div>
-                    <div class="ticket-title">Campus Football League</div>
-                    <div class="ticket-meta"><i class="bi bi-calendar3"></i> 22&ndash;29 Oct 2026</div>
-                    <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> North Sports Field</div>
-                    <div class="ticket-meta mb-0"><i class="bi bi-people-fill"></i> 6 teams</div>
-                </div>
-                <div class="ticket-bot"><a href="/Home/Login" class="btn btn-outline-primary w-100">Sign in for updates</a></div>
+        <div class="ticket" style="--h:18">
+            <div class="ticket-top">
+                <div class="ticket-media"><partial name="_SportImg" model="@("Football")" /><div class="ticket-chips"><span class="badge bg-primary">Football</span><span class="badge bg-warning">Upcoming</span></div><div class="ticket-date"><b>22</b><span>OCT</span></div></div>
+                <div class="ticket-title">Midnight Football League</div>
+                <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> North Sports Field</div>
+                <div class="ticket-meta mb-0"><i class="bi bi-people-fill"></i> 6 teams</div>
             </div>
+            <div class="ticket-bot"><a href="/Home/Login" class="btn btn-outline-primary w-100">Sign in for updates</a></div>
+        </div>
+        <div class="ticket" style="--h:48">
+            <div class="ticket-top">
+                <div class="ticket-media"><partial name="_SportImg" model="@("Badminton")" /><div class="ticket-chips"><span class="badge bg-primary">Badminton</span><span class="badge bg-success">Registration open</span></div><div class="ticket-date"><b>02</b><span>NOV</span></div></div>
+                <div class="ticket-title">Open Badminton Smash</div>
+                <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> Smash Courts</div>
+                <div class="ticket-meta mb-0"><i class="bi bi-person-fill"></i> 64 players</div>
+            </div>
+            <div class="ticket-bot"><a href="/Home/Login" class="btn btn-primary w-100">Sign in to book</a></div>
         </div>
     </div>
+    <div class="lp-note">Sample events shown for illustration.</div>
 </div>

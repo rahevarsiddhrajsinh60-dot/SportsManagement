@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a45"/><stop offset="1" stop-color="#3a1204"/></linearGradient>
+<radialGradient id="gl" cx=".72" cy=".42" r=".55"><stop offset="0" stop-color="#ff9a56" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a56" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#0a0508" stop-opacity="0"/><stop offset="1" stop-color="#0a0508" stop-opacity=".82"/></linearGradient>
+<radialGradient id="ballg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<rect width="800" height="500" fill="url(#gl)"/>
+
+<g stroke="#fff" stroke-opacity=".34" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M140 500 A260 260 0 0 1 660 500"/><rect x="310" y="290" width="180" height="210"/><circle cx="400" cy="290" r="70"/><line x1="40" y1="500" x2="760" y2="500"/></g>
+<rect x="320" y="60" width="160" height="100" rx="6" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".6" stroke-width="4"/><rect x="365" y="105" width="70" height="42" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>
+<ellipse cx="400" cy="172" rx="44" ry="11" fill="none" stroke="#ff9a56" stroke-width="7"/>
+<g stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"><path d="M358 176 L378 238"/><path d="M382 182 L392 240"/><path d="M406 183 L406 240"/><path d="M430 182 L420 240"/><path d="M442 176 L424 238"/><path d="M366 205 Q400 218 436 205"/><path d="M374 226 Q400 236 428 226"/></g>
+<circle cx="590" cy="330" r="125" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2" stroke-dasharray="6 10"/><ellipse cx="590" cy="418.2" rx="75.60000000000001" ry="13.44" fill="#000" opacity=".45" filter="url(#blur)"/><g><circle cx="590" cy="330" r="84" fill="#ff7a2f"/><g stroke="#2a0f05" stroke-width="4.2" fill="none"><line x1="590" y1="246" x2="590" y2="414"/><line x1="506" y1="330" x2="674" y2="330"/><path d="M531 271 Q582 330 531 389"/><path d="M649 271 Q598 330 649 389"/></g><circle cx="590" cy="330" r="84" fill="url(#ballg)"/></g>
+<rect width="800" height="500" fill="url(#fade)"/>
+</svg>

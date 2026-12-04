@@ -1,43 +1,39 @@
 ﻿@{
-    ViewData["Title"] = "Campus sports, on stage";
+    ViewData["Title"] = "Book the game";
     ViewData["Shell"] = "public";
 }
 
 <div class="lp">
     <section class="lp-hero">
         <div>
-            <div class="lp-kicker sf-rise"><b>Season 2026</b> Registrations are open</div>
-            <h1 class="sf-rise">Your campus.<br />Your game.<em>Your night to shine.</em></h1>
-            <p class="lp-sub sf-rise">Sportify turns college sports into an event you actually want to be at. Organizers publish, admins approve, players book a spot and pay in a tap.</p>
+            <div class="lp-kicker sf-rise"><b>Now booking</b> Tournaments, leagues &amp; local matches</div>
+            <h1 class="sf-rise">Find the game.<br />Book your spot.<em>Own the moment.</em></h1>
+            <p class="lp-sub sf-rise">Sportify is the BookMyShow of sports events. Discover tournaments, grab your spot, pay online and show up ready. Organizers and admins run everything behind the scenes.</p>
             <div class="lp-cta sf-rise">
-                <a href="/Home/Login" class="btn btn-primary btn-lg">Get my ticket</a>
+                <a href="/Home/Login" class="btn btn-primary btn-lg">Book an event</a>
                 <a href="/Home/Explore" class="btn btn-outline-secondary btn-lg">See what&rsquo;s on</a>
             </div>
             <div class="lp-proof sf-rise">
-                <div><strong>3</strong>role-based portals</div>
-                <div><strong>1 tap</strong>to register &amp; pay</div>
+                <div><strong>10+</strong>sports covered</div>
+                <div><strong>1 tap</strong>to book &amp; pay</div>
                 <div><strong>Live</strong>fixtures &amp; results</div>
             </div>
         </div>
 
         <div class="lp-stage">
-            <div class="lp-chip a"><i class="bi bi-check2-circle"></i><span>Event approved<small>Inter-College Cricket Cup</small></span></div>
-            <div class="lp-chip b"><i class="bi bi-ticket-perforated-fill"></i><span>Seat confirmed<small>Payment received</small></span></div>
+            <div class="lp-chip a"><i class="bi bi-check2-circle"></i><span>Event approved<small>City Premier Cricket Cup</small></span></div>
+            <div class="lp-chip b"><i class="bi bi-ticket-perforated-fill"></i><span>Spot confirmed<small>Payment received</small></span></div>
 
             <div class="lp-ticket ticket" style="--h:340">
                 <div class="ticket-top">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div class="ticket-icon"><i class="bi bi-trophy-fill"></i></div>
-                        <span class="badge bg-success">Registration open</span>
+                    <div class="ticket-media" style="height:200px">
+                        <partial name="_SportImg" model="@("Cricket")" />
+                        <div class="ticket-chips"><span class="badge bg-primary">Cricket</span><span class="badge bg-success">Registration open</span></div>
+                        <div class="ticket-date"><b>13</b><span>OCT</span></div>
                     </div>
-                    <div class="ticket-title">Inter-College Cricket Cup</div>
-                    <div class="lp-vs">
-                        <div class="lp-team">NCC<br />Warriors</div>
-                        <div class="lp-vsbadge">VS</div>
-                        <div class="lp-team text-end">City<br />College</div>
-                    </div>
+                    <div class="ticket-title" style="margin-bottom:8px">City Premier Cricket Cup</div>
                     <div class="ticket-meta"><i class="bi bi-calendar3"></i> 13 Oct 2026 &middot; 4:00 PM</div>
-                    <div class="ticket-meta mb-0"><i class="bi bi-geo-alt-fill"></i> College Main Ground</div>
+                    <div class="ticket-meta mb-0"><i class="bi bi-geo-alt-fill"></i> Riverfront Stadium</div>
                 </div>
                 <div class="ticket-bot">
                     <div class="d-flex justify-content-between align-items-end">
@@ -52,54 +48,103 @@
 
     <div class="lp-marquee" aria-hidden="true">
         <div class="lp-track">
-            <span>Cricket</span><span>Football</span><span>Basketball</span><span>Kabaddi</span><span>Badminton</span><span>Athletics</span><span>Volleyball</span><span>Table tennis</span>
-            <span>Cricket</span><span>Football</span><span>Basketball</span><span>Kabaddi</span><span>Badminton</span><span>Athletics</span><span>Volleyball</span><span>Table tennis</span>
+            <span>Cricket</span><span>Football</span><span>Basketball</span><span>Kabaddi</span><span>Badminton</span><span>Athletics</span><span>Volleyball</span><span>Tennis</span><span>Hockey</span><span>Table tennis</span>
+            <span>Cricket</span><span>Football</span><span>Basketball</span><span>Kabaddi</span><span>Badminton</span><span>Athletics</span><span>Volleyball</span><span>Tennis</span><span>Hockey</span><span>Table tennis</span>
         </div>
     </div>
+
+    <section class="lp-sec">
+        <h2>Pick your sport.</h2>
+        <p>From box cricket to full-blown tournaments, there is a game waiting for you.</p>
+        <div class="sport-grid">
+            @foreach (var sp in new[] { "Cricket", "Football", "Basketball", "Badminton", "Kabaddi", "Volleyball", "Tennis", "Athletics", "Hockey", "Table tennis" })
+            {
+                <a class="sport-tile" href="/Home/Login">
+                    <partial name="_SportImg" model="sp" />
+                    <span>@sp <i class="bi bi-arrow-up-right"></i></span>
+                </a>
+            }
+        </div>
+    </section>
+
+    <section class="lp-sec">
+        <h2>Trending this week.</h2>
+        <p>A taste of what the booking page looks like once you sign in.</p>
+        <div class="lp-trend">
+            <div class="ticket" style="--h:340">
+                <div class="ticket-top">
+                    <div class="ticket-media"><partial name="_SportImg" model="@("Football")" /><div class="ticket-chips"><span class="badge bg-primary">Football</span><span class="badge bg-secondary">Team</span></div><div class="ticket-date"><b>22</b><span>OCT</span></div></div>
+                    <div class="ticket-title">Midnight Football League</div>
+                    <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> North Sports Field</div>
+                    <div class="ticket-meta mb-0"><i class="bi bi-people-fill"></i> 8 teams</div>
+                </div>
+                <div class="ticket-bot d-flex justify-content-between align-items-center"><div class="ticket-price">Rs 500<small>per team</small></div><a href="/Home/Login" class="btn btn-primary btn-sm">Book now</a></div>
+            </div>
+            <div class="ticket" style="--h:35">
+                <div class="ticket-top">
+                    <div class="ticket-media"><partial name="_SportImg" model="@("Basketball")" /><div class="ticket-chips"><span class="badge bg-primary">Basketball</span><span class="badge bg-secondary">Team</span></div><div class="ticket-date"><b>25</b><span>OCT</span></div></div>
+                    <div class="ticket-title">3v3 Street Showdown</div>
+                    <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> City Indoor Arena</div>
+                    <div class="ticket-meta mb-0"><i class="bi bi-people-fill"></i> 16 teams</div>
+                </div>
+                <div class="ticket-bot d-flex justify-content-between align-items-center"><div class="ticket-price">Rs 300<small>per team</small></div><a href="/Home/Login" class="btn btn-primary btn-sm">Book now</a></div>
+            </div>
+            <div class="ticket" style="--h:48">
+                <div class="ticket-top">
+                    <div class="ticket-media"><partial name="_SportImg" model="@("Badminton")" /><div class="ticket-chips"><span class="badge bg-primary">Badminton</span><span class="badge bg-secondary">Individual</span></div><div class="ticket-date"><b>02</b><span>NOV</span></div></div>
+                    <div class="ticket-title">Open Badminton Smash</div>
+                    <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> Smash Courts</div>
+                    <div class="ticket-meta mb-0"><i class="bi bi-person-fill"></i> 64 players</div>
+                </div>
+                <div class="ticket-bot d-flex justify-content-between align-items-center"><div class="ticket-price">Rs 150<small>per player</small></div><a href="/Home/Login" class="btn btn-primary btn-sm">Book now</a></div>
+            </div>
+        </div>
+        <div class="lp-note">Sample events shown for illustration.</div>
+    </section>
 
     <section class="lp-sec">
         <h2>One platform, three front doors.</h2>
         <p>Everyone gets a space built for what they actually do.</p>
         <div class="lp-portals">
             <div class="feature-card lp-portal">
-                <div class="ico"><i class="bi bi-shield-lock-fill"></i></div>
-                <h5>Admin portal</h5>
-                <p class="mb-0">Approve events, manage teams, venues and fixtures, and keep an eye on every payment.</p>
+                <div class="ico"><i class="bi bi-lightning-charge-fill"></i></div>
+                <h5>Players</h5>
+                <p class="mb-0">Browse events, join solo or with a team, pay online and follow your matches and results.</p>
             </div>
             <div class="feature-card lp-portal">
                 <div class="ico"><i class="bi bi-megaphone-fill"></i></div>
-                <h5>Organizer hub</h5>
-                <p class="mb-0">Create events, watch registrations fill up, see who paid and export the list.</p>
+                <h5>Organizers</h5>
+                <p class="mb-0">Publish events, watch bookings fill up, see who has paid and export the full list.</p>
             </div>
             <div class="feature-card lp-portal">
-                <div class="ico"><i class="bi bi-lightning-charge-fill"></i></div>
-                <h5>Player lounge</h5>
-                <p class="mb-0">Browse events, join solo or with a team, pay, and follow your matches and results.</p>
+                <div class="ico"><i class="bi bi-shield-lock-fill"></i></div>
+                <h5>Admins</h5>
+                <p class="mb-0">Approve events, manage teams, venues and fixtures, and keep an eye on every payment.</p>
             </div>
         </div>
     </section>
 
     <section class="lp-sec">
-        <h2>From idea to kick-off in four moves.</h2>
-        <p>Nothing goes live until an admin signs it off, so players only see events that are ready.</p>
+        <h2>From discovery to kick-off in four moves.</h2>
+        <p>Nothing goes live until an admin approves it, so what you see is always ready to play.</p>
         <div class="lp-flow">
-            <div class="lp-step"><div class="dot">1</div><h6>Organizer creates</h6><p>Title, sport, venue, fee and seats. Saved as pending.</p></div>
-            <div class="lp-step"><div class="dot">2</div><h6>Admin approves</h6><p>The event is published and shows up for every player.</p></div>
-            <div class="lp-step"><div class="dot">3</div><h6>Players book</h6><p>Join as an individual or a team, then pay the entry fee.</p></div>
-            <div class="lp-step"><div class="dot">4</div><h6>Game on</h6><p>Fixtures, scores and results land in one place.</p></div>
+            <div class="lp-step"><div class="dot">1</div><h6>Discover</h6><p>Browse approved events by sport, date and fee.</p></div>
+            <div class="lp-step"><div class="dot">2</div><h6>Book</h6><p>Join as an individual or create a team in a few taps.</p></div>
+            <div class="lp-step"><div class="dot">3</div><h6>Pay</h6><p>Pay the entry fee and your spot is confirmed.</p></div>
+            <div class="lp-step"><div class="dot">4</div><h6>Play</h6><p>Fixtures, scores and results land in one place.</p></div>
         </div>
     </section>
 
     <section class="lp-sec">
         <div class="feature-card lp-final">
-            <h2>Ready for your seat?</h2>
-            <p>Create a free player account in under a minute.</p>
+            <h2>Your next game is waiting.</h2>
+            <p>Create a free account in under a minute and book your first event.</p>
             <a href="/Home/Login" class="btn btn-primary btn-lg">Create my account</a>
         </div>
     </section>
 
     <footer class="lp-foot">
-        <span class="d-flex align-items-center gap-2"><svg class="sf-mark" style="width:26px;height:26px"><use href="#sf-mark" /></svg> Sportify &middot; Campus Sports Management System</span>
-        <span>&copy; 2026 &middot; Built as a college project</span>
+        <span class="d-flex align-items-center gap-2"><svg class="sf-mark" style="width:26px;height:26px"><use href="#sf-mark" /></svg> Sportify &middot; Book. Play. Win.</span>
+        <span>&copy; 2026 Sportify &middot; Sports event booking &amp; management</span>
     </footer>
 </div>

@@ -1,0 +1,16 @@
+@model string
+@{
+    var s = (Model ?? "").ToLower();
+    string slug = s.Contains("table") ? "tabletennis"
+                : s.Contains("cricket") ? "cricket"
+                : (s.Contains("foot") || s.Contains("soccer")) ? "football"
+                : s.Contains("basket") ? "basketball"
+                : s.Contains("badminton") ? "badminton"
+                : s.Contains("kabaddi") ? "kabaddi"
+                : s.Contains("volley") ? "volleyball"
+                : s.Contains("tennis") ? "tennis"
+                : (s.Contains("athlet") || s.Contains("run") || s.Contains("marathon") || s.Contains("track") || s.Contains("sprint")) ? "athletics"
+                : s.Contains("hockey") ? "hockey"
+                : "arena";
+}
+<img src="~/img/sports/@(slug).svg" alt="@Model" loading="lazy" />

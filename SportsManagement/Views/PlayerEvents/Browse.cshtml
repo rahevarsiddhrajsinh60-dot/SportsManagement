@@ -6,7 +6,7 @@
     var sports = (List<string>)ViewBag.Sports;
     string selected = ViewBag.SelectedSport;
 }
-    <div class="container py-4" style="max-width:1100px">
+    <div class="container py-2" style="max-width:1240px">
 
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
@@ -23,6 +23,14 @@
                     }
                 </select>
             </form>
+        </div>
+
+        <div class="sf-chips">
+            <a class="sf-chip @(string.IsNullOrEmpty(selected) ? "active" : "")" href="/PlayerEvents/Browse">All sports</a>
+            @foreach (var sp in sports)
+            {
+                <a class="sf-chip @(sp == selected ? "active" : "")" href="/PlayerEvents/Browse?sport=@Uri.EscapeDataString(sp)">@sp</a>
+            }
         </div>
 
         @if (TempData["Success"] != null)
@@ -47,20 +55,17 @@
         bool full = f >= e.MaxParticipants;
         bool closed = DateTime.Now > e.RegistrationDeadline;
         int hue = (330 + (Math.Abs((e.Sport ?? "x").GetHashCode()) % 95)) % 360;
-        string icon = (e.Sport ?? "").ToLower().Contains("cricket") ? "bi-bullseye"
-                    : (e.Sport ?? "").ToLower().Contains("basket") ? "bi-dribbble"
-                    : (e.Sport ?? "").ToLower().Contains("foot") ? "bi-trophy-fill"
-                    : (e.Sport ?? "").ToLower().Contains("kabaddi") ? "bi-lightning-charge-fill" : "bi-award-fill";
 
         <div class="col-md-6 col-xl-4" data-search>
             <div class="ticket" style="--h:@hue">
                 <div class="ticket-top">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div class="ticket-icon"><i class="bi @icon"></i></div>
-                        <div class="d-flex flex-column align-items-end gap-1">
+                    <div class="ticket-media">
+                        <partial name="_SportImg" model="e.Sport" />
+                        <div class="ticket-chips">
                             <span class="badge bg-primary">@e.Sport</span>
                             <span class="badge bg-secondary">@e.ParticipationType</span>
                         </div>
+                        <div class="ticket-date"><b>@e.EventDate.ToString("dd")</b><span>@e.EventDate.ToString("MMM").ToUpper()</span></div>
                     </div>
                     <div class="ticket-title">@e.Title</div>
                     <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> @e.Venue</div>

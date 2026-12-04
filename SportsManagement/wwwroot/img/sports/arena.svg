@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2f7d"/><stop offset="1" stop-color="#2a0716"/></linearGradient>
+<radialGradient id="gl" cx=".72" cy=".42" r=".55"><stop offset="0" stop-color="#f4c97a" stop-opacity=".55"/><stop offset="1" stop-color="#f4c97a" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#0a0508" stop-opacity="0"/><stop offset="1" stop-color="#0a0508" stop-opacity=".82"/></linearGradient>
+<radialGradient id="ballg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<rect width="800" height="500" fill="url(#gl)"/>
+
+<g opacity=".5"><polygon points="120,0 190,0 330,500 60,500" fill="#fff" fill-opacity=".08"/><polygon points="400,0 470,0 560,500 280,500" fill="#fff" fill-opacity=".1"/><polygon points="700,0 640,0 560,500 790,500" fill="#fff" fill-opacity=".08"/></g>
+<g stroke="#fff" stroke-opacity=".34" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="400" cy="470" rx="380" ry="60"/><ellipse cx="400" cy="470" rx="260" ry="36"/></g>
+<g transform="translate(400,250)"><path d="M-70 -110 H70 V-40 Q70 40 0 60 Q-70 40 -70 -40 Z" fill="url(#t)"/><path d="M-70 -90 Q-122 -90 -112 -48 Q-102 -8 -62 4" fill="none" stroke="#f4c97a" stroke-width="12" stroke-linecap="round"/><path d="M70 -90 Q122 -90 112 -48 Q102 -8 62 4" fill="none" stroke="#f4c97a" stroke-width="12" stroke-linecap="round"/><rect x="-12" y="58" width="24" height="52" fill="#e9ac4f"/><rect x="-56" y="108" width="112" height="26" rx="8" fill="#f4c97a"/><path d="M-70 -110 H70 V-40 Q70 40 0 60 Q-70 40 -70 -40 Z" fill="url(#ballg)"/></g>
+<defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a8"/><stop offset="1" stop-color="#e9ac4f"/></linearGradient></defs>
+<circle cx="120" cy="90" r="3" fill="#fff" fill-opacity=".7"/><circle cx="680" cy="70" r="4" fill="#fff" fill-opacity=".7"/><circle cx="220" cy="200" r="2" fill="#fff" fill-opacity=".7"/><circle cx="600" cy="230" r="3" fill="#fff" fill-opacity=".7"/><circle cx="90" cy="300" r="2" fill="#fff" fill-opacity=".7"/><circle cx="720" cy="330" r="3" fill="#fff" fill-opacity=".7"/>
+<rect width="800" height="500" fill="url(#fade)"/>
+</svg>
