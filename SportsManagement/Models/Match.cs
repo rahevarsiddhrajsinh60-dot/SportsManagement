@@ -7,6 +7,10 @@ namespace SportsManagement.Models
         [Key]
         public int Id { get; set; }
 
+        // Link to Event & Venue (Phase B add-on without removing existing fields)
+        public int? EventId { get; set; }
+        public int? VenueId { get; set; }
+
         // Sabme '?' add kar diya hai taaki warning na aaye
         public string? TournamentName { get; set; }
         public string? Sport { get; set; }

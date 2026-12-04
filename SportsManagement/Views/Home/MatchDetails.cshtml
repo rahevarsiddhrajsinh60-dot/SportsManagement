@@ -1,36 +1,96 @@
-﻿@{
+﻿@model SportsManagement.Models.Match
+@{
     ViewData["Title"] = "Match Details";
+    var stats = ViewBag.Stats as List<SportsManagement.Models.MatchPlayerStat> ?? new List<SportsManagement.Models.MatchPlayerStat>();
+    var players = ViewBag.Players as List<SportsManagement.Models.Player> ?? new List<SportsManagement.Models.Player>();
+    var playerNames = ViewBag.PlayerNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+    bool isLive = string.Equals(Model?.Status, "Live", StringComparison.OrdinalIgnoreCase);
 }
-<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+
+<div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 fade-in-up">
     <div>
         <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Match details</h2>
-        <p class="text-muted mb-0">Matches / MT-2026-041 • Premier League Friendly</p>
+        <p class="text-muted mb-0">Matches / MT-@Model?.Id • @(Model?.TournamentName ?? "Match")</p>
     </div>
-    <button class="btn btn-outline-dark rounded-pill px-4 py-2 shadow-sm fw-bold">Edit Match</button>
+    <div class="d-flex align-items-center gap-2">
+        @if (isLive)
+        {
+            <span class="badge bg-danger px-3 py-2">LIVE • Auto-refreshing every 10s</span>
+        }
+        <a href="/Home/Matches" class="btn btn-outline-dark rounded-pill px-4 py-2 shadow-sm fw-bold">Back to Matches</a>
+    </div>
 </div>
 
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
 <div class="row g-4 fade-in-up" style="animation-delay: 0.1s;">
-    <!-- Left Column: Match Info -->
+    <!-- Left Column: Match Info + Live/Status Bar + Player Performance Table -->
     <div class="col-md-7 col-lg-8">
         <div class="card border-0 shadow-sm rounded-4 mb-4" style="background-color: var(--card-bg);">
             <div class="card-body p-4 p-md-5">
-                <p class="text-muted small text-uppercase fw-bold mb-4">CRICKET • COMPLETED • 20 SEP 2026</p>
+                <p class="text-muted small text-uppercase fw-bold mb-4">
+                    @(Model?.Sport ?? "SPORT") • @(Model?.Status ?? "Scheduled") • @(Model?.MatchDate?.ToString("dd MMM yyyy") ?? "TBD")
+                </p>
 
                 <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-4">
-                    <h2 class="fw-bold text-dark mb-0">NCC Warriors</h2>
-                    <h1 class="fw-bolder text-primary mx-3 mb-0" style="font-size: 3rem;">156 <span class="text-muted fs-4">-</span> 148</h1>
-                    <h2 class="fw-bold text-dark mb-0">City Strikers</h2>
+                    <h2 class="fw-bold mb-0">@(Model?.TeamA ?? "Team A")</h2>
+                    <h1 class="fw-bolder text-primary mx-3 mb-0" style="font-size: 2.6rem;">
+                        @(string.IsNullOrWhiteSpace(Model?.TeamAScore) ? "0" : Model!.TeamAScore)
+                        <span class="text-muted fs-4">-</span>
+                        @(string.IsNullOrWhiteSpace(Model?.TeamBScore) ? "0" : Model!.TeamBScore)
+                    </h1>
+                    <h2 class="fw-bold mb-0">@(Model?.TeamB ?? "Team B")</h2>
                 </div>
 
-                <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 fw-semibold mb-3">Winner: NCC Warriors</span>
-                <p class="text-muted small mb-0">Venue: Riverfront Stadium • Time: 4:00 PM</p>
+                @if (!string.IsNullOrWhiteSpace(Model?.Winner))
+                {
+                    <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 fw-semibold mb-2">Winner: @Model.Winner</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model?.ResultDescription))
+                {
+                    <p class="small mb-2">@Model.ResultDescription</p>
+                }
+                <p class="text-muted small mb-3">Venue: @(Model?.Venue ?? "TBD") • Time: @(Model?.MatchDate?.ToString("hh:mm tt") ?? "TBD")</p>
+
+                <!-- Quick Status & Live Score Update -->
+                <form method="post" action="/Home/UpdateMatchStatus" class="row g-2 pt-3 border-top align-items-end">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="matchId" value="@Model?.Id" />
+                    <div class="col-sm-3">
+                        <label class="small fw-semibold text-muted mb-1">Status</label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="Scheduled" selected="@(Model?.Status == "Scheduled")">Scheduled</option>
+                            <option value="Live" selected="@(Model?.Status == "Live")">Live</option>
+                            <option value="Completed" selected="@(Model?.Status == "Completed")">Completed</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="small fw-semibold text-muted mb-1">Live Score A</label>
+                        <input type="text" name="teamAScore" class="form-control form-control-sm" value="@Model?.TeamAScore" placeholder="e.g. 120/3" />
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="small fw-semibold text-muted mb-1">Live Score B</label>
+                        <input type="text" name="teamBScore" class="form-control form-control-sm" value="@Model?.TeamBScore" placeholder="e.g. 98/6" />
+                    </div>
+                    <div class="col-sm-3">
+                        <button type="submit" class="btn btn-sm btn-primary w-100 fw-bold">Update Status</button>
+                    </div>
+                </form>
             </div>
         </div>
 
         <!-- Player Performance Table -->
-        <div class="card border-0 shadow-sm rounded-4" style="background-color: var(--card-bg);">
-            <div class="card-header bg-transparent border-bottom p-4">
+        <div class="card border-0 shadow-sm rounded-4 mb-4" style="background-color: var(--card-bg);">
+            <div class="card-header bg-transparent border-bottom p-4 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold mb-0">Player performance</h5>
+                <span class="badge bg-primary bg-opacity-10 text-primary">@stats.Count entries</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover mb-0 text-sm border-0">
@@ -38,41 +98,84 @@
                         <tr><th class="px-4">PLAYER</th><th>TEAM</th><th>METRIC</th><th>VALUE</th><th>NOTES</th></tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td class="px-4 fw-medium">Rahul Patel</td>
-                            <td>NCC Warriors</td>
-                            <td>Runs / wickets</td>
-                            <td class="fw-bold">42 / 2</td>
-                            <td class="text-muted">Player of match</td>
-                        </tr>
-                        <tr>
-                            <td class="px-4 fw-medium">Dev Shah</td>
-                            <td>NCC Warriors</td>
-                            <td>Runs</td>
-                            <td class="fw-bold">38</td>
-                            <td class="text-muted">Top order</td>
-                        </tr>
-                        <tr>
-                            <td class="px-4 fw-medium">Arjun Rao</td>
-                            <td>City Strikers</td>
-                            <td>Runs</td>
-                            <td class="fw-bold">51</td>
-                            <td class="text-muted">Top scorer</td>
-                        </tr>
+                        @if (!stats.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">No player stats logged for this match yet.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var st in stats)
+                            {
+                                var pName = playerNames.ContainsKey(st.PlayerId) ? playerNames[st.PlayerId] : $"Player #{st.PlayerId}";
+                                <tr>
+                                    <td class="px-4 fw-medium">@pName</td>
+                                    <td>@(st.TeamName ?? "-")</td>
+                                    <td>@st.StatName</td>
+                                    <td class="fw-bold">@st.StatValue</td>
+                                    <td class="text-muted">@(st.Notes ?? "-")</td>
+                                </tr>
+                            }
+                        }
                     </tbody>
                 </table>
             </div>
+        </div>
+
+        <!-- Add Player Stat Form -->
+        <div class="card border-0 shadow-sm rounded-4" style="background-color: var(--card-bg);">
+            <div class="card-header bg-transparent border-bottom p-4">
+                <h5 class="fw-bold mb-0">Log Player Contribution</h5>
+            </div>
+            <form method="post" action="/Home/AddMatchPlayerStat" class="card-body p-4">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="matchId" value="@Model?.Id" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="small fw-semibold text-muted mb-1">Player</label>
+                        <select name="playerId" class="form-select" required>
+                            <option value="">-- Select Player --</option>
+                            @foreach (var p in players)
+                            {
+                                <option value="@p.PlayerId">@(p.FullName ?? p.Email) (@(p.Sport ?? "General"))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="small fw-semibold text-muted mb-1">Team Name</label>
+                        <input type="text" name="teamName" class="form-control" placeholder="@Model?.TeamA" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="small fw-semibold text-muted mb-1">Stat</label>
+                        <select name="statName" class="form-select" required>
+                            <option value="Runs">Runs</option>
+                            <option value="Wickets">Wickets</option>
+                            <option value="Goals">Goals</option>
+                            <option value="Points">Points</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="small fw-semibold text-muted mb-1">Value</label>
+                        <input type="number" name="statValue" class="form-control fw-bold" required />
+                    </div>
+                    <div class="col-md-9">
+                        <label class="small fw-semibold text-muted mb-1">Notes</label>
+                        <input type="text" name="notes" class="form-control" placeholder="e.g. Player of the match, Hat-trick, Key tackle" />
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100 fw-bold">Add Stat</button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 
     <!-- Right Column: Result Entry Form CONNECTED TO BACKEND -->
     <div class="col-md-5 col-lg-4">
-
-        <!-- Yahan form tag add kiya jo seedha SaveMatchResult action pe jayega -->
         <form asp-controller="Home" asp-action="SaveMatchResult" method="post">
-
-            <!-- Hidden field backend me match dhoondhne ke liye -->
-            <input type="hidden" name="matchId" value="41" />
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="matchId" value="@Model?.Id" />
 
             <!-- Result Entry -->
             <div class="card border-0 shadow-sm rounded-4 mb-4" style="background-color: var(--card-bg);">
@@ -83,22 +186,25 @@
                     <div class="row g-3 mb-3">
                         <div class="col-6">
                             <label class="small fw-semibold text-muted mb-1">Team A score</label>
-                            <!-- name aur required add kiya -->
-                            <input type="text" name="teamAScore" class="form-control fw-bold" value="156" required>
+                            <input type="text" name="teamAScore" class="form-control fw-bold" value="@Model?.TeamAScore" required>
                         </div>
                         <div class="col-6">
                             <label class="small fw-semibold text-muted mb-1">Team B score</label>
-                            <!-- name aur required add kiya -->
-                            <input type="text" name="teamBScore" class="form-control fw-bold" value="148" required>
+                            <input type="text" name="teamBScore" class="form-control fw-bold" value="@Model?.TeamBScore" required>
                         </div>
                     </div>
                     <div class="mb-4">
                         <label class="small fw-semibold text-muted mb-1">Winner</label>
-                        <!-- name add kiya -->
                         <select name="winner" class="form-select text-success fw-bold" required>
-                            <option value="NCC Warriors" selected>NCC Warriors</option>
-                            <option value="City Strikers">City Strikers</option>
-                            <option value="Draw">Draw</option>
+                            @if (!string.IsNullOrWhiteSpace(Model?.TeamA))
+                            {
+                                <option value="@Model.TeamA" selected="@(Model.Winner == Model.TeamA)">@Model.TeamA</option>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(Model?.TeamB))
+                            {
+                                <option value="@Model.TeamB" selected="@(Model.Winner == Model.TeamB)">@Model.TeamB</option>
+                            }
+                            <option value="Draw" selected="@(Model?.Winner == "Draw")">Draw</option>
                         </select>
                     </div>
                     <div class="d-flex align-items-center text-success small fw-bold">
@@ -115,21 +221,27 @@
                 <div class="card-body p-4">
                     <div class="mb-4">
                         <label class="small fw-semibold text-muted mb-1">Result description</label>
-                        <!-- name add kiya -->
-                        <textarea name="resultDescription" class="form-control text-muted" rows="4" required>NCC Warriors won by 8 runs.</textarea>
+                        <textarea name="resultDescription" class="form-control text-muted" rows="4" required>@Model?.ResultDescription</textarea>
                     </div>
                     <div class="form-check mb-4">
                         <input class="form-check-input" type="checkbox" required>
                         <label class="form-check-label small text-muted">Confirm final scores before publishing</label>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-light w-50 fw-semibold text-muted border">Cancel</button>
-                        <!-- type="submit" kiya -->
+                        <a href="/Home/Matches" class="btn btn-light w-50 fw-semibold text-muted border">Cancel</a>
                         <button type="submit" class="btn-brand w-50 fw-bold" style="background-color: #ff5a5f; color: white;">Save Result</button>
                     </div>
                 </div>
             </div>
         </form>
-
     </div>
 </div>
+
+@if (isLive)
+{
+    <script>
+        setTimeout(function () {
+            window.location.reload();
+        }, 10000);
+    </script>
+}

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace SportsManagement.Models
 {
@@ -28,5 +28,29 @@ namespace SportsManagement.Models
         // Phase A
         public DbSet<Venue> Venues { get; set; }
         public DbSet<VenueBooking> VenueBookings { get; set; }
+
+        public DbSet<MatchPlayerStat> MatchPlayerStats { get; set; }
+
+        // Phase C: notification dedupe (ek hi reminder dobara na bane, DB level par bhi)
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Notification>(e =>
+            {
+                e.Property(n => n.UserEmail).HasMaxLength(200);
+                e.Property(n => n.DedupeKey).HasMaxLength(120);
+                e.Property(n => n.Type).HasMaxLength(40);
+                e.Property(n => n.LinkUrl).HasMaxLength(300);
+
+                // Same email ko same DedupeKey wali notification sirf ek baar
+                e.HasIndex(n => new { n.UserEmail, n.DedupeKey })
+                 .IsUnique()
+                 .HasFilter("[DedupeKey] IS NOT NULL");
+
+                // Unread count tez ho
+                e.HasIndex(n => new { n.UserEmail, n.IsRead });
+            });
+        }
     }
 }

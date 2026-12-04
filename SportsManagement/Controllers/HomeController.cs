@@ -535,13 +535,52 @@ namespace SportsManagement.Controllers
 
                     _context.SaveChanges();
 
-                    // Sabhi players + demo users ko notification
-                    var emails = _context.Players
-                        .Where(p => p.Email != null && p.Email != "")
-                        .Select(p => p.Email!)
-                        .ToList();
-                    emails.Add("player@college.edu");
-                    emails.Add("organizer@college.edu");
+                    var emails = new List<string>();
+
+                    // Agar match kisi event se juda hai, to sirf us event ke participants ko notification
+                    if (match.EventId.HasValue)
+                    {
+                        var regs = _context.EventRegistrations
+                            .Where(r => r.EventId == match.EventId.Value)
+                            .ToList();
+
+                        var directPlayerIds = regs
+                            .Where(r => r.PlayerId.HasValue)
+                            .Select(r => r.PlayerId!.Value)
+                            .ToList();
+
+                        var teamIds = regs
+                            .Where(r => r.TeamId.HasValue)
+                            .Select(r => r.TeamId!.Value)
+                            .Distinct()
+                            .ToList();
+
+                        var memberPlayerIds = _context.TeamMembers
+                            .Where(m => teamIds.Contains(m.TeamId))
+                            .Select(m => m.PlayerId)
+                            .ToList();
+
+                        var participantIds = directPlayerIds
+                            .Concat(memberPlayerIds)
+                            .Distinct()
+                            .ToList();
+
+                        emails = _context.Players
+                            .Where(p => participantIds.Contains(p.PlayerId) && p.Email != null && p.Email != "")
+                            .Select(p => p.Email!)
+                            .ToList();
+                    }
+
+                    // Fallback agar match kisi event se linked nahi hai
+                    if (!emails.Any())
+                    {
+                        emails = _context.Players
+                            .Where(p => p.Email != null && p.Email != "")
+                            .Select(p => p.Email!)
+                            .ToList();
+                        emails.Add("player@college.edu");
+                        emails.Add("organizer@college.edu");
+                    }
 
                     foreach (var e in emails.Distinct())
                         await _notify.NotifyAsync(e, "Match Result", $"Winner: {winner}. {resultDescription}");
@@ -552,20 +591,271 @@ namespace SportsManagement.Controllers
         }
 
         // ---------------------------------------------------------
+        // 6B. PHASE B: MATCH SCHEDULE, STATUS & PLAYER STATS
+        // ---------------------------------------------------------
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult AddMatch(Match model)
+        {
+            if (HttpContext.Session.GetString("Role") != "Admin" && HttpContext.Session.GetString("Role") != "Organizer")
+                return RedirectToAction("Login");
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(model.TeamA) || string.IsNullOrWhiteSpace(model.TeamB))
+                {
+                    TempData["Error"] = "Both Team A and Team B are required.";
+                    return RedirectToAction("Matches");
+                }
+
+                if (model.EventId.HasValue && model.EventId.Value > 0)
+                {
+                    var ev = _context.Events.FirstOrDefault(e => e.Id == model.EventId.Value);
+                    if (ev != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(model.TournamentName)) model.TournamentName = ev.Title;
+                        if (string.IsNullOrWhiteSpace(model.Sport)) model.Sport = ev.Sport;
+                        if (string.IsNullOrWhiteSpace(model.Venue)) model.Venue = ev.Venue;
+                        if (!model.VenueId.HasValue) model.VenueId = ev.VenueId;
+                    }
+                }
+
+                model.Id = 0;
+                model.MatchDate ??= DateTime.Now.AddDays(1);
+                model.Status = string.IsNullOrWhiteSpace(model.Status) ? "Scheduled" : model.Status;
+
+                _context.Matches.Add(model);
+                _context.SaveChanges();
+                TempData["Success"] = "Match scheduled successfully.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AddMatch failed");
+                TempData["Error"] = "Could not schedule match.";
+            }
+
+            return RedirectToAction("Matches");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateMatchStatus(int matchId, string status, string? teamAScore = null, string? teamBScore = null)
+        {
+            if (HttpContext.Session.GetString("Role") != "Admin" && HttpContext.Session.GetString("Role") != "Organizer")
+                return RedirectToAction("Login");
+
+            try
+            {
+                var match = _context.Matches.FirstOrDefault(m => m.Id == matchId);
+                if (match == null) return RedirectToAction("Matches");
+
+                var allowed = new[] { "Scheduled", "Live", "Completed" };
+                if (allowed.Contains(status))
+                {
+                    match.Status = status;
+                }
+                if (!string.IsNullOrWhiteSpace(teamAScore)) match.TeamAScore = teamAScore.Trim();
+                if (!string.IsNullOrWhiteSpace(teamBScore)) match.TeamBScore = teamBScore.Trim();
+
+                _context.SaveChanges();
+
+                if (status == "Live" && match.EventId.HasValue)
+                {
+                    var regs = _context.EventRegistrations.Where(r => r.EventId == match.EventId.Value).ToList();
+                    var directPlayerIds = regs.Where(r => r.PlayerId.HasValue).Select(r => r.PlayerId!.Value).ToList();
+                    var teamIds = regs.Where(r => r.TeamId.HasValue).Select(r => r.TeamId!.Value).Distinct().ToList();
+                    var memberIds = _context.TeamMembers.Where(m => teamIds.Contains(m.TeamId)).Select(m => m.PlayerId).ToList();
+                    var participantIds = directPlayerIds.Concat(memberIds).Distinct().ToList();
+
+                    var emails = _context.Players
+                        .Where(p => participantIds.Contains(p.PlayerId) && !string.IsNullOrWhiteSpace(p.Email))
+                        .Select(p => p.Email!)
+                        .Distinct()
+                        .ToList();
+
+                    foreach (var em in emails)
+                        await _notify.NotifyAsync(em, "Match Live", $"{match.TeamA} vs {match.TeamB} is now LIVE!");
+                }
+
+                TempData["Success"] = $"Match status updated to {match.Status}.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "UpdateMatchStatus failed");
+                TempData["Error"] = "Could not update match status.";
+            }
+
+            return RedirectToAction("MatchDetails", new { id = matchId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult AddMatchPlayerStat(int matchId, int playerId, string? teamName, string statName, int statValue, string? notes = null)
+        {
+            if (HttpContext.Session.GetString("Role") != "Admin" && HttpContext.Session.GetString("Role") != "Organizer")
+                return RedirectToAction("Login");
+
+            try
+            {
+                var match = _context.Matches.FirstOrDefault(m => m.Id == matchId);
+                var player = _context.Players.FirstOrDefault(p => p.PlayerId == playerId);
+                if (match == null || player == null || string.IsNullOrWhiteSpace(statName))
+                {
+                    TempData["Error"] = "Invalid match, player, or stat details.";
+                    return RedirectToAction("MatchDetails", new { id = matchId });
+                }
+
+                var cleanStat = statName.Trim();
+                _context.MatchPlayerStats.Add(new MatchPlayerStat
+                {
+                    MatchId = matchId,
+                    PlayerId = playerId,
+                    TeamName = string.IsNullOrWhiteSpace(teamName) ? player.Team?.TeamName : teamName.Trim(),
+                    StatName = cleanStat,
+                    StatValue = statValue,
+                    Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+                    CreatedAt = DateTime.Now
+                });
+
+                _context.SaveChanges();
+
+                // Real MatchPlayerStats se player ke TotalRuns aur TotalWickets recalculate karo
+                player.TotalRuns = _context.MatchPlayerStats
+                    .Where(s => s.PlayerId == playerId && s.StatName.ToLower() == "runs")
+                    .Sum(s => s.StatValue);
+
+                player.TotalWickets = _context.MatchPlayerStats
+                    .Where(s => s.PlayerId == playerId && s.StatName.ToLower() == "wickets")
+                    .Sum(s => s.StatValue);
+
+                _context.SaveChanges();
+                TempData["Success"] = $"Saved {cleanStat} ({statValue}) for {player.FullName ?? "Player"}.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AddMatchPlayerStat failed");
+                TempData["Error"] = "Could not save player stat.";
+            }
+
+            return RedirectToAction("MatchDetails", new { id = matchId });
+        }
+
+        // ---------------------------------------------------------
         // 7. OTHER VIEWS (PAGES)
         // ---------------------------------------------------------
         public IActionResult Teams() => IsAdmin() ? View() : RedirectToAction("Login");
         public IActionResult Privacy() => View();
         public IActionResult Tournaments() => IsAdmin() ? View() : RedirectToAction("Login");
-        public IActionResult Matches() => IsAdmin() ? View() : RedirectToAction("Login");
-        public IActionResult Results() => IsAdmin() ? View() : RedirectToAction("Login");
+
+        public IActionResult Matches(string? filter = null)
+        {
+            var role = HttpContext.Session.GetString("Role");
+            if (string.IsNullOrEmpty(role)) return RedirectToAction("Login");
+
+            try
+            {
+                var allMatches = _context.Matches.OrderByDescending(m => m.MatchDate).ToList();
+                ViewBag.ScheduledCount = allMatches.Count(m => m.Status == "Scheduled");
+                ViewBag.LiveCount = allMatches.Count(m => m.Status == "Live");
+                ViewBag.CompletedCount = allMatches.Count(m => m.Status == "Completed");
+                ViewBag.ActiveFilter = filter ?? "All";
+                ViewBag.Role = role;
+                ViewBag.Events = _context.Events.OrderByDescending(e => e.CreatedAt).ToList();
+                ViewBag.Venues = _context.Venues.OrderBy(v => v.Name).ToList();
+
+                var filtered = string.IsNullOrWhiteSpace(filter) || filter == "All"
+                    ? allMatches
+                    : allMatches.Where(m => string.Equals(m.Status, filter, StringComparison.OrdinalIgnoreCase)).ToList();
+
+                return View(filtered);
+            }
+            catch
+            {
+                ViewBag.ScheduledCount = 0;
+                ViewBag.LiveCount = 0;
+                ViewBag.CompletedCount = 0;
+                ViewBag.ActiveFilter = filter ?? "All";
+                ViewBag.Role = role;
+                ViewBag.Events = new List<Event>();
+                ViewBag.Venues = new List<Venue>();
+                return View(new List<Match>());
+            }
+        }
+
+        public IActionResult Results(string? sport = null)
+        {
+            var role = HttpContext.Session.GetString("Role");
+            if (string.IsNullOrEmpty(role)) return RedirectToAction("Login");
+
+            try
+            {
+                var completed = _context.Matches
+                    .Where(m => m.Status == "Completed")
+                    .OrderByDescending(m => m.MatchDate)
+                    .ToList();
+
+                if (!string.IsNullOrWhiteSpace(sport) && sport != "All")
+                {
+                    completed = completed.Where(m => string.Equals(m.Sport, sport, StringComparison.OrdinalIgnoreCase)).ToList();
+                }
+
+                ViewBag.SelectedSport = sport ?? "All";
+                ViewBag.Role = role;
+                return View(completed);
+            }
+            catch
+            {
+                ViewBag.SelectedSport = sport ?? "All";
+                ViewBag.Role = role;
+                return View(new List<Match>());
+            }
+        }
+
         public IActionResult Venues() => IsAdmin() ? View() : RedirectToAction("Login");
         public IActionResult Sports() => IsAdmin() ? View() : RedirectToAction("Login");
         public IActionResult Preferences() => IsAdmin() ? View() : RedirectToAction("Login");
         public IActionResult PublicHome() => View();
         public IActionResult Explore() => View();
         public IActionResult Reports() => IsAdmin() ? View() : RedirectToAction("Login");
-        public IActionResult MatchDetails() => IsAdmin() ? View() : RedirectToAction("Login");
+
+        public IActionResult MatchDetails(int? id = null)
+        {
+            var role = HttpContext.Session.GetString("Role");
+            if (string.IsNullOrEmpty(role)) return RedirectToAction("Login");
+
+            try
+            {
+                var match = id.HasValue
+                    ? _context.Matches.FirstOrDefault(m => m.Id == id.Value)
+                    : _context.Matches.OrderByDescending(m => m.Id).FirstOrDefault();
+
+                if (match == null)
+                {
+                    ViewBag.Stats = new List<MatchPlayerStat>();
+                    ViewBag.Players = _context.Players.OrderBy(p => p.FullName).ToList();
+                    ViewBag.PlayerNames = _context.Players.ToDictionary(p => p.PlayerId, p => p.FullName ?? "Player");
+                    ViewBag.Role = role;
+                    return View(new Match());
+                }
+
+                ViewBag.Stats = _context.MatchPlayerStats
+                    .Where(s => s.MatchId == match.Id)
+                    .OrderByDescending(s => s.Id)
+                    .ToList();
+                ViewBag.Players = _context.Players.OrderBy(p => p.FullName).ToList();
+                ViewBag.PlayerNames = _context.Players.ToDictionary(p => p.PlayerId, p => p.FullName ?? "Player");
+                ViewBag.Role = role;
+                return View(match);
+            }
+            catch
+            {
+                ViewBag.Stats = new List<MatchPlayerStat>();
+                ViewBag.Players = new List<Player>();
+                ViewBag.PlayerNames = new Dictionary<int, string>();
+                ViewBag.Role = role;
+                return View(new Match());
+            }
+        }
 
         public IActionResult Players()
         {
@@ -608,8 +898,75 @@ namespace SportsManagement.Controllers
                 n.IsRead = true;
             _context.SaveChanges();
             return RedirectToAction("Notifications");
-
         }
-        
+
+        public async Task<IActionResult> OpenNotification(int id)
+        {
+            var email = HttpContext.Session.GetString("UserEmail");
+            if (string.IsNullOrEmpty(email)) return RedirectToAction("Login");
+
+            var item = await _context.Notifications
+                .FirstOrDefaultAsync(n => n.Id == id && n.UserEmail == email);
+            if (item == null) return RedirectToAction("Notifications");
+
+            if (!item.IsRead)
+            {
+                item.IsRead = true;
+                await _context.SaveChangesAsync();
+            }
+
+            if (!string.IsNullOrWhiteSpace(item.LinkUrl) && item.LinkUrl.StartsWith("/"))
+                return Redirect(item.LinkUrl);
+
+            return RedirectToAction("Notifications");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteNotification(int id)
+        {
+            var email = HttpContext.Session.GetString("UserEmail");
+            if (string.IsNullOrEmpty(email)) return RedirectToAction("Login");
+
+            var item = await _context.Notifications
+                .FirstOrDefaultAsync(n => n.Id == id && n.UserEmail == email);
+            if (item != null)
+            {
+                _context.Notifications.Remove(item);
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction("Notifications");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ClearAllNotifications()
+        {
+            var email = HttpContext.Session.GetString("UserEmail");
+            if (string.IsNullOrEmpty(email)) return RedirectToAction("Login");
+
+            var mine = await _context.Notifications
+                .Where(n => n.UserEmail == email)
+                .ToListAsync();
+            if (mine.Any())
+            {
+                _context.Notifications.RemoveRange(mine);
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction("Notifications");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> UnreadNotificationCount()
+        {
+            var email = HttpContext.Session.GetString("UserEmail");
+            if (string.IsNullOrEmpty(email)) return Json(new { count = 0 });
+
+            var count = await _context.Notifications
+                .CountAsync(n => n.UserEmail == email && !n.IsRead);
+            return Json(new { count });
+        }
     }
 }

@@ -101,7 +101,10 @@
                             <div class="ticket-chips">
                                 <span class="badge bg-primary">@e.Sport</span>
                                 <span class="badge bg-secondary">@e.ParticipationType</span>
-                                @if (mine) { <span class="badge bg-warning">Your sport</span> }
+                                @if (mine)
+                                {
+                                    <span class="badge bg-warning">Your sport</span>
+                                }
                             </div>
                             <div class="ticket-date"><b>@e.EventDate.ToString("dd")</b><span>@e.EventDate.ToString("MMM").ToUpper()</span></div>
                         </div>
@@ -116,9 +119,20 @@
                         <div class="d-flex justify-content-between align-items-center">
                             <div class="ticket-price">@(e.EntryFee <= 0 ? "Free" : "Rs " + e.EntryFee.ToString("0.##"))<small>@(e.ParticipationType == "Team" ? "per team" : "per player")</small></div>
                             <div class="d-flex align-items-center gap-2">
-                                @if (joined.Contains(e.Id)) { <span class="badge bg-success">Joined</span> }
-                                else if (full) { <span class="badge bg-danger">Full</span> }
-                                else if (closed) { <span class="badge bg-dark">Closed</span> }
+                                @if (joined.Contains(e.Id))
+                                {
+                                    <span class="badge bg-success">Joined</span>
+                                }
+                                else if (full)
+                                {
+
+                                    <span class="badge bg-danger">Full</span>
+                                }
+                                else if (closed)
+                                {
+
+                                    <span class="badge bg-dark">Closed</span>
+                                }
                                 <a href="/PlayerEvents/Details/@e.Id" class="btn btn-primary btn-sm">View details</a>
                             </div>
                         </div>

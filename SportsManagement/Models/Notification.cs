@@ -8,5 +8,9 @@
         public string Message { get; set; } = "";
         public bool IsRead { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        public string? LinkUrl { get; set; }
+        public string? Type { get; set; }
+        public string? DedupeKey { get; set; }
     }
 }

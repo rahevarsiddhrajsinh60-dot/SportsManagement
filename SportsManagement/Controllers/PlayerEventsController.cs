@@ -109,8 +109,8 @@ namespace SportsManagement.Controllers
 
             var now = DateTime.Now;
 
-            // Sirf Approved aur jinki date abhi nikli nahi
-            var query = _context.Events.Where(e => e.Status == "Approved" && e.EventDate >= now);
+            // Sirf Approved, public aur jinki date abhi nikli nahi
+            var query = _context.Events.Where(e => e.Status == "Approved" && e.EventDate >= now && !e.IsPrivate);
             if (!string.IsNullOrEmpty(sport))
                 query = query.Where(e => e.Sport == sport);
             if (!string.IsNullOrEmpty(type))
@@ -169,6 +169,33 @@ namespace SportsManagement.Controllers
             ViewBag.Fee = fee ?? "";
             ViewBag.MySport = player.Sport ?? "";
             return View(events);
+        }
+
+        // =========================================================
+        // JOIN WITH INVITE CODE
+        // =========================================================
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult JoinByCode(string? inviteCode)
+        {
+            var player = GetCurrentPlayer();
+            if (player == null) return RedirectToAction("Login", "Home");
+
+            var clean = (inviteCode ?? "").Trim().ToUpperInvariant();
+            if (string.IsNullOrEmpty(clean))
+            {
+                TempData["Error"] = "Please enter an invite code.";
+                return RedirectToAction("Browse");
+            }
+
+            var ev = _context.Events.FirstOrDefault(e => e.InviteCode == clean && e.Status == "Approved");
+            if (ev == null)
+            {
+                TempData["Error"] = $"No active event found with invite code \"{clean}\".";
+                return RedirectToAction("Browse");
+            }
+
+            return RedirectToAction("Details", new { id = ev.Id });
         }
 
         // =========================================================

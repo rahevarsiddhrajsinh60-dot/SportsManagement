@@ -4,30 +4,58 @@
     var role = ViewBag.Role as string;
     var back = role == "Player" ? "/Home/PlayerDashboard"
              : role == "Organizer" ? "/Home/OrganizerDashboard" : "/Home/Index";
+    var items = Model?.ToList() ?? new List<SportsManagement.Models.Notification>();
+    var unreadCount = items.Count(n => !n.IsRead);
 }
-    <div class="container" style="max-width:820px">
+<div class="container" style="max-width:820px">
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="@back" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
             <span class="page-title"><i class="bi bi-bell-fill"></i> Notifications</span>
+            @if (unreadCount > 0)
+            {
+                <span class="badge bg-primary" id="notifUnreadBadge">@unreadCount unread</span>
+            }
         </div>
-        <a href="/Home/MarkAllRead" class="btn btn-primary btn-sm"><i class="bi bi-check2-all"></i> Mark all read</a>
+        <div class="d-flex gap-2">
+            <a href="/Home/MarkAllRead" class="btn btn-primary btn-sm"><i class="bi bi-check2-all"></i> Mark all read</a>
+            @if (items.Any())
+            {
+                <form method="post" action="/Home/ClearAllNotifications" class="d-inline" onsubmit="return confirm('Delete all notifications?');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Delete all</button>
+                </form>
+            }
+        </div>
     </div>
 
-    @if (!Model.Any())
+    @if (!items.Any())
     {
         <div class="empty-box"><i class="bi bi-bell-slash"></i>You&rsquo;re all caught up. New updates will show up here.</div>
     }
     else
     {
         <div class="list-group">
-            @foreach (var n in Model)
+            @foreach (var n in items)
             {
                 <div class="list-group-item @(n.IsRead ? "" : "border-primary")" data-search>
-                    <div class="d-flex justify-content-between gap-3">
-                        <b>@n.Title</b>
-                        <small class="text-muted text-nowrap">@n.CreatedAt.ToString("dd MMM, hh:mm tt")</small>
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+                        <div class="flex-grow-1">
+                            <a href="/Home/OpenNotification/@n.Id" class="fw-bold text-decoration-none @(n.IsRead ? "text-reset" : "")">@n.Title</a>
+                            @if (!n.IsRead)
+                            {
+                                <span class="badge bg-primary ms-1">New</span>
+                            }
+                            <div class="small mt-1" style="color:var(--text-soft)">@n.Message</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 text-nowrap">
+                            <small class="text-muted">@n.CreatedAt.ToString("dd MMM, hh:mm tt")</small>
+                            <form method="post" action="/Home/DeleteNotification/@n.Id" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-x-lg"></i></button>
+                            </form>
+                        </div>
                     </div>
-                    <div class="small mt-1" style="color:var(--text-soft)">@n.Message</div>
                 </div>
             }
         </div>
