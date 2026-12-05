@@ -6,7 +6,7 @@
 
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
-                <a href="/Home/PlayerDashboard" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i> Back</a>
+                <a href="/Player/Dashboard" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i> Back</a>
                 <span class="page-title"><i class="bi bi-ticket-perforated-fill text-primary"></i> My Registrations</span>
             </div>
             <a href="/PlayerEvents/Browse" class="btn btn-primary"><i class="bi bi-search"></i> Browse Events</a>
@@ -79,6 +79,10 @@
                                     </td>
                                     <td class="text-end">
                                         <div class="d-inline-flex gap-1">
+                                            @if (r.PaymentStatus == "Paid" || r.PaymentStatus == "Free")
+                                            {
+                                                <a href="/Tickets/Show/@r.EventId" class="btn btn-sm btn-primary"><i class="bi bi-ticket-perforated"></i> E-Ticket</a>
+                                            }
                                             @if (r.CanPay)
                                             {
                                                 <a href="/PlayerEvents/Pay/@r.EventId" class="btn btn-sm btn-warning">Pay Now</a>

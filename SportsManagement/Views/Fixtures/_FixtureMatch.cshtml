@@ -1,0 +1,31 @@
+@model SportsManagement.Models.Match
+@{
+    var mine = ViewData["MyTeams"] as HashSet<string> ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    bool isBye = Model.Status == "Bye";
+    string outcome = Model.Status == "Completed" ? (SportsManagement.Services.FixtureService.Outcome(Model) ?? "") : "";
+    bool aMine = !string.IsNullOrEmpty(Model.TeamA) && mine.Contains(Model.TeamA);
+    bool bMine = !string.IsNullOrEmpty(Model.TeamB) && mine.Contains(Model.TeamB);
+    string pill = Model.Status == "Live" ? "pill-red" : Model.Status == "Completed" ? "pill-won" : Model.Status == "Bye" ? "pill-grey" : "pill-amber";
+}
+<a href="@(isBye ? "#" : "/Home/MatchDetails/" + Model.Id)" class="ui-subbox text-decoration-none d-block mb-2" style="@(aMine || bMine ? "border-color: var(--bs-primary);" : "")">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="@pill">@(Model.Status == "Live" ? "LIVE" : Model.Status)</span>
+        <span class="sub-sm">@(Model.MatchDate?.ToString("dd MMM, hh:mm tt") ?? "TBD")</span>
+    </div>
+    <div class="d-flex justify-content-between align-items-center @(outcome == "A" ? "fw-bold" : "")">
+        <span>@Model.TeamA @if (aMine) { <span class="badge bg-primary ms-1">You</span> }</span>
+        <span>@Model.TeamAScore</span>
+    </div>
+    <div class="d-flex justify-content-between align-items-center @(outcome == "B" ? "fw-bold" : "")">
+        <span class="@(isBye ? "text-muted" : "")">@Model.TeamB @if (bMine) { <span class="badge bg-primary ms-1">You</span> }</span>
+        <span>@Model.TeamBScore</span>
+    </div>
+    @if (isBye)
+    {
+        <div class="sub-sm mt-1">Advances to the next round</div>
+    }
+    else if (outcome == "D")
+    {
+        <div class="sub-sm mt-1">Draw</div>
+    }
+</a>

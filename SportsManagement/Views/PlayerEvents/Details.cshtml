@@ -107,6 +107,11 @@
                             }
                         }
 
+                        @if (ViewBag.RegStatus == "Paid" || ViewBag.RegStatus == "Free")
+                        {
+                            <a href="/Tickets/Show/@Model.Id" class="btn btn-primary"><i class="bi bi-ticket-perforated"></i> View E-Ticket</a>
+                        }
+
                         @if (ViewBag.CanCancel == true)
                         {
                             <form asp-controller="PlayerEvents" asp-action="Cancel" asp-route-id="@Model.Id" method="post"

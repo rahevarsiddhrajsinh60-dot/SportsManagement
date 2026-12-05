@@ -36,7 +36,7 @@
                     </div>
                     <p class="small text-muted mb-2">You are the captain and are added automatically.</p>
 
-                    <input type="text" id="memberSearch" class="form-control mb-2" placeholder="Search player by name or email..." />
+                    <input type="text" id="memberSearch" class="form-control mb-2" placeholder="Search player by name or sport..." />
 
                     <div class="border rounded bg-white" style="max-height:320px; overflow-y:auto;">
                         @if (!players.Any())
@@ -49,7 +49,7 @@
                                 <input type="checkbox" class="form-check-input member-check mt-0" name="memberIds" value="@p.PlayerId" @(selected.Contains(p.PlayerId) ? "checked" : "") />
                                 <span>
                                     <span class="fw-semibold member-name">@(p.FullName ?? "Player")</span>
-                                    <span class="small text-muted member-email">@p.Email</span>
+                                    <span class="small text-muted member-email">@(string.IsNullOrWhiteSpace(p.Sport) ? "" : p.Sport + " • ")@SportsManagement.Services.Privacy.MaskEmail(p.Email)</span>
                                 </span>
                             </label>
                         }

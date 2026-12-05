@@ -1,6 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
+using System.Net.Mail;
+using System.Text.Json;
 using System.Linq;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -30,6 +33,59 @@ namespace SportsManagement.Controllers
 
         // Sirf logged-in Admin hi admin pages khol sakta hai
         private bool IsAdmin() => HttpContext.Session.GetString("Role") == "Admin";
+
+        // ================= Hardening helpers =================
+        private string SessEmail() => HttpContext.Session.GetString("UserEmail") ?? "";
+
+        // Admin hamesha; Organizer sirf apne event ke liye
+        private bool CanManageEvent(int? eventId)
+        {
+            var role = HttpContext.Session.GetString("Role");
+            if (role == "Admin") return true;
+            if (role != "Organizer" || eventId == null) return false;
+            var email = SessEmail();
+            return _context.Events.Any(e => e.Id == eventId.Value && e.OrganizerEmail == email);
+        }
+
+        // Event ke saare participant player ids (direct + team members)
+        private List<int> EventParticipantIds(int eventId)
+        {
+            var regs = _context.EventRegistrations.Where(r => r.EventId == eventId).ToList();
+            var direct = regs.Where(r => r.PlayerId.HasValue).Select(r => r.PlayerId!.Value);
+            var teamIds = regs.Where(r => r.TeamId.HasValue).Select(r => r.TeamId!.Value).Distinct().ToList();
+            var members = _context.TeamMembers.Where(m => teamIds.Contains(m.TeamId)).Select(m => m.PlayerId).ToList();
+            return direct.Concat(members).Distinct().ToList();
+        }
+
+        // Player ne kin events me join kiya hai
+        private List<int> MyJoinedEventIds()
+        {
+            var me = _context.Players.FirstOrDefault(p => p.Email == SessEmail());
+            if (me == null) return new List<int>();
+            var myTeams = _context.TeamMembers.Where(t => t.PlayerId == me.PlayerId).Select(t => t.TeamId).ToList();
+            return _context.EventRegistrations
+                .Where(r => r.PlayerId == me.PlayerId || (r.TeamId != null && myTeams.Contains(r.TeamId.Value)))
+                .Select(r => r.EventId).Distinct().ToList();
+        }
+
+        // Role ke hisaab se kaun se matches dikhane hain
+        private List<Match> MatchesForRole(List<Match> list)
+        {
+            var role = HttpContext.Session.GetString("Role");
+            if (role == "Admin") return list;
+
+            if (role == "Organizer")
+            {
+                var email = SessEmail();
+                var mine = _context.Events.Where(e => e.OrganizerEmail == email).Select(e => e.Id).ToList();
+                return list.Where(m => m.EventId != null && mine.Contains(m.EventId.Value)).ToList();
+            }
+
+            // Player: private event ke matches sirf unko jo us event me hain
+            var privateIds = _context.Events.Where(e => e.IsPrivate).Select(e => e.Id).ToList();
+            var joined = MyJoinedEventIds();
+            return list.Where(m => m.EventId == null || !privateIds.Contains(m.EventId.Value) || joined.Contains(m.EventId.Value)).ToList();
+        }
 
         // ---------------------------------------------------------
         // PASSWORD HASHING (ASP.NET Core PasswordHasher: PBKDF2 + salt)
@@ -229,46 +285,64 @@ namespace SportsManagement.Controllers
         public IActionResult Login() => View();
 
         // Email + password login (Admin / Organizer / Player)
+        // Player ke liye registered + verified mobile number zaroori hai.
         [HttpPost]
         public IActionResult Login(string email, string password)
         {
-            if (email == "admin@college.edu" && password == "admin123")
+            email = (email ?? "").Trim();
+            password = password ?? "";
+
+            // ---- Demo logins (hamesha chalenge) ----
+            if (email.Equals("admin@college.edu", StringComparison.OrdinalIgnoreCase) && password == "admin123")
             {
+                HttpContext.Session.Clear();
                 HttpContext.Session.SetString("Role", "Admin");
-                HttpContext.Session.SetString("UserEmail", email);
+                HttpContext.Session.SetString("UserEmail", "admin@college.edu");
                 return RedirectToAction("Index");
             }
 
-            if (email == "organizer@college.edu" && password == "organizer123")
+            if (email.Equals("organizer@college.edu", StringComparison.OrdinalIgnoreCase) && password == "organizer123")
             {
+                HttpContext.Session.Clear();
                 HttpContext.Session.SetString("Role", "Organizer");
                 HttpContext.Session.SetString("OrganizerName", "Demo Organizer");
-                HttpContext.Session.SetString("UserEmail", email);
+                HttpContext.Session.SetString("UserEmail", "organizer@college.edu");
                 return RedirectToAction("OrganizerDashboard");
             }
 
-            if (email == "player@college.edu" && password == "player123")
+            if (email.Equals("player@college.edu", StringComparison.OrdinalIgnoreCase) && password == "player123")
             {
+                HttpContext.Session.Clear();
                 HttpContext.Session.SetString("Role", "Player");
                 HttpContext.Session.SetString("PlayerName", "Demo Player");
-                HttpContext.Session.SetString("UserEmail", email);
-                return RedirectToAction("PlayerDashboard");
+                HttpContext.Session.SetString("UserEmail", "player@college.edu");
+                return RedirectToAction("Dashboard", "Player");
             }
 
-            // Database me registered player check
+            // ---- Database me registered player ----
             try
             {
                 var player = _context.Players
                     .Where(p => p.Email == email)
                     .ToList()
                     .FirstOrDefault(p => CheckPassword(p, password));
+
                 if (player != null)
                 {
-                    HttpContext.Session.SetString("Role", "Player");
-                    HttpContext.Session.SetInt32("PlayerId", player.PlayerId);
-                    HttpContext.Session.SetString("PlayerName", player.FullName ?? "Player");
-                    HttpContext.Session.SetString("UserEmail", player.Email ?? email);
-                    return RedirectToAction("PlayerDashboard");
+                    // Password sahi hai, lekin mobile registered nahi -> login nahi hoga,
+                    // pehle mobile OTP se verify karna padega.
+                    if (NormalizeMobile(player.Mobile) == null)
+                    {
+                        HttpContext.Session.Clear();
+                        HttpContext.Session.SetInt32("AddMobilePlayerId", player.PlayerId);
+                        HttpContext.Session.SetString("AddMobileAt", DateTime.UtcNow.ToString("o"));
+                        ViewBag.NeedMobile = true;
+                        ViewBag.Error = "Your account has no registered mobile number. Add your mobile and verify it with an OTP to sign in.";
+                        return View();
+                    }
+
+                    SignInPlayer(player);
+                    return RedirectToAction("Dashboard", "Player");
                 }
             }
             catch { }
@@ -302,6 +376,10 @@ namespace SportsManagement.Controllers
                 // NOTE: "Coaches" table = Organizers (table ka naam abhi nahi badla, migration safe rakhne ke liye)
                 var isRegistered = await _context.Coaches.AnyAsync(c => c.Mobile == m && c.IsActive)
                                 || await _context.Players.AnyAsync(p => p.Mobile == m);
+
+                // Development me saaf bata do ki number registered nahi hai (Production me same reply)
+                if (!isRegistered && HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+                    return Json(new { success = false, message = "This mobile number is not registered. Please use the Register tab first." });
 
                 string? demoCode = null;
                 string? demoMessage = null;
@@ -368,7 +446,7 @@ namespace SportsManagement.Controllers
                 HttpContext.Session.SetInt32("PlayerId", player!.PlayerId);
                 HttpContext.Session.SetString("PlayerName", player.FullName ?? "Player");
                 HttpContext.Session.SetString("UserEmail", player.Email ?? "");
-                return Json(new { success = true, redirectUrl = Url.Action("PlayerDashboard") });
+                return Json(new { success = true, redirectUrl = Url.Action("Dashboard", "Player") });
             }
             catch (Exception ex)
             {
@@ -384,53 +462,262 @@ namespace SportsManagement.Controllers
             return isDev ? "Server error: " + ex.Message : "Something went wrong. Please try again.";
         }
 
-        [HttpPost]
-        public IActionResult Register(string fullName, string email, string mobile, DateTime dob, string gender, string sport, string password)
+        // =========================================================
+        // REGISTER: mobile OTP verify hone ke baad hi account banta hai
+        // =========================================================
+        private const int PendingMinutes = 10;
+        private static readonly string[] ReservedEmails = { "admin@college.edu", "organizer@college.edu", "player@college.edu" };
+
+        private async Task<bool> MobileInUseAsync(string m)
         {
-            var m = NormalizeMobile(mobile);
-            if (m == null)
-            {
-                ViewBag.Error = "Enter a valid 10-digit mobile number.";
-                return View("Login");
-            }
+            return await _context.Players.AnyAsync(p => p.Mobile == m)
+                || await _context.Coaches.AnyAsync(c => c.Mobile == m);
+        }
 
-            if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
-            {
-                ViewBag.Error = "Password must be at least 6 characters.";
-                return View("Login");
-            }
+        private async Task<bool> EmailInUseAsync(string email)
+        {
+            var e = email.ToLower();
+            return ReservedEmails.Contains(e)
+                || await _context.Players.AnyAsync(p => p.Email != null && p.Email.ToLower() == e)
+                || await _context.Coaches.AnyAsync(c => c.Email != null && c.Email.ToLower() == e);
+        }
 
+        private static bool IsValidEmail(string email)
+        {
+            try { return new MailAddress(email).Address == email; }
+            catch { return false; }
+        }
+
+        // Player ko login karata hai (purani session clear karke)
+        private void SignInPlayer(Player player)
+        {
+            HttpContext.Session.Clear();
+            HttpContext.Session.SetString("Role", "Player");
+            HttpContext.Session.SetInt32("PlayerId", player.PlayerId);
+            HttpContext.Session.SetString("PlayerName", player.FullName ?? "Player");
+            HttpContext.Session.SetString("UserEmail", player.Email ?? "");
+        }
+
+        // OtpService ka result Json me badalta hai
+        private IActionResult OtpJson((bool ok, string message, string? demoCode) result)
+        {
+            if (!result.ok) return Json(new { success = false, message = result.message });
+
+            var isDev = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
+            return Json(new
+            {
+                success = true,
+                message = (result.demoCode != null || isDev) ? result.message : "OTP sent to your mobile number.",
+                demoOtp = result.demoCode
+            });
+        }
+
+        // STEP 1: form check + OTP bhejna (account abhi nahi banta)
+        [HttpPost]
+        public async Task<IActionResult> RegisterSendOtp(string fullName, string email, string mobile, DateTime dob,
+                                                         string gender, string sport, string password)
+        {
             try
             {
-                if (_context.Players.Any(p => p.Mobile == m))
-                {
-                    ViewBag.Error = "This mobile number is already registered.";
-                    return View("Login");
-                }
+                fullName = (fullName ?? "").Trim();
+                email = (email ?? "").Trim().ToLower();
+                password = password ?? "";
+                gender = string.IsNullOrWhiteSpace(gender) ? "Male" : gender.Trim();
+                sport = (sport ?? "").Trim();
 
-                var newPlayer = new Player
+                if (fullName.Length < 2 || fullName.Length > 80)
+                    return Json(new { success = false, message = "Name must be between 2 and 80 characters." });
+                if (email.Length > 100 || !IsValidEmail(email))
+                    return Json(new { success = false, message = "Enter a valid email address." });
+
+                var m = NormalizeMobile(mobile);
+                if (m == null)
+                    return Json(new { success = false, message = "Enter a valid 10-digit mobile number." });
+
+                if (password.Length < 6 || password.Length > 100)
+                    return Json(new { success = false, message = "Password must be at least 6 characters." });
+                if (dob == default || dob > DateTime.Today.AddYears(-5) || dob.Year < 1950)
+                    return Json(new { success = false, message = "Enter a valid date of birth." });
+                if (gender != "Male" && gender != "Female" && gender != "Other") gender = "Male";
+                if (sport.Length > 40) sport = sport.Substring(0, 40);
+
+                if (await MobileInUseAsync(m))
+                    return Json(new { success = false, message = "This mobile number is already registered. Please sign in." });
+                if (await EmailInUseAsync(email))
+                    return Json(new { success = false, message = "This email is already registered. Please sign in." });
+
+                var result = await _otp.SendAsync(m);
+                if (!result.ok)
+                    return Json(new { success = false, message = result.message });
+
+                // Password turant hash karke session me rakhte hain (plain text kahin save nahi hota)
+                var pending = new PendingRegistration
                 {
                     FullName = fullName,
                     Email = email,
                     Mobile = m,
-                    DateOfBirth = dob,
+                    Dob = dob,
                     Gender = gender,
                     Sport = sport,
+                    PasswordHash = _hasher.HashPassword(new Player(), password),
+                    CreatedUtc = DateTime.UtcNow
+                };
+                HttpContext.Session.SetString("PendingReg", JsonSerializer.Serialize(pending));
+
+                return OtpJson(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "RegisterSendOtp failed");
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
+        // STEP 2: OTP sahi hone par account banta hai aur player login ho jata hai
+        [HttpPost]
+        public async Task<IActionResult> RegisterVerify(string mobile, string otp)
+        {
+            try
+            {
+                var json = HttpContext.Session.GetString("PendingReg");
+                if (string.IsNullOrEmpty(json))
+                    return Json(new { success = false, message = "Registration expired. Please fill the form again." });
+
+                var pending = JsonSerializer.Deserialize<PendingRegistration>(json);
+                if (pending == null || (DateTime.UtcNow - pending.CreatedUtc).TotalMinutes > PendingMinutes)
+                {
+                    HttpContext.Session.Remove("PendingReg");
+                    return Json(new { success = false, message = "Registration expired. Please fill the form again." });
+                }
+
+                var m = NormalizeMobile(mobile);
+                if (m == null || m != pending.Mobile || string.IsNullOrWhiteSpace(otp))
+                    return Json(new { success = false, message = "Invalid request." });
+
+                if (!await _otp.VerifyAsync(m, otp.Trim()))
+                    return Json(new { success = false, message = "Invalid or expired OTP." });
+
+                // Beech me kisi ne wahi mobile/email le liya ho to
+                if (await MobileInUseAsync(m) || await EmailInUseAsync(pending.Email))
+                {
+                    HttpContext.Session.Remove("PendingReg");
+                    return Json(new { success = false, message = "This mobile or email is already registered. Please sign in." });
+                }
+
+                var player = new Player
+                {
+                    FullName = pending.FullName,
+                    Email = pending.Email,
+                    Mobile = m,
+                    DateOfBirth = pending.Dob,
+                    Gender = pending.Gender,
+                    Sport = string.IsNullOrEmpty(pending.Sport) ? null : pending.Sport,
+                    Password = pending.PasswordHash,
                     Role = "Player"
                 };
-                newPlayer.Password = _hasher.HashPassword(newPlayer, password);   // plain text kabhi save nahi hota
+                _context.Players.Add(player);
+                await _context.SaveChangesAsync();
 
-                _context.Players.Add(newPlayer);
-                _context.SaveChanges();
+                SignInPlayer(player);
 
-                ViewBag.Message = "Account created successfully! You can now log in.";
+                try
+                {
+                    await _notify.NotifyAsync(player.Email!, "Welcome to Sportify",
+                        "Your account is ready. Browse events and book your spot!");
+                }
+                catch { }
+
+                return Json(new { success = true, redirectUrl = Url.Action("Dashboard", "Player") });
             }
-            catch
+            catch (Exception ex)
             {
-                ViewBag.Error = "Registration failed. Please try again.";
+                _logger.LogError(ex, "RegisterVerify failed");
+                return Json(new { success = false, message = ErrorText(ex) });
             }
+        }
 
+        // Purana seedha Register form ab band hai (OTP ke bina account nahi banta)
+        [HttpPost]
+        public IActionResult Register()
+        {
+            ViewBag.Error = "Please register using the mobile OTP steps.";
             return View("Login");
+        }
+
+        // =========================================================
+        // PURANE PLAYERS: password sahi hai par mobile nahi -> mobile jodo
+        // =========================================================
+        private Player? PendingMobilePlayer()
+        {
+            var id = HttpContext.Session.GetInt32("AddMobilePlayerId");
+            var at = HttpContext.Session.GetString("AddMobileAt");
+            if (id == null || string.IsNullOrEmpty(at)) return null;
+            if (!DateTime.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t)) return null;
+            if ((DateTime.UtcNow - t.ToUniversalTime()).TotalMinutes > PendingMinutes) return null;
+            return _context.Players.FirstOrDefault(p => p.PlayerId == id.Value);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddMobileSendOtp(string mobile)
+        {
+            try
+            {
+                var player = PendingMobilePlayer();
+                if (player == null)
+                    return Json(new { success = false, message = "Session expired. Please sign in with your email and password again." });
+
+                var m = NormalizeMobile(mobile);
+                if (m == null)
+                    return Json(new { success = false, message = "Enter a valid 10-digit mobile number." });
+
+                if (await MobileInUseAsync(m))
+                    return Json(new { success = false, message = "This mobile number is already used by another account." });
+
+                var result = await _otp.SendAsync(m);
+                if (!result.ok)
+                    return Json(new { success = false, message = result.message });
+
+                HttpContext.Session.SetString("AddMobileNumber", m);
+                return OtpJson(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AddMobileSendOtp failed");
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddMobileVerify(string mobile, string otp)
+        {
+            try
+            {
+                var player = PendingMobilePlayer();
+                if (player == null)
+                    return Json(new { success = false, message = "Session expired. Please sign in with your email and password again." });
+
+                var m = NormalizeMobile(mobile);
+                var saved = HttpContext.Session.GetString("AddMobileNumber");
+                if (m == null || m != saved || string.IsNullOrWhiteSpace(otp))
+                    return Json(new { success = false, message = "Invalid request." });
+
+                if (!await _otp.VerifyAsync(m, otp.Trim()))
+                    return Json(new { success = false, message = "Invalid or expired OTP." });
+
+                if (await MobileInUseAsync(m))
+                    return Json(new { success = false, message = "This mobile number is already used by another account." });
+
+                player.Mobile = m;
+                await _context.SaveChangesAsync();
+
+                SignInPlayer(player);
+                return Json(new { success = true, redirectUrl = Url.Action("Dashboard", "Player") });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AddMobileVerify failed");
+                return Json(new { success = false, message = ErrorText(ex) });
+            }
         }
 
         // --- LOGOUT ACTION: session clear karke PublicHome par redirect karega ---
@@ -443,29 +730,12 @@ namespace SportsManagement.Controllers
         // ---------------------------------------------------------
         // 5. ROLE DASHBOARDS (login required)
         // ---------------------------------------------------------
+        // Purana fake-stats dashboard hata diya. Asli dashboard: Player/Dashboard (real match stats)
         public IActionResult PlayerDashboard()
         {
             if (HttpContext.Session.GetString("Role") != "Player")
                 return RedirectToAction("Login");
-
-            ViewBag.PlayerName = HttpContext.Session.GetString("PlayerName") ?? "Player";
-            ViewBag.MatchesPlayed = 14;
-            ViewBag.TotalRuns = 382;
-            ViewBag.TotalWickets = 12;
-
-            try
-            {
-                ViewBag.AllPlayers = _context.Players.Include(p => p.Team).ToList();
-                ViewBag.AllTeams = _context.Teams.ToList();
-                ViewBag.AllMatches = _context.Matches.ToList();
-            }
-            catch
-            {
-                ViewBag.AllPlayers = new List<Player>();
-                ViewBag.AllTeams = new List<Team>();
-                ViewBag.AllMatches = new List<Match>();
-            }
-            return View();
+            return RedirectToAction("Dashboard", "Player");
         }
 
         // Organizer dashboard: sirf apne events, registrations aur collection dikhata hai
@@ -553,10 +823,16 @@ namespace SportsManagement.Controllers
         [HttpPost]
         public async Task<IActionResult> SaveMatchResult(int matchId, string teamAScore, string teamBScore, string winner, string resultDescription)
         {
-            if (!IsAdmin()) return RedirectToAction("Login");
+            var roleNow = HttpContext.Session.GetString("Role");
+            if (roleNow != "Admin" && roleNow != "Organizer") return RedirectToAction("Login");
             try
             {
                 var match = _context.Matches.Find(matchId);
+                if (match != null && !CanManageEvent(match.EventId))
+                {
+                    TempData["Error"] = "You can save results only for matches of your own events.";
+                    return RedirectToAction("Matches");
+                }
                 if (match != null)
                 {
                     match.TeamAScore = teamAScore;
@@ -603,16 +879,7 @@ namespace SportsManagement.Controllers
                             .ToList();
                     }
 
-                    // Fallback agar match kisi event se linked nahi hai
-                    if (!emails.Any())
-                    {
-                        emails = _context.Players
-                            .Where(p => p.Email != null && p.Email != "")
-                            .Select(p => p.Email!)
-                            .ToList();
-                        emails.Add("player@college.edu");
-                        emails.Add("organizer@college.edu");
-                    }
+                    // Event se linked nahi hai to kisi ko notification nahi (pehle sab players ko jata tha)
 
                     foreach (var e in emails.Distinct())
                         await _notify.NotifyAsync(e, "Match Result", $"Winner: {winner}. {resultDescription}");
@@ -637,6 +904,18 @@ namespace SportsManagement.Controllers
                 if (string.IsNullOrWhiteSpace(model.TeamA) || string.IsNullOrWhiteSpace(model.TeamB))
                 {
                     TempData["Error"] = "Both Team A and Team B are required.";
+                    return RedirectToAction("Matches");
+                }
+
+                // Organizer sirf apne event me match bana sakta hai
+                if (HttpContext.Session.GetString("Role") == "Organizer" && !CanManageEvent(model.EventId))
+                {
+                    TempData["Error"] = "Please pick one of your own events for this match.";
+                    return RedirectToAction("Matches");
+                }
+                if (string.Equals(model.TeamA.Trim(), model.TeamB.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Error"] = "Team A and Team B cannot be the same.";
                     return RedirectToAction("Matches");
                 }
 
@@ -681,6 +960,18 @@ namespace SportsManagement.Controllers
                 var match = _context.Matches.FirstOrDefault(m => m.Id == matchId);
                 if (match == null) return RedirectToAction("Matches");
 
+                if (!CanManageEvent(match.EventId))
+                {
+                    TempData["Error"] = "You can update only matches of your own events.";
+                    return RedirectToAction("Matches");
+                }
+                // Completed match ko wapas Live/Scheduled sirf Admin kar sakta hai
+                if (match.Status == "Completed" && status != "Completed" && HttpContext.Session.GetString("Role") != "Admin")
+                {
+                    TempData["Error"] = "A completed match cannot be reopened. Ask Admin.";
+                    return RedirectToAction("MatchDetails", new { id = matchId });
+                }
+
                 var allowed = new[] { "Scheduled", "Live", "Completed" };
                 if (allowed.Contains(status))
                 {
@@ -688,6 +979,10 @@ namespace SportsManagement.Controllers
                 }
                 if (!string.IsNullOrWhiteSpace(teamAScore)) match.TeamAScore = teamAScore.Trim();
                 if (!string.IsNullOrWhiteSpace(teamBScore)) match.TeamBScore = teamBScore.Trim();
+
+                // Completed karte waqt Winner khali ho to scores se nikaalo (points table / knockout ke liye zaroori)
+                if (match.Status == "Completed" && string.IsNullOrWhiteSpace(match.Winner))
+                    match.Winner = FixtureService.DeriveWinner(match);
 
                 _context.SaveChanges();
 
@@ -734,6 +1029,21 @@ namespace SportsManagement.Controllers
                 if (match == null || player == null || string.IsNullOrWhiteSpace(statName))
                 {
                     TempData["Error"] = "Invalid match, player, or stat details.";
+                    return RedirectToAction("MatchDetails", new { id = matchId });
+                }
+                if (!CanManageEvent(match.EventId))
+                {
+                    TempData["Error"] = "You can add stats only for matches of your own events.";
+                    return RedirectToAction("MatchDetails", new { id = matchId });
+                }
+                if (match.EventId.HasValue && !EventParticipantIds(match.EventId.Value).Contains(playerId))
+                {
+                    TempData["Error"] = "This player is not registered in this event.";
+                    return RedirectToAction("MatchDetails", new { id = matchId });
+                }
+                if (statValue < 0 || statValue > 100000)
+                {
+                    TempData["Error"] = "Stat value must be between 0 and 100000.";
                     return RedirectToAction("MatchDetails", new { id = matchId });
                 }
 
@@ -786,13 +1096,17 @@ namespace SportsManagement.Controllers
 
             try
             {
-                var allMatches = _context.Matches.OrderByDescending(m => m.MatchDate).ToList();
+                // "Bye" knockout ke andar ka internal record hai, list me nahi dikhana
+                var allMatches = MatchesForRole(_context.Matches.Where(m => m.Status != "Bye").OrderByDescending(m => m.MatchDate).ToList());
                 ViewBag.ScheduledCount = allMatches.Count(m => m.Status == "Scheduled");
                 ViewBag.LiveCount = allMatches.Count(m => m.Status == "Live");
                 ViewBag.CompletedCount = allMatches.Count(m => m.Status == "Completed");
                 ViewBag.ActiveFilter = filter ?? "All";
                 ViewBag.Role = role;
-                ViewBag.Events = _context.Events.OrderByDescending(e => e.CreatedAt).ToList();
+                var evQ = _context.Events.AsQueryable();
+                if (role == "Organizer") { var em = SessEmail(); evQ = evQ.Where(e => e.OrganizerEmail == em); }
+                else if (role == "Player") evQ = evQ.Where(e => !e.IsPrivate);
+                ViewBag.Events = evQ.OrderByDescending(e => e.CreatedAt).ToList();
                 ViewBag.Venues = _context.Venues.OrderBy(v => v.Name).ToList();
 
                 var filtered = string.IsNullOrWhiteSpace(filter) || filter == "All"
@@ -821,10 +1135,10 @@ namespace SportsManagement.Controllers
 
             try
             {
-                var completed = _context.Matches
+                var completed = MatchesForRole(_context.Matches
                     .Where(m => m.Status == "Completed")
                     .OrderByDescending(m => m.MatchDate)
-                    .ToList();
+                    .ToList());
 
                 if (!string.IsNullOrWhiteSpace(sport) && sport != "All")
                 {
@@ -843,7 +1157,7 @@ namespace SportsManagement.Controllers
             }
         }
 
-        public IActionResult Venues() => IsAdmin() ? View() : RedirectToAction("Login");
+        public IActionResult Venues() => IsAdmin() ? RedirectToAction("Index", "Venues") : RedirectToAction("Login");
         public IActionResult Sports() => IsAdmin() ? View() : RedirectToAction("Login");
         public IActionResult Preferences() => IsAdmin() ? View() : RedirectToAction("Login");
         public IActionResult PublicHome() => View();
@@ -870,12 +1184,32 @@ namespace SportsManagement.Controllers
                     return View(new Match());
                 }
 
+                if (!MatchesForRole(new List<Match> { match }).Any())
+                {
+                    TempData["Error"] = "You do not have access to this match.";
+                    return RedirectToAction("Matches");
+                }
+
                 ViewBag.Stats = _context.MatchPlayerStats
                     .Where(s => s.MatchId == match.Id)
                     .OrderByDescending(s => s.Id)
                     .ToList();
-                ViewBag.Players = _context.Players.OrderBy(p => p.FullName).ToList();
-                ViewBag.PlayerNames = _context.Players.ToDictionary(p => p.PlayerId, p => p.FullName ?? "Player");
+
+                // Admin ko sab players; baaki ko sirf is match ke event ke participants
+                var playersQ = _context.Players.AsQueryable();
+                if (role != "Admin")
+                {
+                    var ids = match.EventId.HasValue ? EventParticipantIds(match.EventId.Value) : new List<int>();
+                    playersQ = playersQ.Where(p => ids.Contains(p.PlayerId));
+                }
+                var playerList = playersQ.OrderBy(p => p.FullName).ToList();
+                ViewBag.Players = playerList;
+                var names = playerList.ToDictionary(p => p.PlayerId, p => p.FullName ?? "Player");
+                var statPlayerIds = ((List<MatchPlayerStat>)ViewBag.Stats).Select(s => s.PlayerId).Distinct().Where(i => !names.ContainsKey(i)).ToList();
+                foreach (var sp in _context.Players.Where(p => statPlayerIds.Contains(p.PlayerId)).ToList())
+                    names[sp.PlayerId] = sp.FullName ?? "Player";
+                ViewBag.PlayerNames = names;
+                ViewBag.CanManage = CanManageEvent(match.EventId);
                 ViewBag.Role = role;
                 return View(match);
             }
@@ -889,12 +1223,28 @@ namespace SportsManagement.Controllers
             }
         }
 
-        public IActionResult Players()
+        public IActionResult Players(string? q = null, string? sport = null, string? team = null)
         {
             if (!IsAdmin()) return RedirectToAction("Login");
             try
             {
-                var allPlayers = _context.Players.Include(p => p.Team).ToList();
+                q = (q ?? "").Trim();
+                var query = _context.Players.Include(p => p.Team).AsQueryable();
+                if (q.Length > 0)
+                    query = query.Where(p => (p.FullName != null && p.FullName.Contains(q))
+                                          || (p.Email != null && p.Email.Contains(q))
+                                          || (p.Mobile != null && p.Mobile.Contains(q)));
+                if (!string.IsNullOrWhiteSpace(sport)) query = query.Where(p => p.Sport == sport);
+                if (!string.IsNullOrWhiteSpace(team)) query = query.Where(p => p.Team != null && p.Team.TeamName == team);
+
+                ViewBag.Q = q;
+                ViewBag.SportFilter = sport ?? "";
+                ViewBag.TeamFilter = team ?? "";
+                ViewBag.SportOptions = _context.Players.Where(p => p.Sport != null && p.Sport != "")
+                    .Select(p => p.Sport!).Distinct().OrderBy(s => s).ToList();
+                ViewBag.TeamOptions = _context.Teams.Select(t => t.TeamName).Distinct().OrderBy(s => s).ToList();
+
+                var allPlayers = query.OrderBy(p => p.FullName).ToList();
                 return View(allPlayers);
             }
             catch { return View(new List<Player>()); }
@@ -1000,5 +1350,18 @@ namespace SportsManagement.Controllers
                 .CountAsync(n => n.UserEmail == email && !n.IsRead);
             return Json(new { count });
         }
+    }
+
+    // Register ke beech ka data (OTP verify hone tak session me rehta hai)
+    public class PendingRegistration
+    {
+        public string FullName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Mobile { get; set; } = "";
+        public DateTime Dob { get; set; }
+        public string Gender { get; set; } = "Male";
+        public string Sport { get; set; } = "";
+        public string PasswordHash { get; set; } = "";
+        public DateTime CreatedUtc { get; set; }
     }
 }

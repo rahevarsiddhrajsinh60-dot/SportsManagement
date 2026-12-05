@@ -1,0 +1,107 @@
+@model SportsManagement.Controllers.PlayerDirectoryVm
+@{
+    ViewData["Title"] = "Player Directory";
+
+    string Link(int page)
+    {
+        return "/Player/Directory?q=" + Uri.EscapeDataString(Model.Q) +
+               "&sport=" + Uri.EscapeDataString(Model.Sport) +
+               "&role=" + Uri.EscapeDataString(Model.Role) +
+               "&team=" + Uri.EscapeDataString(Model.Team) +
+               "&sort=" + Uri.EscapeDataString(Model.Sort) +
+               "&page=" + page;
+    }
+    bool filtered = Model.Q.Length > 0 || Model.Sport.Length > 0 || Model.Role.Length > 0 || Model.Team.Length > 0;
+}
+
+<div class="mb-4 fade-in-up">
+    <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Player directory</h2>
+    <p class="text-muted mb-0">Find players by name, sport, role or team. Contact details are private.</p>
+</div>
+
+<form method="get" action="/Player/Directory" class="ui-card mb-4 fade-in-up">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="small fw-semibold text-muted mb-1">Name</label>
+            <input type="text" name="q" value="@Model.Q" class="form-control" placeholder="Search by name..." />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="small fw-semibold text-muted mb-1">Sport</label>
+            <select name="sport" class="form-select">
+                <option value="">All</option>
+                @foreach (var s in Model.Sports) { <option value="@s" selected="@(Model.Sport == s)">@s</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="small fw-semibold text-muted mb-1">Role</label>
+            <select name="role" class="form-select">
+                <option value="">All</option>
+                @foreach (var r in Model.Roles) { <option value="@r" selected="@(Model.Role == r)">@r</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="small fw-semibold text-muted mb-1">Team</label>
+            <select name="team" class="form-select">
+                <option value="">All</option>
+                @foreach (var t in Model.Teams) { <option value="@t" selected="@(Model.Team == t)">@t</option> }
+            </select>
+        </div>
+        <div class="col-6 col-md-1">
+            <label class="small fw-semibold text-muted mb-1">Sort</label>
+            <select name="sort" class="form-select">
+                <option value="name" selected="@(Model.Sort == "name")">A-Z</option>
+                <option value="runs" selected="@(Model.Sort == "runs")">Runs</option>
+                <option value="wickets" selected="@(Model.Sort == "wickets")">Wkts</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button class="btn btn-primary fw-bold w-100" type="submit">Search</button>
+            @if (filtered) { <a href="/Player/Directory" class="btn btn-light border">Reset</a> }
+        </div>
+    </div>
+</form>
+
+<div class="sub-sm mb-3">@Model.Total player@(Model.Total == 1 ? "" : "s") found</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="ui-card text-center py-5">
+        <i class="bi bi-people fs-1 d-block mb-2"></i>
+        <div class="fw-bold">No players match these filters.</div>
+    </div>
+}
+else
+{
+    <div class="row g-4 fade-in-up">
+        @foreach (var p in Model.Items)
+        {
+            <div class="col-md-6 col-xl-3">
+                <a href="/Player/ViewProfile/@p.Id" class="ui-card text-decoration-none d-block h-100 text-center">
+                    <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle fw-bolder"
+                         style="width: 64px; height: 64px; font-size: 1.5rem; background: var(--bs-primary-bg-subtle, rgba(255,255,255,.08));">
+                        @p.Name.Substring(0, 1).ToUpper()
+                    </div>
+                    <h6 class="fw-bold mb-1">@p.Name @if (p.IsMe) { <span class="badge bg-primary ms-1">You</span> }</h6>
+                    <div class="sub-sm mb-2">@(string.IsNullOrEmpty(p.Sport) ? "No sport set" : p.Sport)@(string.IsNullOrEmpty(p.Role) ? "" : " • " + p.Role)</div>
+                    <div class="mb-3">
+                        @if (!string.IsNullOrEmpty(p.Teams)) { <span class="pill-grey">@p.Teams</span> }
+                        else { <span class="sub-sm">No team</span> }
+                    </div>
+                    <div class="d-flex justify-content-center gap-4 border-top pt-3">
+                        <div><div class="lbl-sm mb-0">Runs</div><b>@p.Runs</b></div>
+                        <div><div class="lbl-sm mb-0">Wickets</div><b>@p.Wickets</b></div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+
+    @if (Model.Pages > 1)
+    {
+        <nav class="mt-4 d-flex justify-content-center gap-2 align-items-center">
+            <a class="btn btn-outline-secondary btn-sm @(Model.Page <= 1 ? "disabled" : "")" href="@Link(Model.Page - 1)">&laquo; Prev</a>
+            <span class="small text-muted">Page @Model.Page of @Model.Pages</span>
+            <a class="btn btn-outline-secondary btn-sm @(Model.Page >= Model.Pages ? "disabled" : "")" href="@Link(Model.Page + 1)">Next &raquo;</a>
+        </nav>
+    }
+}

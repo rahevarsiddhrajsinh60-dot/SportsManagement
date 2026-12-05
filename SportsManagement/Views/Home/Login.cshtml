@@ -104,49 +104,96 @@
                 <div id="otpMsg" class="small fw-bold mt-3 text-center"></div>
             </div>
 
-            <!-- 3. REGISTER FORM -->
+            <!-- 3. REGISTER (mobile OTP se verify hone ke baad account banta hai) -->
             <div id="boxRegister" style="display: none;">
-                <form method="post" action="/Home/Register">
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label class="form-label">Full name</label>
-                            <input type="text" name="fullName" class="form-control" placeholder="Rahul Patel" required />
+                <div id="regStep1">
+                    <form id="regForm" onsubmit="return false;" autocomplete="off">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label">Full name</label>
+                                <input type="text" id="regName" class="form-control" placeholder="Rahul Patel" maxlength="80" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" id="regEmail" class="form-control" placeholder="student@college.edu" maxlength="100" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Mobile (OTP will be sent)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">+91</span>
+                                    <input type="tel" id="regMobile" class="form-control" maxlength="10" placeholder="9876543210" required />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Date of birth</label>
+                                <input type="date" id="regDob" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Gender</label>
+                                <select id="regGender" class="form-select">
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Primary sport</label>
+                                <select id="regSport" class="form-select">
+                                    <option value="Cricket">Cricket</option>
+                                    <option value="Football">Football</option>
+                                    <option value="Basketball">Basketball</option>
+                                    <option value="Kabaddi">Kabaddi</option>
+                                    <option value="Badminton">Badminton</option>
+                                    <option value="Volleyball">Volleyball</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Create password</label>
+                                <input type="password" id="regPass" class="form-control" minlength="6" maxlength="100" required />
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" class="form-control" placeholder="student@college.edu" required />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Mobile</label>
-                            <input type="text" name="mobile" class="form-control" placeholder="9876543210" required />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Date of birth</label>
-                            <input type="date" name="dob" class="form-control" required />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Gender</label>
-                            <select name="gender" class="form-select">
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Primary sport</label>
-                            <select name="sport" class="form-select">
-                                <option value="Cricket">Cricket</option>
-                                <option value="Football">Football</option>
-                                <option value="Basketball">Basketball</option>
-                                <option value="Kabaddi">Kabaddi</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Create password</label>
-                            <input type="password" name="password" class="form-control" minlength="6" required />
-                        </div>
+                        <button type="button" id="btnRegSend" class="btn btn-primary w-100 py-2 mt-4" onclick="registerSendOtp()">Send OTP to verify mobile</button>
+                    </form>
+                </div>
+
+                <div id="regStep2" style="display: none;">
+                    <div class="small mb-2" style="color:var(--muted)">
+                        We sent a 6-digit OTP to <b id="regMobileShow"></b>.
+                        <a href="#" onclick="regBack(); return false;">Change details</a>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100 py-2 mt-4">Create player account</button>
-                </form>
+                    <input type="text" id="regOtp" inputmode="numeric" maxlength="6"
+                           class="form-control mb-3 text-center" style="letter-spacing: 10px; font-size: 22px;" />
+                    <button type="button" class="btn btn-primary w-100 py-2" onclick="registerVerify()">Verify &amp; create account</button>
+                    <div class="text-center mt-3 small" style="color:var(--muted)">
+                        <span id="regResendInfo"></span>
+                        <a href="#" id="regResendLink" style="display: none;" onclick="registerSendOtp(); return false;">Resend OTP</a>
+                    </div>
+                </div>
+
+                <div id="regMsg" class="small fw-bold mt-3 text-center"></div>
+            </div>
+
+            <!-- 4. ADD MOBILE (purane player: password sahi hai par mobile registered nahi) -->
+            <div id="boxAddMobile" style="display: none;">
+                <div class="alert alert-warning py-2 small">
+                    Your account has no registered mobile number. Verify one to continue.
+                </div>
+                <div id="amStep1">
+                    <label class="form-label">Your mobile number</label>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">+91</span>
+                        <input type="tel" id="amMobile" class="form-control" maxlength="10" placeholder="9876543210" />
+                    </div>
+                    <button type="button" id="btnAmSend" class="btn btn-primary w-100 py-2" onclick="addMobileSend()">Send OTP</button>
+                </div>
+                <div id="amStep2" style="display: none;">
+                    <label class="form-label mt-3">Enter 6-digit OTP</label>
+                    <input type="text" id="amOtp" inputmode="numeric" maxlength="6"
+                           class="form-control mb-3 text-center" style="letter-spacing: 10px; font-size: 22px;" />
+                    <button type="button" class="btn btn-primary w-100 py-2" onclick="addMobileVerify()">Verify &amp; sign in</button>
+                </div>
+                <div id="amMsg" class="small fw-bold mt-3 text-center"></div>
+                <div class="text-center mt-3 small"><a href="#" onclick="showAuthTab('login'); return false;">Back to sign in</a></div>
             </div>
         </div>
     </section>
@@ -158,11 +205,12 @@
                 const map = {
                     login: ['boxLogin', 'btnSignIn'],
                     otp: ['boxOtp', 'btnOtp'],
-                    register: ['boxRegister', 'btnRegister']
+                    register: ['boxRegister', 'btnRegister'],
+                    addmobile: ['boxAddMobile', null]
                 };
                 for (const [key, [box, btn]] of Object.entries(map)) {
                     document.getElementById(box).style.display = key === tab ? 'block' : 'none';
-                    document.getElementById(btn).classList.toggle('active', key === tab);
+                    if (btn) document.getElementById(btn).classList.toggle('active', key === tab);
                 }
             }
 
@@ -241,6 +289,121 @@
                 } catch (e) {
                     setOtpMsg(e.message, false);
                 }
+            }
+
+            // ---------------- REGISTER (OTP) ----------------
+            function setRegMsg(text, ok) {
+                const el = document.getElementById('regMsg');
+                el.textContent = text;
+                el.className = 'small fw-bold mt-3 text-center ' + (ok ? 'text-success' : 'text-danger');
+            }
+
+            let regCountdown;
+            function startRegCountdown(sec) {
+                const info = document.getElementById('regResendInfo');
+                const link = document.getElementById('regResendLink');
+                link.style.display = 'none';
+                clearInterval(regCountdown);
+                regCountdown = setInterval(() => {
+                    if (sec <= 0) {
+                        clearInterval(regCountdown);
+                        info.textContent = '';
+                        link.style.display = 'inline';
+                    } else {
+                        info.textContent = 'Resend OTP in ' + sec-- + 's';
+                    }
+                }, 1000);
+            }
+
+            function regBack() {
+                document.getElementById('regStep2').style.display = 'none';
+                document.getElementById('regStep1').style.display = 'block';
+                setRegMsg('', true);
+            }
+
+            async function registerSendOtp() {
+                const form = document.getElementById('regForm');
+                if (!form.reportValidity()) return;
+                const btn = document.getElementById('btnRegSend');
+                btn.disabled = true;
+                try {
+                    const res = await postForm('/Home/RegisterSendOtp', {
+                        fullName: document.getElementById('regName').value,
+                        email: document.getElementById('regEmail').value,
+                        mobile: document.getElementById('regMobile').value,
+                        dob: document.getElementById('regDob').value,
+                        gender: document.getElementById('regGender').value,
+                        sport: document.getElementById('regSport').value,
+                        password: document.getElementById('regPass').value
+                    });
+                    setRegMsg(res.message, res.success);
+                    if (res.success) {
+                        document.getElementById('regMobileShow').textContent = '+91 ' + document.getElementById('regMobile').value.trim();
+                        document.getElementById('regStep1').style.display = 'none';
+                        document.getElementById('regStep2').style.display = 'block';
+                        document.getElementById('regOtp').value = '';
+                        document.getElementById('regOtp').focus();
+                        startRegCountdown(30);
+                    }
+                } catch (e) {
+                    setRegMsg(e.message, false);
+                }
+                btn.disabled = false;
+            }
+
+            async function registerVerify() {
+                const otp = document.getElementById('regOtp').value.trim();
+                try {
+                    const res = await postForm('/Home/RegisterVerify', {
+                        mobile: document.getElementById('regMobile').value.trim(), otp
+                    });
+                    if (res.success) window.location.href = res.redirectUrl;
+                    else setRegMsg(res.message, false);
+                } catch (e) {
+                    setRegMsg(e.message, false);
+                }
+            }
+
+            // ---------------- ADD MOBILE (purane players) ----------------
+            function setAmMsg(text, ok) {
+                const el = document.getElementById('amMsg');
+                el.textContent = text;
+                el.className = 'small fw-bold mt-3 text-center ' + (ok ? 'text-success' : 'text-danger');
+            }
+
+            async function addMobileSend() {
+                const mobile = document.getElementById('amMobile').value.trim();
+                const btn = document.getElementById('btnAmSend');
+                btn.disabled = true;
+                try {
+                    const res = await postForm('/Home/AddMobileSendOtp', { mobile });
+                    setAmMsg(res.message, res.success);
+                    if (res.success) {
+                        document.getElementById('amStep2').style.display = 'block';
+                        document.getElementById('amOtp').focus();
+                    }
+                } catch (e) {
+                    setAmMsg(e.message, false);
+                }
+                btn.disabled = false;
+            }
+
+            async function addMobileVerify() {
+                const mobile = document.getElementById('amMobile').value.trim();
+                const otp = document.getElementById('amOtp').value.trim();
+                try {
+                    const res = await postForm('/Home/AddMobileVerify', { mobile, otp });
+                    if (res.success) window.location.href = res.redirectUrl;
+                    else setAmMsg(res.message, false);
+                } catch (e) {
+                    setAmMsg(e.message, false);
+                }
+            }
+
+            // Server ne bola mobile chahiye -> seedha wahi panel kholo
+            @if (ViewBag.NeedMobile == true)
+            {
+                <text>showAuthTab('addmobile');</text>
             }
     </script>
 }

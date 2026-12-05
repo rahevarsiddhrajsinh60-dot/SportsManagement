@@ -18,6 +18,12 @@
     Your events, payments and matches at a glance.
 </p>
 
+<form method="get" action="/Player/Directory" class="d-flex gap-2 mb-4" style="max-width: 560px;">
+    <input type="text" name="q" class="form-control" placeholder="Find players by name..." />
+    <button class="btn btn-primary fw-bold" type="submit"><i class="bi bi-search"></i></button>
+    <a href="/Player/Directory" class="btn btn-outline-secondary text-nowrap">All players</a>
+</form>
+
 @if (Model.LiveMatches.Any())
 {
     foreach (var lm in Model.LiveMatches)
@@ -97,6 +103,7 @@
                 <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
                         <a href="/PlayerEvents/Details/@e.EventId" class="fw-bold text-decoration-none">@e.Title</a>
+                        <a href="/Fixtures/Index?eventId=@e.EventId" class="small ms-2 text-decoration-none"><i class="bi bi-diagram-3"></i> Fixtures</a>
                         <div class="sub-sm">
                             @e.Sport &bull; @e.EventDate.ToString("dd MMM yyyy, hh:mm tt") &bull; @e.Venue
                         </div>

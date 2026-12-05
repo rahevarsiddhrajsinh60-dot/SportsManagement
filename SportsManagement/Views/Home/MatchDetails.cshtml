@@ -138,7 +138,7 @@
                             <option value="">-- Select Player --</option>
                             @foreach (var p in players)
                             {
-                                <option value="@p.PlayerId">@(p.FullName ?? p.Email) (@(p.Sport ?? "General"))</option>
+                                <option value="@p.PlayerId">@(p.FullName ?? SportsManagement.Services.Privacy.MaskEmail(p.Email)) (@(p.Sport ?? "General"))</option>
                             }
                         </select>
                     </div>

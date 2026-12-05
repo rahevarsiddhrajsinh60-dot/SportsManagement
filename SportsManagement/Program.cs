@@ -9,6 +9,10 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<SportsManagement.Services.INotificationService,
                            SportsManagement.Services.NotificationService>();
 
+// Automated reminders (Phase C)
+builder.Services.AddScoped<ReminderRunner>();
+builder.Services.AddHostedService<ReminderBackgroundService>();
+
 // Database Connection
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

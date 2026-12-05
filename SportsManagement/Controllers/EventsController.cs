@@ -374,7 +374,7 @@ namespace SportsManagement.Controllers
                         players.TryGetValue(m.PlayerId, out var mp);
                         bool cap = team != null && team.CaptainPlayerId == m.PlayerId;
                         row.Members.Add((mp?.FullName ?? "Player") + (cap ? " (Captain)" : ""));
-                        if (cap) { row.Email = mp?.Email; row.Mobile = mp?.Mobile; }
+                        if (cap) { row.Email = Privacy.MaskEmail(mp?.Email); row.Mobile = Privacy.MaskMobile(mp?.Mobile); }
                     }
                 }
                 else
@@ -383,8 +383,8 @@ namespace SportsManagement.Controllers
                     if (r.PlayerId != null) players.TryGetValue(r.PlayerId.Value, out p);
                     row.Kind = "Player";
                     row.Name = p?.FullName ?? "Player";
-                    row.Email = p?.Email;
-                    row.Mobile = p?.Mobile;
+                    row.Email = Privacy.MaskEmail(p?.Email);
+                    row.Mobile = Privacy.MaskMobile(p?.Mobile);
                 }
                 rows.Add(row);
             }

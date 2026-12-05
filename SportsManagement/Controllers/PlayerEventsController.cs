@@ -510,6 +510,14 @@ namespace SportsManagement.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Pay(int id, string? method)
         {
+            // Stripe set hai to demo payment band: seedha POST karke "Paid" nahi bana sakte
+            var cfg = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+            if (!string.IsNullOrWhiteSpace(cfg["Stripe:SecretKey"]))
+            {
+                TempData["Error"] = "Please pay with the secure Stripe checkout.";
+                return RedirectToAction("Pay", new { id });
+            }
+
             var player = GetCurrentPlayer();
             if (player == null) return RedirectToAction("Login", "Home");
 

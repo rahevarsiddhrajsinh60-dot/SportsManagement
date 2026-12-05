@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Notifications";
     var role = ViewBag.Role as string;
-    var back = role == "Player" ? "/Home/PlayerDashboard"
+    var back = role == "Player" ? "/Player/Dashboard"
              : role == "Organizer" ? "/Home/OrganizerDashboard" : "/Home/Index";
     var items = Model?.ToList() ?? new List<SportsManagement.Models.Notification>();
     var unreadCount = items.Count(n => !n.IsRead);

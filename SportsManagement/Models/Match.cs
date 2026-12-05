@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SportsManagement.Models
 {
@@ -25,5 +25,9 @@ namespace SportsManagement.Models
         public string? Winner { get; set; }
         public string? ResultDescription { get; set; }
         public string? Status { get; set; } = "Scheduled";
+
+        // Phase E: auto fixtures (hand se banaye matches me ye khali rehte hain)
+        public string? Stage { get; set; }     // "Round 1", "Quarter Final", "Semi Final", "Final"
+        public int? RoundNo { get; set; }      // 1, 2, 3 ...
     }
 }

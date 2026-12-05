@@ -259,6 +259,10 @@
                                         <td><span class="@BadgeClass(e.Status)">@e.Status</span></td>
                                         <td class="text-nowrap">
                                             <a href="/Events/Details/@e.Id" class="btn btn-sm btn-outline-primary">View</a>
+                                            @if (e.Status == "Approved" || e.Status == "Completed")
+                                            {
+                                                <a href="/Fixtures/Index?eventId=@e.Id" class="btn btn-sm btn-outline-secondary">Fixtures</a>
+                                            }
                                             @if (e.Status == "Pending" || e.Status == "Rejected")
                                             {
                                                 <a href="/Events/Edit/@e.Id" class="btn btn-sm btn-outline-secondary">Edit</a>

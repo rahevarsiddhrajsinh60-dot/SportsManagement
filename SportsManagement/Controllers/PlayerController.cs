@@ -1,5 +1,6 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SportsManagement.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace SportsManagement.Controllers
 {
@@ -445,15 +446,91 @@ namespace SportsManagement.Controllers
             var player = _context.Players.FirstOrDefault(p => p.PlayerId == id);
             if (player == null) return NotFound();
 
+            // Doosre player ka profile: email, mobile, DOB, password kabhi nahi bhejte (view kuch bhi print kare)
             var vm = new PlayerPublicVm
             {
-                P = player,
+                P = new Player
+                {
+                    PlayerId = player.PlayerId,
+                    FullName = player.FullName,
+                    Sport = player.Sport,
+                    Role = player.Role,
+                    TeamId = player.TeamId,
+                    TotalRuns = player.TotalRuns,
+                    TotalWickets = player.TotalWickets,
+                    MatchesPlayed = player.MatchesPlayed
+                },
                 IsMe = player.PlayerId == me.PlayerId,
                 EventsJoined = _context.EventRegistrations.Count(r => r.PlayerId == id)
             };
             if (TeamLabels(new List<Player> { player }).TryGetValue(id, out var names))
                 vm.Teams = names.Split(", ", StringSplitOptions.RemoveEmptyEntries).ToList();
 
+            return View(vm);
+        }
+
+        // =========================================================
+        // PLAYER DIRECTORY: search + filters (koi contact detail nahi)
+        // =========================================================
+        [HttpGet]
+        public IActionResult Directory(string? q, string? sport, string? role, string? team, string? sort, int page = 1)
+        {
+            var me = GetCurrentPlayer();
+            if (me == null) return RedirectToAction("Login", "Home");
+
+            q = (q ?? "").Trim();
+            sport = (sport ?? "").Trim();
+            role = (role ?? "").Trim();
+            team = (team ?? "").Trim();
+            sort = (sort ?? "name").Trim().ToLower();
+            if (page < 1) page = 1;
+
+            var query = _context.Players.AsNoTracking()
+                .Where(p => p.FullName != null && p.FullName != "");
+
+            if (q.Length > 0) query = query.Where(p => p.FullName!.Contains(q));
+            if (sport.Length > 0) query = query.Where(p => p.Sport == sport);
+            if (role.Length > 0) query = query.Where(p => p.Role == role);
+            if (team.Length > 0)
+            {
+                var tIds = _context.Teams.Where(t => t.TeamName == team).Select(t => t.TeamId).ToList();
+                var byMember = _context.TeamMembers.Where(m => tIds.Contains(m.TeamId)).Select(m => m.PlayerId).ToList();
+                query = query.Where(p => (p.TeamId != null && tIds.Contains(p.TeamId.Value)) || byMember.Contains(p.PlayerId));
+            }
+
+            query = sort == "runs" ? query.OrderByDescending(p => p.TotalRuns).ThenBy(p => p.FullName)
+                  : sort == "wickets" ? query.OrderByDescending(p => p.TotalWickets).ThenBy(p => p.FullName)
+                  : query.OrderBy(p => p.FullName);
+
+            const int pageSize = 12;
+            int total = query.Count();
+            int pages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+            if (page > pages) page = pages;
+
+            var found = query.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            var labels = TeamLabels(found);
+
+            var vm = new PlayerDirectoryVm
+            {
+                Q = q, Sport = sport, Role = role, Team = team, Sort = sort,
+                Page = page, Pages = pages, Total = total,
+                Items = found.Select(p => new PlayerDirectoryCard
+                {
+                    Id = p.PlayerId,
+                    Name = p.FullName!,
+                    Sport = p.Sport,
+                    Role = p.Role,
+                    Teams = labels.TryGetValue(p.PlayerId, out var tl) ? tl : null,
+                    Runs = p.TotalRuns,
+                    Wickets = p.TotalWickets,
+                    IsMe = p.PlayerId == me.PlayerId
+                }).ToList(),
+                Sports = _context.Players.Where(p => p.Sport != null && p.Sport != "")
+                    .Select(p => p.Sport!).Distinct().OrderBy(s => s).ToList(),
+                Roles = _context.Players.Where(p => p.Role != null && p.Role != "")
+                    .Select(p => p.Role!).Distinct().OrderBy(s => s).ToList(),
+                Teams = _context.Teams.Select(t => t.TeamName).Distinct().OrderBy(s => s).Take(100).ToList()
+            };
             return View(vm);
         }
 
@@ -601,6 +678,34 @@ namespace SportsManagement.Controllers
         public Player P { get; set; } = new Player();
         public bool IsMe { get; set; }
         public int EventsJoined { get; set; }
+        public List<string> Teams { get; set; } = new List<string>();
+    }
+
+    public class PlayerDirectoryCard
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string? Sport { get; set; }
+        public string? Role { get; set; }
+        public string? Teams { get; set; }
+        public int Runs { get; set; }
+        public int Wickets { get; set; }
+        public bool IsMe { get; set; }
+    }
+
+    public class PlayerDirectoryVm
+    {
+        public string Q { get; set; } = "";
+        public string Sport { get; set; } = "";
+        public string Role { get; set; } = "";
+        public string Team { get; set; } = "";
+        public string Sort { get; set; } = "name";
+        public int Page { get; set; } = 1;
+        public int Pages { get; set; } = 1;
+        public int Total { get; set; }
+        public List<PlayerDirectoryCard> Items { get; set; } = new List<PlayerDirectoryCard>();
+        public List<string> Sports { get; set; } = new List<string>();
+        public List<string> Roles { get; set; } = new List<string>();
         public List<string> Teams { get; set; } = new List<string>();
     }
 }

@@ -29,6 +29,18 @@
     <div class="alert alert-danger">@TempData["Error"]</div>
 }
 
+@if (eventsList.Any())
+{
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4 fade-in-up">
+        <span class="small fw-bold text-muted me-1"><i class="bi bi-diagram-3"></i> Fixtures &amp; standings:</span>
+        @foreach (var fe in eventsList.Where(x => x.Status == "Approved" || x.Status == "Completed").Take(8))
+        {
+            <a href="/Fixtures/Index?eventId=@fe.Id" class="btn btn-sm btn-outline-primary rounded-pill">@fe.Title</a>
+        }
+        <a href="/Fixtures/Index" class="btn btn-sm btn-light border rounded-pill">All events</a>
+    </div>
+}
+
 <!-- Tabs for Match Status -->
 <ul class="nav nav-pills mb-4 fade-in-up" style="animation-delay: 0.1s;">
     <li class="nav-item me-2">
@@ -98,7 +110,7 @@
 
                                 <div class="text-start ms-4">
                                     <h5 class="fw-bold mb-0">@(m.TeamB ?? "Team B")</h5>
-                                    <span class="text-muted small">@(m.TournamentName ?? "Friendly")</span>
+                                    <span class="text-muted small">@(m.TournamentName ?? "Friendly")@(string.IsNullOrWhiteSpace(m.Stage) ? "" : " • " + m.Stage)</span>
                                     @if (!string.IsNullOrWhiteSpace(m.TeamBScore))
                                     {
                                         <div class="fw-bolder text-primary mt-1">@m.TeamBScore</div>

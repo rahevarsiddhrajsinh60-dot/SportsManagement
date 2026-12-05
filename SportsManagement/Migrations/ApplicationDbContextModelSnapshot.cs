@@ -196,7 +196,13 @@ namespace SportsManagement.Migrations
                     b.Property<string>("ResultDescription")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("RoundNo")
+                        .HasColumnType("int");
+
                     b.Property<string>("Sport")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Stage")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Status")
