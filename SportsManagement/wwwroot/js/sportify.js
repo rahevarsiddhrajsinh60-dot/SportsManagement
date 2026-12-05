@@ -116,6 +116,14 @@
         stage.addEventListener('pointerleave', function () { t.style.animation = ''; t.style.transform = ''; });
     }
 
+    /* ---- modals: move to <body> when they open ----
+       .sf-main has its own stacking layer (z-index:1), so a modal inside it would sit
+       UNDER Bootstrap's backdrop (which lives in <body>) and nothing could be clicked. */
+    document.addEventListener('show.bs.modal', function (e) {
+        var m = e.target;
+        if (m && m.parentNode !== document.body) document.body.appendChild(m);
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
         paintThemeIcon();
         setupFilter();

@@ -35,18 +35,19 @@
     </div>
 
     <div class="col-md-4">
-        <label class="form-label">Starts</label>
-        <input asp-for="EventDate" type="datetime-local" class="form-control" />
+        <input type="date" id="EventDate" name="EventDate"
+               value="@Model.EventDate.ToString("yyyy-MM-dd")" class="form-control" />
+
         <span asp-validation-for="EventDate" class="text-danger small"></span>
     </div>
     <div class="col-md-4">
-        <label class="form-label">Ends <span style="font-weight:500">(blank = +2 hours)</span></label>
-        <input asp-for="EndDate" type="datetime-local" class="form-control" />
+        <input type="date" id="EndDate" name="EndDate"
+               value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" class="form-control" />
         <span asp-validation-for="EndDate" class="text-danger small"></span>
     </div>
     <div class="col-md-4">
-        <label class="form-label">Registration deadline</label>
-        <input asp-for="RegistrationDeadline" type="datetime-local" class="form-control" />
+        <input type="date" id="RegistrationDeadline" name="RegistrationDeadline"
+               value="@Model.RegistrationDeadline.ToString("yyyy-MM-dd")" class="form-control" />
         <span asp-validation-for="RegistrationDeadline" class="text-danger small"></span>
     </div>
 

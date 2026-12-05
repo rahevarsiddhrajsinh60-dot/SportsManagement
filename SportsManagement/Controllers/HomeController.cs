@@ -21,6 +21,7 @@ namespace SportsManagement.Controllers
         private readonly OtpService _otp;
         private readonly INotificationService _notify;
         private readonly PasswordHasher<Player> _hasher = new PasswordHasher<Player>();
+        private readonly PasswordHasher<Organizer> _coachHasher = new PasswordHasher<Organizer>();
 
         public HomeController(ApplicationDbContext context, ILogger<HomeController> logger,
                               OtpService otp, INotificationService notify)
@@ -186,18 +187,56 @@ namespace SportsManagement.Controllers
         }
 
         [HttpPost]
-        public IActionResult AddPlayer(Player player)
+        public async Task<IActionResult> AddPlayer(Player player)
         {
             if (!IsAdmin()) return RedirectToAction("Login");
+
+            // Error aane par form dobara dikhana hai, isliye teams hamesha chahiye
+            void LoadTeams()
+            {
+                try { ViewBag.Teams = _context.Teams.ToList(); }
+                catch { ViewBag.Teams = new List<Team>(); }
+            }
+
+            IActionResult Fail(string message)
+            {
+                ViewBag.Error = message;
+                LoadTeams();
+                return View(player);
+            }
+
             try
             {
+                player.FullName = (player.FullName ?? "").Trim();
+                player.Email = string.IsNullOrWhiteSpace(player.Email) ? null : player.Email.Trim().ToLower();
+                player.Role = "Player";   // form se koi aur role nahi aa sakta
+
+                if (player.FullName.Length < 2 || player.FullName.Length > 80)
+                    return Fail("Name must be between 2 and 80 characters.");
+                if (player.Email != null && (player.Email.Length > 100 || !IsValidEmail(player.Email)))
+                    return Fail("Enter a valid email address or leave it blank.");
+                if (player.TotalRuns < 0 || player.TotalWickets < 0)
+                    return Fail("Runs and wickets cannot be negative.");
+                if (player.Email != null && await EmailInUseAsync(player.Email))
+                    return Fail("This email is already registered.");
+
                 if (!string.IsNullOrEmpty(player.Password))
                     player.Password = _hasher.HashPassword(player, player.Password);
+
                 _context.Players.Add(player);
-                _context.SaveChanges();
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] = player.FullName + " was added to the roster.";
+                return RedirectToAction("Players");
             }
-            catch { }
-            return RedirectToAction("Index");
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AddPlayer failed");
+                var isDev = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
+                return Fail(isDev
+                    ? "Could not save the player: " + (ex.InnerException ?? ex).Message
+                    : "Could not save the player. Please try again.");
+            }
         }
 
         [HttpGet]
@@ -347,6 +386,26 @@ namespace SportsManagement.Controllers
             }
             catch { }
 
+            // ---- Database me registered organizer (Coaches table) ----
+            try
+            {
+                var organizer = _context.Organizer
+                    .Where(o => o.IsActive && o.Email == email)
+                    .ToList()
+                    .FirstOrDefault(o => !string.IsNullOrEmpty(o.Password)
+                        && _coachHasher.VerifyHashedPassword(o, o.Password!, password) != PasswordVerificationResult.Failed);
+
+                if (organizer != null)
+                {
+                    SignInOrganizer(organizer);
+                    return RedirectToAction("OrganizerDashboard");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Organizer login failed");
+            }
+
             ViewBag.Error = "Invalid Email or Password!";
             return View();
         }
@@ -361,98 +420,6 @@ namespace SportsManagement.Controllers
             if (digits.Length == 12 && digits.StartsWith("91")) digits = digits.Substring(2);
 
             return (digits.Length == 10 && "6789".Contains(digits[0])) ? digits : null;
-        }
-
-        // STEP 1 of OTP login: user enters mobile number -> OTP is generated
-        [HttpPost]
-        public async Task<IActionResult> SendOtp(string mobile)
-        {
-            try
-            {
-                var m = NormalizeMobile(mobile);
-                if (m == null)
-                    return Json(new { success = false, message = "Enter a valid 10-digit mobile number." });
-
-                // NOTE: "Coaches" table = Organizers (table ka naam abhi nahi badla, migration safe rakhne ke liye)
-                var isRegistered = await _context.Coaches.AnyAsync(c => c.Mobile == m && c.IsActive)
-                                || await _context.Players.AnyAsync(p => p.Mobile == m);
-
-                // Development me saaf bata do ki number registered nahi hai (Production me same reply)
-                if (!isRegistered && HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
-                    return Json(new { success = false, message = "This mobile number is not registered. Please use the Register tab first." });
-
-                string? demoCode = null;
-                string? demoMessage = null;
-                if (isRegistered)
-                {
-                    var result = await _otp.SendAsync(m);
-                    if (!result.ok)
-                        return Json(new { success = false, message = result.message });
-
-                    demoCode = result.demoCode;      // only filled in Development + DemoMode
-                    demoMessage = result.message;
-                }
-
-                // Same reply for registered and unregistered numbers (except in Development)
-                return Json(new
-                {
-                    success = true,
-                    message = demoMessage != null && (demoCode != null || HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
-                                ? demoMessage
-                                : "If this number is registered, an OTP has been sent.",
-                    demoOtp = demoCode
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "SendOtp failed");
-                return Json(new { success = false, message = ErrorText(ex) });
-            }
-        }
-
-        // STEP 2 of OTP login: user enters OTP -> login as Organizer or Player
-        [HttpPost]
-        public async Task<IActionResult> VerifyOtp(string mobile, string otp)
-        {
-            try
-            {
-                var m = NormalizeMobile(mobile);
-                if (m == null || string.IsNullOrWhiteSpace(otp))
-                    return Json(new { success = false, message = "Invalid request." });
-
-                // "coach" variable = Organizer record (Coaches table)
-                var coach = await _context.Coaches.FirstOrDefaultAsync(c => c.Mobile == m && c.IsActive);
-                Player? player = null;
-                if (coach == null)
-                    player = await _context.Players.FirstOrDefaultAsync(p => p.Mobile == m);
-
-                if ((coach == null && player == null) || !await _otp.VerifyAsync(m, otp.Trim()))
-                    return Json(new { success = false, message = "Invalid or expired OTP." });
-
-                HttpContext.Session.Clear();
-
-                if (coach != null)
-                {
-                    HttpContext.Session.SetString("Role", "Organizer");
-                    HttpContext.Session.SetInt32("OrganizerId", coach.CoachId);
-                    HttpContext.Session.SetString("OrganizerName", coach.FullName);
-                    // Har organizer ka apna email (purane records ke liye demo email fallback)
-                    var orgEmail = string.IsNullOrWhiteSpace(coach.Email) ? "organizer@college.edu" : coach.Email.Trim().ToLower();
-                    HttpContext.Session.SetString("UserEmail", orgEmail);
-                    return Json(new { success = true, redirectUrl = Url.Action("OrganizerDashboard") });
-                }
-
-                HttpContext.Session.SetString("Role", "Player");
-                HttpContext.Session.SetInt32("PlayerId", player!.PlayerId);
-                HttpContext.Session.SetString("PlayerName", player.FullName ?? "Player");
-                HttpContext.Session.SetString("UserEmail", player.Email ?? "");
-                return Json(new { success = true, redirectUrl = Url.Action("Dashboard", "Player") });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "VerifyOtp failed");
-                return Json(new { success = false, message = ErrorText(ex) });
-            }
         }
 
         // In Development the real error is shown on the page; in production only a generic text
@@ -471,7 +438,7 @@ namespace SportsManagement.Controllers
         private async Task<bool> MobileInUseAsync(string m)
         {
             return await _context.Players.AnyAsync(p => p.Mobile == m)
-                || await _context.Coaches.AnyAsync(c => c.Mobile == m);
+                || await _context.Organizer.AnyAsync(c => c.Mobile == m);
         }
 
         private async Task<bool> EmailInUseAsync(string email)
@@ -479,7 +446,7 @@ namespace SportsManagement.Controllers
             var e = email.ToLower();
             return ReservedEmails.Contains(e)
                 || await _context.Players.AnyAsync(p => p.Email != null && p.Email.ToLower() == e)
-                || await _context.Coaches.AnyAsync(c => c.Email != null && c.Email.ToLower() == e);
+                || await _context.Organizer.AnyAsync(c => c.Email != null && c.Email.ToLower() == e);
         }
 
         private static bool IsValidEmail(string email)
@@ -498,6 +465,17 @@ namespace SportsManagement.Controllers
             HttpContext.Session.SetString("UserEmail", player.Email ?? "");
         }
 
+        // Organizer ko login karata hai (Login jaisi hi session keys)
+        private void SignInOrganizer(Organizer coach)
+        {
+            HttpContext.Session.Clear();
+            HttpContext.Session.SetString("Role", "Organizer");
+            HttpContext.Session.SetInt32("OrganizerId", coach.CoachId);
+            HttpContext.Session.SetString("OrganizerName", coach.FullName);
+            var orgEmail = string.IsNullOrWhiteSpace(coach.Email) ? "organizer@college.edu" : coach.Email.Trim().ToLower();
+            HttpContext.Session.SetString("UserEmail", orgEmail);
+        }
+
         // OtpService ka result Json me badalta hai
         private IActionResult OtpJson((bool ok, string message, string? demoCode) result)
         {
@@ -513,9 +491,10 @@ namespace SportsManagement.Controllers
         }
 
         // STEP 1: form check + OTP bhejna (account abhi nahi banta)
+        // role = "Player" ya "Organizer". Admin public Register se kabhi nahi ban sakta.
         [HttpPost]
         public async Task<IActionResult> RegisterSendOtp(string fullName, string email, string mobile, DateTime dob,
-                                                         string gender, string sport, string password)
+                                                         string gender, string sport, string password, string? role = null)
         {
             try
             {
@@ -524,7 +503,14 @@ namespace SportsManagement.Controllers
                 password = password ?? "";
                 gender = string.IsNullOrWhiteSpace(gender) ? "Male" : gender.Trim();
                 sport = (sport ?? "").Trim();
+                role = (role ?? "Player").Trim();
 
+                // Role whitelist: browser kuch bhi bheje, sirf Player ya Organizer chalega
+                bool isOrganizer = role.Equals("Organizer", StringComparison.OrdinalIgnoreCase);
+                if (!isOrganizer && !role.Equals("Player", StringComparison.OrdinalIgnoreCase))
+                    return Json(new { success = false, message = "Please choose Player or Organizer." });
+
+                // Common checks (dono roles ke liye)
                 if (fullName.Length < 2 || fullName.Length > 80)
                     return Json(new { success = false, message = "Name must be between 2 and 80 characters." });
                 if (email.Length > 100 || !IsValidEmail(email))
@@ -536,10 +522,15 @@ namespace SportsManagement.Controllers
 
                 if (password.Length < 6 || password.Length > 100)
                     return Json(new { success = false, message = "Password must be at least 6 characters." });
-                if (dob == default || dob > DateTime.Today.AddYears(-5) || dob.Year < 1950)
-                    return Json(new { success = false, message = "Enter a valid date of birth." });
-                if (gender != "Male" && gender != "Female" && gender != "Other") gender = "Male";
-                if (sport.Length > 40) sport = sport.Substring(0, 40);
+
+                // Player-only checks (Organizer ke liye DOB/gender/sport nahi chahiye)
+                if (!isOrganizer)
+                {
+                    if (dob == default || dob > DateTime.Today.AddYears(-5) || dob.Year < 1950)
+                        return Json(new { success = false, message = "Enter a valid date of birth." });
+                    if (gender != "Male" && gender != "Female" && gender != "Other") gender = "Male";
+                    if (sport.Length > 40) sport = sport.Substring(0, 40);
+                }
 
                 if (await MobileInUseAsync(m))
                     return Json(new { success = false, message = "This mobile number is already registered. Please sign in." });
@@ -550,16 +541,20 @@ namespace SportsManagement.Controllers
                 if (!result.ok)
                     return Json(new { success = false, message = result.message });
 
-                // Password turant hash karke session me rakhte hain (plain text kahin save nahi hota)
+                // Data session me rakhte hain; account OTP verify hone ke baad hi banega.
+                // Player ka password turant hash hota hai (plain text kahin save nahi hota).
                 var pending = new PendingRegistration
                 {
+                    Role = isOrganizer ? "Organizer" : "Player",
                     FullName = fullName,
                     Email = email,
                     Mobile = m,
                     Dob = dob,
                     Gender = gender,
                     Sport = sport,
-                    PasswordHash = _hasher.HashPassword(new Player(), password),
+                    PasswordHash = isOrganizer
+                        ? _coachHasher.HashPassword(new Organizer(), password)
+                        : _hasher.HashPassword(new Player(), password),
                     CreatedUtc = DateTime.UtcNow
                 };
                 HttpContext.Session.SetString("PendingReg", JsonSerializer.Serialize(pending));
@@ -604,6 +599,33 @@ namespace SportsManagement.Controllers
                     return Json(new { success = false, message = "This mobile or email is already registered. Please sign in." });
                 }
 
+                // ---- Organizer: Coaches table me record banta hai ----
+                if (string.Equals(pending.Role, "Organizer", StringComparison.OrdinalIgnoreCase))
+                {
+                    var organizer = new Organizer
+                    {
+                        FullName = pending.FullName,
+                        Email = pending.Email,
+                        Mobile = m,
+                        Password = pending.PasswordHash,
+                        IsActive = true
+                    };
+                    _context.Organizer.Add(organizer);
+                    await _context.SaveChangesAsync();
+
+                    SignInOrganizer(organizer);
+
+                    try
+                    {
+                        await _notify.NotifyAsync(pending.Email, "Welcome to Sportify",
+                            "Your organizer account is ready. You can now create and manage events.");
+                    }
+                    catch { }
+
+                    return Json(new { success = true, redirectUrl = Url.Action("OrganizerDashboard") });
+                }
+
+                // ---- Player: Players table me record banta hai ----
                 var player = new Player
                 {
                     FullName = pending.FullName,
@@ -1355,6 +1377,7 @@ namespace SportsManagement.Controllers
     // Register ke beech ka data (OTP verify hone tak session me rehta hai)
     public class PendingRegistration
     {
+        public string Role { get; set; } = "Player";   // Player | Organizer
         public string FullName { get; set; } = "";
         public string Email { get; set; } = "";
         public string Mobile { get; set; } = "";

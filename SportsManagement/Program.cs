@@ -47,9 +47,9 @@ if (app.Environment.IsDevelopment())
     {
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        if (!db.Coaches.Any())
+        if (!db.Organizer.Any())
         {
-            db.Coaches.Add(new Coach { FullName = "Vikram Desai", Mobile = "9876543210", IsActive = true });
+            db.Organizer.Add(new Organizer { FullName = "Vikram Desai", Mobile = "9876543210", IsActive = true });
             db.SaveChanges();
         }
     }
@@ -71,6 +71,14 @@ app.UseRouting();
 app.UseSession();          // must come before UseAuthorization
 app.UseAuthorization();
 app.MapStaticAssets();
+// "/Venues" aur "/Venues/Create" ... ke liye. Default route ka action PublicHome hai,
+// isliye bina is route ke "/Venues" 404 deta tha (VenuesController me PublicHome nahi hai).
+app.MapControllerRoute(
+    name: "venues",
+    pattern: "Venues/{action=Index}/{id?}",
+    defaults: new { controller = "Venues" })
+.WithStaticAssets();
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=PublicHome}/{id?}")

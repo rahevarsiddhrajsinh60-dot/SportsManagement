@@ -13,7 +13,7 @@ namespace SportsManagement.Models
         public DbSet<Match> Matches { get; set; }
 
         // Phone OTP login
-        public DbSet<Coach> Coaches { get; set; }
+        public DbSet<Organizer> Organizer { get; set; }
         public DbSet<OtpRequest> OtpRequests { get; set; }
 
         public DbSet<Notification> Notifications { get; set; }

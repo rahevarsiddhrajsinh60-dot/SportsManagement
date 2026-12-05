@@ -51,7 +51,6 @@
             <!-- SWITCH TABS -->
             <div class="d-flex gap-2 mb-4">
                 <button type="button" class="tab-btn active" id="btnSignIn" onclick="showAuthTab('login')">Sign in</button>
-                <button type="button" class="tab-btn" id="btnOtp" onclick="showAuthTab('otp')">Phone OTP</button>
                 <button type="button" class="tab-btn" id="btnRegister" onclick="showAuthTab('register')">Register</button>
             </div>
 
@@ -79,36 +78,18 @@
                 </div>
             </div>
 
-            <!-- 2. PHONE OTP LOGIN (Organizer & Player) -->
-            <div id="boxOtp" style="display: none;">
-                <div id="otpStep1">
-                    <label class="form-label">Registered mobile number</label>
-                    <div class="input-group mb-3">
-                        <span class="input-group-text">+91</span>
-                        <input type="tel" id="otpMobile" class="form-control" maxlength="10" placeholder="9876543210" />
-                    </div>
-                    <button type="button" id="btnSendOtp" class="btn btn-primary w-100 py-2" onclick="sendOtp()">Send OTP</button>
-                </div>
-
-                <div id="otpStep2" style="display: none;">
-                    <label class="form-label mt-3">Enter 6-digit OTP</label>
-                    <input type="text" id="otpCode" inputmode="numeric" maxlength="6"
-                           class="form-control mb-3 text-center" style="letter-spacing: 10px; font-size: 22px;" />
-                    <button type="button" class="btn btn-primary w-100 py-2" onclick="verifyOtp()">Verify &amp; sign in</button>
-                    <div class="text-center mt-3 small" style="color:var(--muted)">
-                        <span id="resendInfo"></span>
-                        <a href="#" id="resendLink" style="display: none;" onclick="sendOtp(); return false;">Resend OTP</a>
-                    </div>
-                </div>
-
-                <div id="otpMsg" class="small fw-bold mt-3 text-center"></div>
-            </div>
-
             <!-- 3. REGISTER (mobile OTP se verify hone ke baad account banta hai) -->
             <div id="boxRegister" style="display: none;">
                 <div id="regStep1">
                     <form id="regForm" onsubmit="return false;" autocomplete="off">
                         <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label">Register as</label>
+                                <select id="regRole" class="form-select" onchange="regRoleChanged()">
+                                    <option value="Player">Player</option>
+                                    <option value="Organizer">Organizer</option>
+                                </select>
+                            </div>
                             <div class="col-12">
                                 <label class="form-label">Full name</label>
                                 <input type="text" id="regName" class="form-control" placeholder="Rahul Patel" maxlength="80" required />
@@ -124,11 +105,11 @@
                                     <input type="tel" id="regMobile" class="form-control" maxlength="10" placeholder="9876543210" required />
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6 reg-player-only">
                                 <label class="form-label">Date of birth</label>
                                 <input type="date" id="regDob" class="form-control" required />
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6 reg-player-only">
                                 <label class="form-label">Gender</label>
                                 <select id="regGender" class="form-select">
                                     <option value="Male">Male</option>
@@ -136,7 +117,7 @@
                                     <option value="Other">Other</option>
                                 </select>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6 reg-player-only">
                                 <label class="form-label">Primary sport</label>
                                 <select id="regSport" class="form-select">
                                     <option value="Cricket">Cricket</option>
@@ -204,7 +185,6 @@
             function showAuthTab(tab) {
                 const map = {
                     login: ['boxLogin', 'btnSignIn'],
-                    otp: ['boxOtp', 'btnOtp'],
                     register: ['boxRegister', 'btnRegister'],
                     addmobile: ['boxAddMobile', null]
                 };
@@ -238,59 +218,6 @@
                 }
             }
 
-            function setOtpMsg(text, ok) {
-                const el = document.getElementById('otpMsg');
-                el.textContent = text;
-                el.className = 'small fw-bold mt-3 text-center ' + (ok ? 'text-success' : 'text-danger');
-            }
-
-            let countdown;
-            function startCountdown(sec) {
-                const info = document.getElementById('resendInfo');
-                const link = document.getElementById('resendLink');
-                link.style.display = 'none';
-                clearInterval(countdown);
-                countdown = setInterval(() => {
-                    if (sec <= 0) {
-                        clearInterval(countdown);
-                        info.textContent = '';
-                        link.style.display = 'inline';
-                    } else {
-                        info.textContent = 'Resend OTP in ' + sec-- + 's';
-                    }
-                }, 1000);
-            }
-
-            async function sendOtp() {
-                const mobile = document.getElementById('otpMobile').value.trim();
-                const btn = document.getElementById('btnSendOtp');
-                btn.disabled = true;
-                try {
-                    const res = await postForm('/Home/SendOtp', { mobile });
-                    setOtpMsg(res.message, res.success);
-                    if (res.success) {
-                        document.getElementById('otpStep2').style.display = 'block';
-                        document.getElementById('otpCode').focus();
-                        startCountdown(30);
-                    }
-                } catch (e) {
-                    setOtpMsg(e.message, false);
-                }
-                btn.disabled = false;
-            }
-
-            async function verifyOtp() {
-                const mobile = document.getElementById('otpMobile').value.trim();
-                const otp = document.getElementById('otpCode').value.trim();
-                try {
-                    const res = await postForm('/Home/VerifyOtp', { mobile, otp });
-                    if (res.success) window.location.href = res.redirectUrl;
-                    else setOtpMsg(res.message, false);
-                } catch (e) {
-                    setOtpMsg(e.message, false);
-                }
-            }
-
             // ---------------- REGISTER (OTP) ----------------
             function setRegMsg(text, ok) {
                 const el = document.getElementById('regMsg');
@@ -315,6 +242,14 @@
                 }, 1000);
             }
 
+            // Role badalne par Player-only fields chhupao/dikhao
+            // (hidden field par "required" ho to form validation block ho jata hai, isliye required bhi toggle hota hai)
+            function regRoleChanged() {
+                const isOrg = document.getElementById('regRole').value === 'Organizer';
+                document.querySelectorAll('.reg-player-only').forEach(el => el.style.display = isOrg ? 'none' : '');
+                document.getElementById('regDob').required = !isOrg;
+            }
+
             function regBack() {
                 document.getElementById('regStep2').style.display = 'none';
                 document.getElementById('regStep1').style.display = 'block';
@@ -327,15 +262,20 @@
                 const btn = document.getElementById('btnRegSend');
                 btn.disabled = true;
                 try {
-                    const res = await postForm('/Home/RegisterSendOtp', {
+                    const role = document.getElementById('regRole').value;
+                    const data = {
+                        role: role,
                         fullName: document.getElementById('regName').value,
                         email: document.getElementById('regEmail').value,
                         mobile: document.getElementById('regMobile').value,
-                        dob: document.getElementById('regDob').value,
-                        gender: document.getElementById('regGender').value,
-                        sport: document.getElementById('regSport').value,
                         password: document.getElementById('regPass').value
-                    });
+                    };
+                    if (role === 'Player') {
+                        data.dob = document.getElementById('regDob').value;
+                        data.gender = document.getElementById('regGender').value;
+                        data.sport = document.getElementById('regSport').value;
+                    }
+                    const res = await postForm('/Home/RegisterSendOtp', data);
                     setRegMsg(res.message, res.success);
                     if (res.success) {
                         document.getElementById('regMobileShow').textContent = '+91 ' + document.getElementById('regMobile').value.trim();

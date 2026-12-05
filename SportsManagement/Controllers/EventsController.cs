@@ -67,10 +67,16 @@ namespace SportsManagement.Controllers
                 ev.VenueId = null;
             }
 
-            // ---- End time ----
-            if (ev.EndDate == null) ev.EndDate = ev.EventDate.AddHours(2);
-            if (ev.EndDate <= ev.EventDate)
-                ModelState.AddModelError("EndDate", "End time must be after the start time.");
+            // ---- Dates: ab sirf date aati hai (time nahi) ----
+            // Event us din 00:00 se shuru hota hai. End date blank ho to wahi din.
+            // End date aur Registration deadline us din ke end (23:59:59) tak maane jate hain,
+            // taaki deadline wale din bhi registration khula rahe.
+            ev.EventDate = ev.EventDate.Date;
+            var lastDay = (ev.EndDate ?? ev.EventDate).Date;
+            if (lastDay < ev.EventDate)
+                ModelState.AddModelError("EndDate", "End date cannot be before the start date.");
+            ev.EndDate = lastDay.AddDays(1).AddSeconds(-1);
+            ev.RegistrationDeadline = ev.RegistrationDeadline.Date.AddDays(1).AddSeconds(-1);
 
             // ---- Venue slot clash ----
             if (ev.VenueId.HasValue && ev.EndDate > ev.EventDate)
@@ -78,7 +84,7 @@ namespace SportsManagement.Controllers
                 var clash = FindClash(ev.VenueId.Value, ev.EventDate, ev.EndDate.Value, ev.Id);
                 if (clash != null)
                     ModelState.AddModelError("VenueId",
-                        $"This venue is already booked for \"{clash.Title}\" ({clash.EventDate:dd MMM, hh:mm tt} to {(clash.EndDate ?? clash.EventDate.AddHours(2)):hh:mm tt}). Pick another venue or time.");
+                        $"This venue is already booked for \"{clash.Title}\" ({clash.EventDate:dd MMM yyyy} to {(clash.EndDate ?? clash.EventDate):dd MMM yyyy}). Pick another venue or date.");
             }
 
             // ---- Format ----
@@ -100,8 +106,8 @@ namespace SportsManagement.Controllers
                 ev.InviteCode = null;
             }
 
-            if (ev.EventDate <= DateTime.Now)
-                ModelState.AddModelError("EventDate", "Event date must be in the future.");
+            if (ev.EventDate <= DateTime.Today)
+                ModelState.AddModelError("EventDate", "Event date must be after today.");
 
             if (ev.RegistrationDeadline >= ev.EventDate)
                 ModelState.AddModelError("RegistrationDeadline", "Deadline must be before the event date.");
@@ -175,8 +181,8 @@ namespace SportsManagement.Controllers
 
             return View(new Event
             {
-                EventDate = DateTime.Now.AddDays(14),
-                RegistrationDeadline = DateTime.Now.AddDays(10),
+                EventDate = DateTime.Today.AddDays(14),
+                RegistrationDeadline = DateTime.Today.AddDays(10),
                 MaxParticipants = 16,
                 MinTeamSize = 5,
                 MaxTeamSize = 11
