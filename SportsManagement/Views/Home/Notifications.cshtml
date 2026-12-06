@@ -1,4 +1,4 @@
-﻿@model IEnumerable<SportsManagement.Models.Notification>
+@model IEnumerable<SportsManagement.Models.Notification>
 @{
     ViewData["Title"] = "Notifications";
     var role = ViewBag.Role as string;
@@ -7,17 +7,17 @@
     var items = Model?.ToList() ?? new List<SportsManagement.Models.Notification>();
     var unreadCount = items.Count(n => !n.IsRead);
 }
-<div class="container" style="max-width:820px">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div class="d-flex align-items-center gap-2">
-            <a href="@back" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
-            <span class="page-title"><i class="bi bi-bell-fill"></i> Notifications</span>
-            @if (unreadCount > 0)
-            {
-                <span class="badge bg-primary" id="notifUnreadBadge">@unreadCount unread</span>
-            }
+
+<div class="content-narrow">
+    <a href="@back" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Inbox</span>
+            <h1 class="mb-0"><span class="hl">Notifications</span>
+                @if (unreadCount > 0) { <span class="pill pill-volt align-middle ms-2" id="notifUnreadBadge">@unreadCount unread</span> }
+            </h1>
         </div>
-        <div class="d-flex gap-2">
+        <div class="page-actions">
             <a href="/Home/MarkAllRead" class="btn btn-primary btn-sm"><i class="bi bi-check2-all"></i> Mark all read</a>
             @if (items.Any())
             {
@@ -31,30 +31,29 @@
 
     @if (!items.Any())
     {
-        <div class="empty-box"><i class="bi bi-bell-slash"></i>You&rsquo;re all caught up. New updates will show up here.</div>
+        <div class="sp-card no-lift">
+            <div class="empty-state"><i class="bi bi-bell-slash"></i>You&rsquo;re all caught up. New updates will show up here.</div>
+        </div>
     }
     else
     {
-        <div class="list-group">
+        <div class="card no-lift">
             @foreach (var n in items)
             {
-                <div class="list-group-item @(n.IsRead ? "" : "border-primary")" data-search>
-                    <div class="d-flex justify-content-between align-items-start gap-3">
-                        <div class="flex-grow-1">
-                            <a href="/Home/OpenNotification/@n.Id" class="fw-bold text-decoration-none @(n.IsRead ? "text-reset" : "")">@n.Title</a>
-                            @if (!n.IsRead)
-                            {
-                                <span class="badge bg-primary ms-1">New</span>
-                            }
-                            <div class="small mt-1" style="color:var(--text-soft)">@n.Message</div>
+                <div class="notif @(n.IsRead ? "" : "unread")" data-search>
+                    <span class="n-ico"><i class="bi @(n.IsRead ? "bi-bell" : "bi-bell-fill")"></i></span>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between gap-3 flex-wrap">
+                            <a href="/Home/OpenNotification/@n.Id" class="n-title text-decoration-none">@n.Title</a>
+                            <span class="d-flex align-items-center gap-2 text-nowrap">
+                                <small class="n-time">@n.CreatedAt.ToString("dd MMM, hh:mm tt")</small>
+                                <form method="post" action="/Home/DeleteNotification/@n.Id" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-x-lg"></i></button>
+                                </form>
+                            </span>
                         </div>
-                        <div class="d-flex align-items-center gap-2 text-nowrap">
-                            <small class="text-muted">@n.CreatedAt.ToString("dd MMM, hh:mm tt")</small>
-                            <form method="post" action="/Home/DeleteNotification/@n.Id" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-x-lg"></i></button>
-                            </form>
-                        </div>
+                        <div class="small text-muted mt-1">@n.Message</div>
                     </div>
                 </div>
             }

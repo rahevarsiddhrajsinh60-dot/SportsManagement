@@ -11,69 +11,65 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Verify Ticket - SPORTIFY</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <partial name="_HeadAssets" />
     <style>
-        body { font-family: 'Inter', sans-serif; background: #e2e8f0; color: #0f172a; }
-        .box { max-width: 520px; margin: 30px auto; padding: 0 14px; }
-        .card { border: 0; border-radius: 16px; box-shadow: 0 10px 30px rgba(15, 23, 42, .12); }
-        .result { border-radius: 14px; padding: 18px; }
-        .ok { background: rgba(16, 185, 129, .12); border: 2px solid #10b981; }
-        .bad { background: rgba(239, 68, 68, .1); border: 2px solid #ef4444; }
-        .row-kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(100,116,139,.2); }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; }
+        .vbox { max-width: 540px; margin: 30px auto; padding: 0 14px; }
+        .vresult { border-radius: 16px; padding: 18px; }
+        .vresult.ok { background: var(--ok-soft); border: 2px solid var(--ok); }
+        .vresult.bad { background: var(--bad-soft); border: 2px solid var(--bad); }
+        .row-kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
         .row-kv:last-child { border-bottom: 0; }
-        .k { color: #64748b; font-size: 13px; }
+        .row-kv .k { color: var(--text-2); font-size: 13px; }
     </style>
 </head>
 <body>
-    <div class="box">
-        <div class="mb-3">
+    <div class="vbox">
+        <div class="mb-3 d-flex justify-content-between align-items-center">
             <a href="@back" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Dashboard</a>
+            <partial name="_ThemeToggle" />
         </div>
+        <div class="sp-card no-lift">
+            <span class="eyebrow">Entry check</span>
+            <h2 class="mb-1"><i class="bi bi-qr-code-scan" style="color:var(--accent-text)"></i> Verify <span class="hl">ticket</span></h2>
+            <p class="small mb-3" style="color:var(--text-2)">Enter the ticket code, or scan the QR on the player's ticket with your phone camera.</p>
 
-        <div class="card">
-            <div class="card-body p-4">
-                <h4 class="fw-bold mb-1"><i class="bi bi-qr-code-scan text-primary"></i> Verify ticket</h4>
-                <p class="text-muted small mb-3">Enter the ticket code, or scan the QR on the player's ticket with your phone camera.</p>
+            <form method="get" action="/Tickets/Verify" class="d-flex gap-2 mb-3">
+                <input type="text" name="code" value="@Model.Code" class="form-control text-uppercase"
+                       placeholder="SPT-001-0001-0001" autocomplete="off" />
+                <button type="submit" class="btn btn-primary">Check</button>
+            </form>
 
-                <form method="get" action="/Tickets/Verify" class="d-flex gap-2 mb-3">
-                    <input type="text" name="code" value="@Model.Code" class="form-control text-uppercase"
-                           placeholder="SPT-001-0001-0001" autocomplete="off" />
-                    <button type="submit" class="btn btn-primary">Check</button>
-                </form>
-
-                @if (Model.Searched)
-                {
-                    <div class="result @(Model.Valid ? "ok" : "bad")">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <i class="bi @(Model.Valid ? "bi-check-circle-fill text-success" : "bi-x-circle-fill text-danger") fs-3"></i>
-                            <div class="fw-bold fs-5">@(Model.Valid ? "VALID TICKET" : "NOT VALID")</div>
-                        </div>
-                        <div class="mb-2">@Model.Message</div>
-
-                        @if (!string.IsNullOrEmpty(Model.EventTitle))
-                        {
-                            <div class="row-kv"><span class="k">Event</span><b>@Model.EventTitle</b></div>
-                            @if (Model.EventDate != null)
-                            {
-                                <div class="row-kv"><span class="k">Date</span><b>@Model.EventDate.Value.ToString("dd MMM yyyy, hh:mm tt")</b></div>
-                            }
-                            <div class="row-kv"><span class="k">Participant</span><b>@Model.ParticipantName</b></div>
-                            @if (!string.IsNullOrEmpty(Model.TeamName))
-                            {
-                                <div class="row-kv"><span class="k">Team</span><b>@Model.TeamName</b></div>
-                            }
-                            <div class="row-kv"><span class="k">Payment</span><b>@Model.PaymentStatus@(Model.PaymentStatus == "Paid" ? " (Rs " + Model.Amount.ToString("0.##") + ")" : "")</b></div>
-                        }
+            @if (Model.Searched)
+            {
+                <div class="vresult @(Model.Valid ? "ok" : "bad")">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi @(Model.Valid ? "bi-check-circle-fill" : "bi-x-circle-fill") fs-3" style="color:@(Model.Valid ? "var(--ok)" : "var(--bad)")"></i>
+                        <div class="fw-bold fs-5">@(Model.Valid ? "VALID TICKET" : "NOT VALID")</div>
                     </div>
-                    @if (Model.Valid)
+                    <div class="mb-2">@Model.Message</div>
+                    @if (!string.IsNullOrEmpty(Model.EventTitle))
                     {
-                        <p class="small text-muted mt-3 mb-0">Ask the participant for an ID that matches the name above.</p>
+                        <div class="row-kv"><span class="k">Event</span><b>@Model.EventTitle</b></div>
+                        @if (Model.EventDate != null)
+                        {
+                            <div class="row-kv"><span class="k">Date</span><b>@Model.EventDate.Value.ToString("dd MMM yyyy, hh:mm tt")</b></div>
+                        }
+                        <div class="row-kv"><span class="k">Participant</span><b>@Model.ParticipantName</b></div>
+                        @if (!string.IsNullOrEmpty(Model.TeamName))
+                        {
+                            <div class="row-kv"><span class="k">Team</span><b>@Model.TeamName</b></div>
+                        }
+                        <div class="row-kv"><span class="k">Payment</span><b>@Model.PaymentStatus@(Model.PaymentStatus == "Paid" ? " (Rs " + Model.Amount.ToString("0.##") + ")" : "")</b></div>
                     }
+                </div>
+                @if (Model.Valid)
+                {
+                    <p class="small mt-3 mb-0" style="color:var(--text-2)">Ask the participant for an ID that matches the name above.</p>
                 }
-            </div>
+            }
         </div>
     </div>
+    <partial name="_BodyScripts" />
 </body>
 </html>

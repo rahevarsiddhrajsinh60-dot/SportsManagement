@@ -1,106 +1,108 @@
-﻿@model List<SportsManagement.Controllers.MyRegistrationRow>
+@model List<SportsManagement.Controllers.MyRegistrationRow>
 @{
     ViewData["Title"] = "My Registrations";
 }
-    <div class="container py-4" style="max-width:1100px">
-
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-                <a href="/Player/Dashboard" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i> Back</a>
-                <span class="page-title"><i class="bi bi-ticket-perforated-fill text-primary"></i> My Registrations</span>
-            </div>
-            <a href="/PlayerEvents/Browse" class="btn btn-primary"><i class="bi bi-search"></i> Browse Events</a>
+<div class="content-mid">
+    <a href="/Player/Dashboard" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Your tickets</span>
+            <h1 class="mb-0">My <span class="hl">registrations</span></h1>
         </div>
-
-        @if (TempData["Success"] != null)
-        {
-            <div class="alert alert-success">@TempData["Success"]</div>
-        }
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger">@TempData["Error"]</div>
-        }
-
-        @if (!Model.Any())
-        {
-            <div class="alert alert-info">You have not joined any event yet. <a href="/PlayerEvents/Browse">Browse events</a></div>
-        }
-        else
-        {
-            <div class="card shadow-sm border-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Event</th>
-                                <th>Date</th>
-                                <th>Type</th>
-                                <th>Fee</th>
-                                <th>Payment</th>
-                                <th class="text-end">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var r in Model)
-                            {
-                                <tr>
-                                    <td>
-                                        <a href="/PlayerEvents/Details/@r.EventId" class="fw-semibold text-decoration-none">@r.Title</a>
-                                        <div class="small text-muted">@r.Sport</div>
-                                    </td>
-                                    <td>@r.EventDate.ToString("dd MMM yyyy")</td>
-                                    <td>
-                                        @r.ParticipationType
-                                        @if (r.TeamName != null)
-                                        {
-                                            <div class="small text-muted">
-                                                Team: @r.TeamName @(r.IsCaptain ? "(Captain)" : "")
-                                            </div>
-                                        }
-                                    </td>
-                                    <td>@(r.EntryFee <= 0 ? "FREE" : "Rs " + r.EntryFee.ToString("0.##"))</td>
-                                    <td>
-                                        @if (r.PaymentStatus == "Paid")
-                                        {
-                                            <span class="badge bg-success">Paid</span>
-                                            @if (r.PaymentId != null)
-                                            {
-                                                <div class="small text-muted">@r.PaymentId</div>
-                                            }
-                                        }
-                                        else if (r.PaymentStatus == "Free")
-                                        {
-                                            <span class="badge bg-info">Free</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-warning text-dark">Pending</span>
-                                        }
-                                    </td>
-                                    <td class="text-end">
-                                        <div class="d-inline-flex gap-1">
-                                            @if (r.PaymentStatus == "Paid" || r.PaymentStatus == "Free")
-                                            {
-                                                <a href="/Tickets/Show/@r.EventId" class="btn btn-sm btn-primary"><i class="bi bi-ticket-perforated"></i> E-Ticket</a>
-                                            }
-                                            @if (r.CanPay)
-                                            {
-                                                <a href="/PlayerEvents/Pay/@r.EventId" class="btn btn-sm btn-warning">Pay Now</a>
-                                            }
-                                            @if (r.CanCancel)
-                                            {
-                                                <form asp-controller="PlayerEvents" asp-action="Cancel" asp-route-id="@r.EventId" method="post"
-                                                      onsubmit="return confirm('Cancel this registration?');">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
-                                                </form>
-                                            }
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        }
+        <div class="page-actions">
+            <a href="/PlayerEvents/Browse" class="btn btn-primary"><i class="bi bi-search"></i> Browse events</a>
+        </div>
     </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="sp-card no-lift"><div class="empty-state"><i class="bi bi-ticket-perforated"></i>You have not joined any event yet. <a href="/PlayerEvents/Browse">Browse events</a></div></div>
+    }
+    else
+    {
+        <div class="sp-card no-lift p-0">
+            <div class="table-responsive">
+<table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Fee</th>
+                        <th>Payment</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a href="/PlayerEvents/Details/@r.EventId" class="fw-semibold">@r.Title</a>
+                                <div class="small" style="color:var(--text-3)">@r.Sport</div>
+                            </td>
+                            <td>@r.EventDate.ToString("dd MMM yyyy")</td>
+                            <td>
+                                @r.ParticipationType
+                                @if (r.TeamName != null)
+                                {
+                                    <div class="small" style="color:var(--text-3)">
+                                        Team: @r.TeamName @(r.IsCaptain ? "(Captain)" : "")
+                                    </div>
+                                }
+                            </td>
+                            <td>@(r.EntryFee <= 0 ? "FREE" : "Rs " + r.EntryFee.ToString("0.##"))</td>
+                            <td>
+                                @if (r.PaymentStatus == "Paid")
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                    @if (r.PaymentId != null)
+                                    {
+                                        <div class="small" style="color:var(--text-3)">@r.PaymentId</div>
+                                    }
+                                }
+                                else if (r.PaymentStatus == "Free")
+                                {
+                                    <span class="badge bg-info">Free</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning">Pending</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    @if (r.PaymentStatus == "Paid" || r.PaymentStatus == "Free")
+                                    {
+                                        <a href="/Tickets/Show/@r.EventId" class="btn btn-sm btn-primary"><i class="bi bi-ticket-perforated"></i> E-Ticket</a>
+                                    }
+                                    @if (r.CanPay)
+                                    {
+                                        <a href="/PlayerEvents/Pay/@r.EventId" class="btn btn-sm btn-primary">Pay Now</a>
+                                    }
+                                    @if (r.CanCancel)
+                                    {
+                                        <form asp-controller="PlayerEvents" asp-action="Cancel" asp-route-id="@r.EventId" method="post"
+                                              onsubmit="return confirm('Cancel this registration?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        </div>
+    }
+</div>

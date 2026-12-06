@@ -7,113 +7,108 @@
     decimal organizer = ViewBag.TotalOrganizer is decimal og ? og : 0m;
     decimal pending = ViewBag.TotalPending is decimal pd ? pd : 0m;
     decimal pct = ViewBag.CommissionPercent is decimal pc ? pc : 10m;
-
-    string Chip(string name) => filter == name ? "sf-chip active" : "sf-chip";
+    string TabClass(string name) => filter == name ? "filter-tab active" : "filter-tab";
     string Money(decimal d) => "Rs " + d.ToString("#,##0.##");
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 fade-in-up">
+<div class="page-head">
     <div>
-        <h2 class="page-title mb-1">Payments</h2>
-        <div style="color: var(--muted);">Entry fee collection from all events. Commission is @pct.ToString("0.##")%.</div>
+        <span class="eyebrow">Admin &bull; Money</span>
+        <h1><span class="hl">Payments</span></h1>
+        <p>Entry fee collection from all events. Commission is @pct.ToString("0.##")%.</p>
     </div>
-    <div class="d-flex gap-2">
-        <a href="/Admin/ExportPayments" class="btn btn-outline-secondary fw-bold"><i class="bi bi-download me-1"></i> Export CSV</a>
-        <a href="/Admin/Preferences" class="btn btn-outline-secondary fw-bold"><i class="bi bi-percent me-1"></i> Change commission</a>
-    </div>
-</div>
-
-<div class="row g-4 mb-4 fade-in-up">
-    <div class="col-6 col-lg-3">
-        <div class="adm-card" style="border-top: 4px solid #34e0aa;">
-            <div class="adm-stat-label">Total collected</div>
-            <div class="adm-stat-val">@Money(collected)</div>
-            <div class="adm-stat-sub">@ViewBag.PaidCount paid registrations</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="adm-card" style="border-top: 4px solid #ff2f7d;">
-            <div class="adm-stat-label">Platform commission</div>
-            <div class="adm-stat-val">@Money(commission)</div>
-            <div class="adm-stat-sub">your earnings</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="adm-card" style="border-top: 4px solid #ff7a45;">
-            <div class="adm-stat-label">Organizer payouts</div>
-            <div class="adm-stat-val">@Money(organizer)</div>
-            <div class="adm-stat-sub">after commission</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="adm-card" style="border-top: 4px solid #f4c97a;">
-            <div class="adm-stat-label">Pending amount</div>
-            <div class="adm-stat-val">@Money(pending)</div>
-            <div class="adm-stat-sub">@ViewBag.PendingCount unpaid registrations</div>
-        </div>
+    <div class="page-actions">
+        <a href="/Admin/ExportPayments" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Export CSV</a>
+        <a href="/Admin/Preferences" class="btn btn-outline-secondary"><i class="bi bi-percent"></i> Change commission</a>
     </div>
 </div>
 
-<div class="sf-chips">
-    <a class="@Chip("All")" href="/Admin/Payments?status=All">All</a>
-    <a class="@Chip("Paid")" href="/Admin/Payments?status=Paid">Paid</a>
-    <a class="@Chip("Pending")" href="/Admin/Payments?status=Pending">Pending</a>
+<div class="row g-4 mb-4 stagger">
+    <div class="col-6 col-lg-3">
+        <div class="sp-card stat spot lift c-ok">
+            <div class="stat-label">Total collected</div>
+            <div class="stat-value sm">@Money(collected)</div>
+            <div class="stat-sub">@ViewBag.PaidCount paid registrations</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sp-card stat spot lift c-hot">
+            <div class="stat-label">Platform commission</div>
+            <div class="stat-value sm">@Money(commission)</div>
+            <div class="stat-sub">your earnings</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sp-card stat spot lift c-volt">
+            <div class="stat-label">Organizer payouts</div>
+            <div class="stat-value sm">@Money(organizer)</div>
+            <div class="stat-sub">after commission</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sp-card stat spot lift c-warn">
+            <div class="stat-label">Pending amount</div>
+            <div class="stat-value sm">@Money(pending)</div>
+            <div class="stat-sub">@ViewBag.PendingCount unpaid registrations</div>
+        </div>
+    </div>
 </div>
 
-<div class="card">
-    <div class="card-body p-0">
-        @if (!Model.Any())
-        {
-            <div class="text-center py-5" style="color: var(--muted);">
-                <i class="bi bi-cash-coin fs-1 d-block mb-2"></i>
-                No payments found.
-            </div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead>
+<div class="filter-tabs">
+    <a class="@TabClass("All")" href="/Admin/Payments?status=All">All</a>
+    <a class="@TabClass("Paid")" href="/Admin/Payments?status=Paid">Paid</a>
+    <a class="@TabClass("Pending")" href="/Admin/Payments?status=Pending">Pending</a>
+</div>
+
+<div class="card no-lift">
+    @if (!Model.Any())
+    {
+        <div class="empty-state"><i class="bi bi-cash-coin"></i>No payments found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Paid by</th>
+                        <th>Amount</th>
+                        <th>Commission</th>
+                        <th>Organizer gets</th>
+                        <th>Status</th>
+                        <th>Payment ID</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
                         <tr>
-                            <th>Event</th>
-                            <th>Paid by</th>
-                            <th>Amount</th>
-                            <th>Commission</th>
-                            <th>Organizer gets</th>
-                            <th>Status</th>
-                            <th>Payment ID</th>
-                            <th>Date</th>
+                            <td><a href="/Admin/EventDetails/@p.EventId" class="fw-semibold text-decoration-none">@p.EventTitle</a></td>
+                            <td>
+                                @p.Payer
+                                <div class="small text-muted">@p.Kind</div>
+                            </td>
+                            <td>@Money(p.Amount)</td>
+                            <td>@(p.Status == "Paid" ? Money(p.Commission) : "-")</td>
+                            <td>@(p.Status == "Paid" ? Money(p.OrganizerShare) : "-")</td>
+                            <td>
+                                @if (p.Status == "Paid")
+                                {
+                                    <span class="pill pill-ok">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="pill pill-warn">Pending</span>
+                                }
+                            </td>
+                            <td class="small">@p.PaymentId</td>
+                            <td class="small">@p.Date.ToString("dd MMM yyyy, hh:mm tt")</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var p in Model)
-                        {
-                            <tr>
-                                <td><a href="/Admin/EventDetails/@p.EventId" class="fw-semibold text-decoration-none">@p.EventTitle</a></td>
-                                <td>
-                                    @p.Payer
-                                    <div class="small" style="color: var(--muted);">@p.Kind</div>
-                                </td>
-                                <td>@Money(p.Amount)</td>
-                                <td>@(p.Status == "Paid" ? Money(p.Commission) : "-")</td>
-                                <td>@(p.Status == "Paid" ? Money(p.OrganizerShare) : "-")</td>
-                                <td>
-                                    @if (p.Status == "Paid")
-                                    {
-                                        <span class="pill-won">Paid</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="pill-amber">Pending</span>
-                                    }
-                                </td>
-                                <td class="small">@p.PaymentId</td>
-                                <td class="small">@p.Date.ToString("dd MMM yyyy, hh:mm tt")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </div>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

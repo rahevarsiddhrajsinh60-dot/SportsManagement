@@ -10,20 +10,21 @@
     decimal platformShare = ViewBag.PlatformShare is decimal ps ? ps : 0m;
     decimal organizerShare = ViewBag.OrganizerShare is decimal os ? os : 0m;
     bool isTeam = Model.ParticipationType == "Team";
-
-    string Pill(string s) => s == "Approved" ? "pill-won"
-        : s == "Rejected" ? "pill-red"
-        : (s == "Completed" || s == "Cancelled") ? "pill-grey" : "pill-amber";
+    string PillClass(string s) => s == "Approved" ? "pill-ok"
+        : s == "Rejected" ? "pill-bad"
+        : (s == "Completed" || s == "Cancelled") ? "pill-mute" : "pill-warn";
     string Money(decimal d) => "Rs " + d.ToString("#,##0.##");
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 fade-in-up">
+<a href="/Admin/Events?status=All" class="back-link"><i class="bi bi-arrow-left"></i> Back to events</a>
+
+<div class="page-head">
     <div>
-        <a href="/Admin/Events?status=All" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left"></i> Back to events</a>
-        <h2 class="page-title mb-1">@Model.Title <span class="@Pill(Model.Status) align-middle" style="font-size: .8rem;">@Model.Status</span></h2>
-        <div style="color: var(--muted);">@Model.Sport &bull; @Model.Venue &bull; @Model.EventDate.ToString("dd MMM yyyy, hh:mm tt")</div>
+        <span class="eyebrow">Admin &bull; Event</span>
+        <h1>@Model.Title <span class="pill @PillClass(Model.Status) align-middle" style="font-size:.7rem">@Model.Status</span></h1>
+        <p>@Model.Sport &bull; @Model.Venue &bull; @Model.EventDate.ToString("dd MMM yyyy, hh:mm tt")</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="page-actions">
         @if (Model.Status == "Pending")
         {
             <form asp-controller="Admin" asp-action="Approve" method="post">
@@ -56,75 +57,72 @@
     </div>
 }
 
-<div class="row g-4 mb-4 fade-in-up">
+<div class="row g-4 mb-4 stagger">
     <div class="col-6 col-xl-2">
-        <div class="adm-card">
-            <div class="adm-stat-label">Seats filled</div>
-            <div class="adm-stat-val">@registered / @Model.MaxParticipants</div>
-            <div class="adm-stat-sub">@(isTeam ? "teams" : "players")</div>
+        <div class="sp-card stat spot lift c-volt">
+            <div class="stat-label">Seats filled</div>
+            <div class="stat-value sm">@registered / @Model.MaxParticipants</div>
+            <div class="stat-sub">@(isTeam ? "teams" : "players")</div>
         </div>
     </div>
     <div class="col-6 col-xl-2">
-        <div class="adm-card">
-            <div class="adm-stat-label">Entry fee</div>
-            <div class="adm-stat-val">@(Model.EntryFee <= 0 ? "FREE" : Money(Model.EntryFee))</div>
-            <div class="adm-stat-sub">@(isTeam ? "per team" : "per player")</div>
+        <div class="sp-card stat spot lift c-info">
+            <div class="stat-label">Entry fee</div>
+            <div class="stat-value sm">@(Model.EntryFee <= 0 ? "FREE" : Money(Model.EntryFee))</div>
+            <div class="stat-sub">@(isTeam ? "per team" : "per player")</div>
         </div>
     </div>
     <div class="col-6 col-xl-2">
-        <div class="adm-card" style="border-top: 4px solid #34e0aa;">
-            <div class="adm-stat-label">Collected</div>
-            <div class="adm-stat-val">@Money(collected)</div>
-            <div class="adm-stat-sub">paid registrations</div>
+        <div class="sp-card stat spot lift c-ok">
+            <div class="stat-label">Collected</div>
+            <div class="stat-value sm">@Money(collected)</div>
+            <div class="stat-sub">paid registrations</div>
         </div>
     </div>
     <div class="col-6 col-xl-2">
-        <div class="adm-card" style="border-top: 4px solid #f4c97a;">
-            <div class="adm-stat-label">Payment pending</div>
-            <div class="adm-stat-val">@Money(pendingAmount)</div>
-            <div class="adm-stat-sub">not paid yet</div>
+        <div class="sp-card stat spot lift c-warn">
+            <div class="stat-label">Payment pending</div>
+            <div class="stat-value sm">@Money(pendingAmount)</div>
+            <div class="stat-sub">not paid yet</div>
         </div>
     </div>
     <div class="col-6 col-xl-2">
-        <div class="adm-card" style="border-top: 4px solid #ff2f7d;">
-            <div class="adm-stat-label">Platform earns</div>
-            <div class="adm-stat-val">@Money(platformShare)</div>
-            <div class="adm-stat-sub">@pct.ToString("0.##")% commission</div>
+        <div class="sp-card stat spot lift c-hot">
+            <div class="stat-label">Platform earns</div>
+            <div class="stat-value sm">@Money(platformShare)</div>
+            <div class="stat-sub">@pct.ToString("0.##")% commission</div>
         </div>
     </div>
     <div class="col-6 col-xl-2">
-        <div class="adm-card" style="border-top: 4px solid #ff7a45;">
-            <div class="adm-stat-label">Organizer gets</div>
-            <div class="adm-stat-val">@Money(organizerShare)</div>
-            <div class="adm-stat-sub">after commission</div>
+        <div class="sp-card stat spot lift c-volt">
+            <div class="stat-label">Organizer gets</div>
+            <div class="stat-value sm">@Money(organizerShare)</div>
+            <div class="stat-sub">after commission</div>
         </div>
     </div>
 </div>
 
-<div class="card mb-4 fade-in-up">
+<div class="card no-lift mb-4">
     <div class="card-body">
-        <h6 class="fw-bold mb-3">Event info</h6>
+        <div class="section-title mb-3">Event info</div>
         <div class="row small">
-            <div class="col-md-4 mb-2"><span style="color: var(--muted);">Organizer:</span> @Model.OrganizerEmail</div>
-            <div class="col-md-4 mb-2"><span style="color: var(--muted);">Type:</span> @Model.ParticipationType@(isTeam ? " (" + Model.MinTeamSize + " to " + Model.MaxTeamSize + " players)" : "")</div>
-            <div class="col-md-4 mb-2"><span style="color: var(--muted);">Register by:</span> @Model.RegistrationDeadline.ToString("dd MMM yyyy, hh:mm tt")</div>
+            <div class="col-md-4 mb-2"><span class="text-muted">Organizer:</span> @Model.OrganizerEmail</div>
+            <div class="col-md-4 mb-2"><span class="text-muted">Type:</span> @Model.ParticipationType@(isTeam ? " (" + Model.MinTeamSize + " to " + Model.MaxTeamSize + " players)" : "")</div>
+            <div class="col-md-4 mb-2"><span class="text-muted">Register by:</span> @Model.RegistrationDeadline.ToString("dd MMM yyyy, hh:mm tt")</div>
         </div>
         @if (!string.IsNullOrWhiteSpace(Model.Description))
         {
-            <div class="small mt-2" style="color: var(--muted);">@Model.Description</div>
+            <div class="small mt-2 text-muted">@Model.Description</div>
         }
     </div>
 </div>
 
-<div class="card fade-in-up">
+<div class="card no-lift">
     <div class="card-body p-0">
-        <div class="p-3 border-bottom"><h6 class="fw-bold mb-0">Registrations (@rows.Count)</h6></div>
+        <div class="p-3" style="border-bottom:1px solid var(--line)"><div class="section-title mb-0">Registrations (@rows.Count)</div></div>
         @if (!rows.Any())
         {
-            <div class="text-center py-5" style="color: var(--muted);">
-                <i class="bi bi-people fs-1 d-block mb-2"></i>
-                No registrations yet.
-            </div>
+            <div class="empty-state"><i class="bi bi-people"></i>No registrations yet.</div>
         }
         else
         {
@@ -166,16 +164,16 @@
                                 <td>
                                     @if (r.PaymentStatus == "Paid")
                                     {
-                                        <span class="pill-won">Paid</span>
-                                        <div class="small mt-1" style="color: var(--muted);">Rs @r.AmountPaid.ToString("0.##") &bull; @r.PaymentId</div>
+                                        <span class="pill pill-ok">Paid</span>
+                                        <div class="small mt-1 text-muted">Rs @r.AmountPaid.ToString("0.##") &bull; @r.PaymentId</div>
                                     }
                                     else if (r.PaymentStatus == "Free")
                                     {
-                                        <span class="pill-grey">Free</span>
+                                        <span class="pill pill-mute">Free</span>
                                     }
                                     else
                                     {
-                                        <span class="pill-amber">Pending</span>
+                                        <span class="pill pill-warn">Pending</span>
                                     }
                                 </td>
                                 <td class="small">@r.RegisteredAt.ToString("dd MMM yyyy, hh:mm tt")</td>

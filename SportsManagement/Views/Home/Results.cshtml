@@ -1,86 +1,67 @@
-﻿@model List<SportsManagement.Models.Match>
+@model IEnumerable<SportsManagement.Models.Match>
 @{
     ViewData["Title"] = "Match Results";
-    var resultsList = Model ?? new List<SportsManagement.Models.Match>();
-    string selectedSport = ViewBag.SelectedSport ?? "All";
+    string selected = ViewBag.SelectedSport as string ?? "All";
+    var sports = new List<string> { "Cricket", "Football", "Basketball", "Kabaddi" };
+    foreach (var ms in Model.Select(m => m.Sport).Where(s => !string.IsNullOrWhiteSpace(s))) { if (!sports.Contains(ms)) sports.Add(ms); }
+    sports = sports.OrderBy(s => s).ToList();
+    if (selected != "All" && !sports.Contains(selected)) sports.Add(selected);
 }
 
-<div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 fade-in-up">
+<div class="page-head">
     <div>
-        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Match Results</h2>
-        <p class="text-muted mb-0">Check out the latest scores and match outcomes.</p>
+        <span class="eyebrow">Scoreboard</span>
+        <h1>Match <span class="hl">Results</span></h1>
+        <p>Latest scores and match outcomes.</p>
     </div>
-    <form method="get" action="/Home/Results" class="d-flex gap-2">
-        <select name="sport" class="form-select rounded-pill" onchange="this.form.submit()">
-            <option value="All" selected="@(selectedSport == "All")">All Sports</option>
-            <option value="Cricket" selected="@(selectedSport == "Cricket")">Cricket</option>
-            <option value="Football" selected="@(selectedSport == "Football")">Football</option>
-            <option value="Basketball" selected="@(selectedSport == "Basketball")">Basketball</option>
-            <option value="Kabaddi" selected="@(selectedSport == "Kabaddi")">Kabaddi</option>
+    <form method="get" class="page-actions">
+        <select name="sport" class="form-select" style="min-width:200px" onchange="this.form.submit()">
+            <option value="All">All sports</option>
+            @foreach (var s in sports)
+            {
+                <option value="@s" selected="@(s == selected)">@s</option>
+            }
         </select>
     </form>
 </div>
 
-<div class="row row-cols-1 row-cols-lg-2 g-4 fade-in-up" style="animation-delay: 0.1s;">
-    @if (!resultsList.Any())
-    {
-        <div class="col-12">
-            <div class="card border-0 shadow-sm rounded-4 p-5 text-center" style="background-color: var(--card-bg);">
-                <h5 class="fw-bold mb-1">No completed match results yet</h5>
-                <p class="text-muted mb-0">Once a match is marked Completed and its result is saved, it will appear here.</p>
-            </div>
-        </div>
-    }
-    else
-    {
-        foreach (var r in resultsList)
+@if (!Model.Any())
+{
+    <div class="sp-card no-lift"><div class="empty-state"><i class="bi bi-trophy"></i>No completed matches yet.</div></div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-lg-2 g-4 stagger">
+        @foreach (var m in Model)
         {
-            var teamAWin = string.Equals(r.Winner, r.TeamA, StringComparison.OrdinalIgnoreCase);
-            var teamBWin = string.Equals(r.Winner, r.TeamB, StringComparison.OrdinalIgnoreCase);
-
-            <div class="col">
-                <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
-                    <div class="card-header bg-transparent border-0 pt-4 pb-0 text-center">
-                        <span class="text-muted small fw-bold text-uppercase">@(r.TournamentName ?? r.Sport ?? "Match") • @(r.MatchDate?.ToString("dd MMM yyyy") ?? "")</span>
-                    </div>
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <!-- Team 1 -->
-                            <div class="text-center w-25">
-                                <div class="rounded-circle @(teamAWin ? "bg-success text-white" : "bg-secondary bg-opacity-10 text-muted") d-flex justify-content-center align-items-center mx-auto mb-2 shadow-sm" style="width: 50px; height: 50px;">
-                                    <i class="bi @(teamAWin ? "bi-trophy-fill" : "bi-shield-fill") fs-5"></i>
+            bool aWon = !string.IsNullOrEmpty(m.Winner) && string.Equals(m.Winner, m.TeamA, StringComparison.OrdinalIgnoreCase);
+            bool bWon = !string.IsNullOrEmpty(m.Winner) && string.Equals(m.Winner, m.TeamB, StringComparison.OrdinalIgnoreCase);
+            <div class="col" data-search>
+                <a href="/Home/MatchDetails/@m.Id" class="text-decoration-none d-block h-100">
+                    <div class="card h-100 spot lift">
+                        <div class="card-body p-4">
+                            <div class="text-center mb-3"><span class="eyebrow justify-content-center">@m.TournamentName@(string.IsNullOrEmpty(m.Stage) ? "" : " - " + m.Stage)</span></div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="text-center w-25">
+                                    <span class="avatar @(aWon ? "" : "cool") mx-auto mb-2" style="@(aWon || string.IsNullOrEmpty(m.Winner) ? "" : "opacity:.6")"><i class="bi @(aWon ? "bi-trophy-fill" : "bi-shield-fill")"></i></span>
+                                    <h6 class="mb-0" style="font-family:var(--font-body);text-transform:none">@m.TeamA</h6>
+                                    @if (aWon) { <span class="pill pill-ok mt-1">Winner</span> }
                                 </div>
-                                <h6 class="fw-bold mb-0">@(r.TeamA ?? "Team A")</h6>
-                                @if (teamAWin)
-                                {
-                                    <span class="badge bg-success bg-opacity-10 text-success mt-1">Winner</span>
-                                }
-                            </div>
-
-                            <!-- Score -->
-                            <div class="text-center w-50 px-2">
-                                <h3 class="fw-bolder mb-0 text-primary" style="font-size: 2rem;">
-                                    @(r.TeamAScore ?? "0") <span class="text-muted fs-5">-</span> @(r.TeamBScore ?? "0")
-                                </h3>
-                                <p class="text-muted small mt-1 mb-2">@(r.ResultDescription ?? $"Winner: {r.Winner}")</p>
-                                <a href="/Home/MatchDetails/@r.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3">Stats & Details</a>
-                            </div>
-
-                            <!-- Team 2 -->
-                            <div class="text-center w-25">
-                                <div class="rounded-circle @(teamBWin ? "bg-success text-white" : "bg-secondary bg-opacity-10 text-muted") d-flex justify-content-center align-items-center mx-auto mb-2 shadow-sm" style="width: 50px; height: 50px;">
-                                    <i class="bi @(teamBWin ? "bi-trophy-fill" : "bi-shield-fill") fs-5"></i>
+                                <div class="text-center w-50 px-2">
+                                    <div class="stat-value sm mb-0" style="color:var(--accent-text)">@(m.TeamAScore ?? "0") <span style="color:var(--text-3)">-</span> @(m.TeamBScore ?? "0")</div>
+                                    <p class="stat-sub mt-1 mb-0">@(string.IsNullOrEmpty(m.ResultDescription) ? (string.IsNullOrEmpty(m.Winner) ? "Result recorded" : m.Winner + " won") : m.ResultDescription)</p>
+                                    <p class="stat-sub mb-0">@(m.MatchDate?.ToString("dd MMM yyyy") ?? "")</p>
                                 </div>
-                                <h6 class="fw-bold mb-0 @(teamBWin ? "" : "text-muted")">@(r.TeamB ?? "Team B")</h6>
-                                @if (teamBWin)
-                                {
-                                    <span class="badge bg-success bg-opacity-10 text-success mt-1">Winner</span>
-                                }
+                                <div class="text-center w-25">
+                                    <span class="avatar @(bWon ? "" : "cool") mx-auto mb-2" style="@(bWon || string.IsNullOrEmpty(m.Winner) ? "" : "opacity:.6")"><i class="bi @(bWon ? "bi-trophy-fill" : "bi-shield-fill")"></i></span>
+                                    <h6 class="mb-0" style="font-family:var(--font-body);text-transform:none">@m.TeamB</h6>
+                                    @if (bWon) { <span class="pill pill-ok mt-1">Winner</span> }
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
+                </a>
             </div>
         }
-    }
-</div>
+    </div>
+}

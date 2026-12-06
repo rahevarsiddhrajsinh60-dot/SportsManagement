@@ -3,27 +3,25 @@
     ViewData["Title"] = "Results";
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+<div class="page-head">
     <div>
-        <h2 class="fw-bold mb-1">Results</h2>
-        <div style="color:var(--text-muted);">@(Model.All ? "All completed matches." : "Completed matches of your teams.")</div>
+        <span class="eyebrow">Scoreboard</span>
+        <h1>Match <span class="hl">results</span></h1>
+        <p>@(Model.All ? "All completed matches." : "Completed matches of your teams.")</p>
     </div>
-    <div class="btn-group">
-        <a href="/Player/Results" class="btn btn-sm @(Model.All ? "btn-outline-secondary" : "btn-warning")">My Teams</a>
-        <a href="/Player/Results?scope=all" class="btn btn-sm @(Model.All ? "btn-warning" : "btn-outline-secondary")">All</a>
+    <div class="filter-tabs">
+        <a href="/Player/Results" class="filter-tab @(Model.All ? "" : "active")">My Teams</a>
+        <a href="/Player/Results?scope=all" class="filter-tab @(Model.All ? "active" : "")">All</a>
     </div>
 </div>
 
 @if (!Model.Items.Any())
 {
-    <div class="ui-card text-center">
-        <i class="bi bi-trophy fs-1 d-block mb-2"></i>
-        No completed matches yet.
-    </div>
+    <div class="sp-card no-lift"><div class="empty-state"><i class="bi bi-trophy"></i>No completed matches yet.</div></div>
 }
 else
 {
-    <div class="ui-card" style="height:auto">
+    <div class="sp-card no-lift">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead><tr><th>Match</th><th>Tournament</th><th>Date</th><th>Score</th><th>Summary</th><th>Result</th></tr></thead>
@@ -42,9 +40,9 @@ else
                             <td>@m.TeamAScore - @m.TeamBScore</td>
                             <td class="small">@(string.IsNullOrEmpty(m.ResultDescription) ? (string.IsNullOrEmpty(m.Winner) ? "-" : m.Winner + " won") : m.ResultDescription)</td>
                             <td>
-                                @if (won) { <span class="pill-won">Won</span> }
-                                else if (mine && !string.IsNullOrEmpty(m.Winner)) { <span class="pill-red">Lost</span> }
-                                else { <span class="pill-grey">-</span> }
+                                @if (won) { <span class="pill pill-won">Won</span> }
+                                else if (mine && !string.IsNullOrEmpty(m.Winner)) { <span class="pill pill-red">Lost</span> }
+                                else { <span class="pill pill-grey">-</span> }
                             </td>
                         </tr>
                     }

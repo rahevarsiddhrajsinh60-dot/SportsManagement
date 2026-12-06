@@ -1,4 +1,4 @@
-﻿@model SportsManagement.Controllers.PlayerDashboardVm
+@model SportsManagement.Controllers.PlayerDashboardVm
 @{
     ViewData["Title"] = "Dashboard";
     var me = Model.Me;
@@ -9,33 +9,37 @@
     }
 }
 
-<h2 class="fw-bold mb-1">Welcome, @(me.FullName ?? "Player")</h2>
-<p class="mb-4" style="color:var(--text-muted);">
-    @if (!string.IsNullOrEmpty(me.Sport))
-    {
-        <span>Your sport: <b>@me.Sport</b>. </span>
-    }
-    Your events, payments and matches at a glance.
-</p>
-
-<form method="get" action="/Player/Directory" class="d-flex gap-2 mb-4" style="max-width: 560px;">
-    <input type="text" name="q" class="form-control" placeholder="Find players by name..." />
-    <button class="btn btn-primary fw-bold" type="submit"><i class="bi bi-search"></i></button>
-    <a href="/Player/Directory" class="btn btn-outline-secondary text-nowrap">All players</a>
-</form>
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Player &bull; Overview</span>
+        <h1>Welcome, <span class="hl">@(me.FullName ?? "Player")</span></h1>
+        <p>
+            @if (!string.IsNullOrEmpty(me.Sport))
+            {
+                <span>Your sport: <b>@me.Sport</b>. </span>
+            }
+            Your events, payments and matches at a glance.
+        </p>
+    </div>
+    <form method="get" action="/Player/Directory" class="page-actions">
+        <input type="text" name="q" class="form-control" style="min-width:220px" placeholder="Find players by name..." />
+        <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+        <a href="/Player/Directory" class="btn btn-outline-secondary text-nowrap">All players</a>
+    </form>
+</div>
 
 @if (Model.LiveMatches.Any())
 {
     foreach (var lm in Model.LiveMatches)
     {
         <a href="/Home/MatchDetails/@lm.Id" class="text-decoration-none d-block mb-3">
-            <div class="ui-card d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--bs-danger);">
+            <div class="sp-card spot lift d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-color: var(--bad);">
                 <div>
-                    <span class="pill-red me-2"><i class="bi bi-broadcast"></i> LIVE NOW</span>
+                    <span class="pill pill-red me-2"><i class="bi bi-broadcast"></i> LIVE NOW</span>
                     <span class="fw-bold">@lm.TeamA vs @lm.TeamB</span>
-                    <div class="sub-sm mt-1">@lm.TournamentName @(string.IsNullOrEmpty(lm.Venue) ? "" : "• " + lm.Venue)</div>
+                    <div class="stat-sub mt-1">@lm.TournamentName @(string.IsNullOrEmpty(lm.Venue) ? "" : "• " + lm.Venue)</div>
                 </div>
-                <div class="val-lg" style="font-size: 1.6rem;">@(lm.TeamAScore ?? "0") - @(lm.TeamBScore ?? "0")</div>
+                <div class="stat-value sm m-0">@(lm.TeamAScore ?? "0") - @(lm.TeamBScore ?? "0")</div>
             </div>
         </a>
     }
@@ -53,156 +57,152 @@
     </div>
 }
 
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 stagger">
     <div class="col-6 col-lg-3">
-        <div class="ui-card">
-            <div class="lbl-sm">Active Registrations</div>
-            <div class="val-lg">@Model.ActiveRegistrations</div>
-            <div class="sub-sm">Events you have joined</div>
+        <div class="sp-card stat spot lift c-ok">
+            <div class="stat-top"><div class="stat-label">Active registrations</div><span class="stat-icon"><i class="bi bi-ticket-perforated-fill"></i></span></div>
+            <div class="stat-value">@Model.ActiveRegistrations</div>
+            <div class="stat-sub">Events you have joined</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="ui-card">
-            <div class="lbl-sm">Upcoming Events</div>
-            <div class="val-lg">@Model.UpcomingCount</div>
-            <div class="sub-sm">@(Model.Upcoming.Any() ? "Next: " + Model.Upcoming.First().EventDate.ToString("dd MMM") : "Nothing scheduled")</div>
+        <div class="sp-card stat spot lift c-info">
+            <div class="stat-top"><div class="stat-label">Upcoming events</div><span class="stat-icon"><i class="bi bi-calendar-event-fill"></i></span></div>
+            <div class="stat-value">@Model.UpcomingCount</div>
+            <div class="stat-sub">@(Model.Upcoming.Any() ? "Next: " + Model.Upcoming.First().EventDate.ToString("dd MMM") : "Nothing scheduled")</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="ui-card">
-            <div class="lbl-sm">Payment Pending</div>
-            <div class="val-lg @(Model.PendingPayAmount > 0 ? "text-warning" : "")">Rs @Model.PendingPayAmount.ToString("0.##")</div>
-            <div class="sub-sm">@Model.PendingPayCount unpaid</div>
+        <div class="sp-card stat spot lift @(Model.PendingPayAmount > 0 ? "c-warn" : "c-volt")">
+            <div class="stat-top"><div class="stat-label">Payment pending</div><span class="stat-icon"><i class="bi bi-cash-coin"></i></span></div>
+            <div class="stat-value sm">Rs @Model.PendingPayAmount.ToString("0.##")</div>
+            <div class="stat-sub">@Model.PendingPayCount unpaid</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="ui-card">
-            <div class="lbl-sm">My Teams</div>
-            <div class="val-lg">@Model.TeamsCount</div>
-            <div class="sub-sm">@(Model.MyTeamNames.Any() ? string.Join(", ", Model.MyTeamNames.Take(2)) : "No team yet")</div>
+        <div class="sp-card stat spot lift c-hot">
+            <div class="stat-top"><div class="stat-label">My teams</div><span class="stat-icon"><i class="bi bi-people-fill"></i></span></div>
+            <div class="stat-value">@Model.TeamsCount</div>
+            <div class="stat-sub">@(Model.MyTeamNames.Any() ? string.Join(", ", Model.MyTeamNames.Take(2)) : "No team yet")</div>
         </div>
     </div>
 </div>
 
 <div class="row g-4 mb-4">
     <div class="col-lg-7">
-        <div class="ui-card">
+        <div class="sp-card no-lift h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">My Upcoming Events</h6>
-                <a href="/PlayerEvents/MyRegistrations" class="small text-decoration-none">View all</a>
+                <h5 class="mb-0">My upcoming events</h5>
+                <a href="/PlayerEvents/MyRegistrations" class="small fw-bold">View all</a>
             </div>
             @if (!Model.Upcoming.Any())
             {
-                <div class="ui-subbox text-center">
-                    <div class="sub-sm mb-2">You have not joined any upcoming event.</div>
-                    <a href="/PlayerEvents/Browse" class="btn btn-warning btn-sm fw-bold">Browse Events</a>
+                <div class="subbox text-center">
+                    <div class="stat-sub mb-2">You have not joined any upcoming event.</div>
+                    <a href="/PlayerEvents/Browse" class="btn btn-primary btn-sm">Browse Events</a>
                 </div>
             }
             @foreach (var e in Model.Upcoming)
             {
-                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="subbox mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
                         <a href="/PlayerEvents/Details/@e.EventId" class="fw-bold text-decoration-none">@e.Title</a>
                         <a href="/Fixtures/Index?eventId=@e.EventId" class="small ms-2 text-decoration-none"><i class="bi bi-diagram-3"></i> Fixtures</a>
-                        <div class="sub-sm">
-                            @e.Sport &bull; @e.EventDate.ToString("dd MMM yyyy, hh:mm tt") &bull; @e.Venue
-                        </div>
+                        <div class="stat-sub">@e.Sport &bull; @e.EventDate.ToString("dd MMM yyyy, hh:mm tt") &bull; @e.Venue</div>
                         @if (e.TeamName != null)
                         {
-                            <div class="sub-sm">Team: @e.TeamName</div>
+                            <div class="stat-sub">Team: @e.TeamName</div>
                         }
                     </div>
                     <div class="text-end">
-                        <div class="small fw-bold">@DaysLeft(e.EventDate)</div>
+                        <div class="small fw-bold mb-1">@DaysLeft(e.EventDate)</div>
                         @if (e.PaymentStatus == "Paid")
                         {
-                            <span class="pill-won">Paid</span>
+                            <span class="pill pill-won">Paid</span>
                         }
                         else if (e.PaymentStatus == "Pending")
                         {
-                            <span class="badge bg-warning text-dark">Payment Pending</span>
+                            <span class="pill pill-amber">Payment Pending</span>
                         }
                         else
                         {
-                            <span class="badge bg-info">Free</span>
+                            <span class="pill pill-info">Free</span>
                         }
                     </div>
                 </div>
             }
         </div>
     </div>
-
     <div class="col-lg-5">
-        <div class="ui-card">
+        <div class="sp-card no-lift h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Recommended Events</h6>
-                <a href="/PlayerEvents/Browse" class="small text-decoration-none">Browse all</a>
+                <h5 class="mb-0">Recommended events</h5>
+                <a href="/PlayerEvents/Browse" class="small fw-bold">Browse all</a>
             </div>
             @if (!Model.Recommended.Any())
             {
-                <div class="ui-subbox sub-sm text-center">No open events right now. Check back soon.</div>
+                <div class="subbox stat-sub text-center">No open events right now. Check back soon.</div>
             }
             @foreach (var e in Model.Recommended)
             {
                 int pct = e.Max > 0 ? (int)Math.Min(100, e.Filled * 100.0 / e.Max) : 0;
-                <div class="ui-subbox mb-2">
-                    <div class="d-flex justify-content-between">
+                <div class="subbox mb-2">
+                    <div class="d-flex justify-content-between gap-2">
                         <a href="/PlayerEvents/Details/@e.EventId" class="fw-bold text-decoration-none">@e.Title</a>
                         @if (e.MatchesMySport)
                         {
-                            <span class="badge bg-warning text-dark">Your sport</span>
+                            <span class="pill pill-volt">Your sport</span>
                         }
                     </div>
-                    <div class="sub-sm">@e.Sport &bull; @e.ParticipationType &bull; @e.EventDate.ToString("dd MMM")</div>
-                    <div class="sub-sm mb-1">@(e.EntryFee <= 0 ? "FREE" : "Rs " + e.EntryFee.ToString("0.##")) &bull; Register by @e.Deadline.ToString("dd MMM")</div>
+                    <div class="stat-sub">@e.Sport &bull; @e.ParticipationType &bull; @e.EventDate.ToString("dd MMM")</div>
+                    <div class="stat-sub mb-2">@(e.EntryFee <= 0 ? "FREE" : "Rs " + e.EntryFee.ToString("0.##")) &bull; Register by @e.Deadline.ToString("dd MMM")</div>
                     <div class="progress" style="height:6px">
-                        <div class="progress-bar bg-success" style="width:@(pct)%"></div>
+                        <div class="progress-bar" style="width:@(pct)%"></div>
                     </div>
-                    <div class="sub-sm mt-1">@e.Filled / @e.Max filled</div>
+                    <div class="stat-sub mt-1">@e.Filled / @e.Max filled</div>
                 </div>
             }
         </div>
     </div>
 </div>
 
-<div class="row g-4">
+<div class="row g-4 mb-4">
     <div class="col-lg-6">
-        <div class="ui-card">
+        <div class="sp-card no-lift h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Upcoming Matches</h6>
-                <a href="/Player/Matches" class="small text-decoration-none">View all</a>
+                <h5 class="mb-0">Upcoming matches</h5>
+                <a href="/Player/Matches" class="small fw-bold">View all</a>
             </div>
             @if (!Model.UpcomingMatches.Any())
             {
-                <div class="ui-subbox sub-sm text-center">No matches scheduled for your teams yet.</div>
+                <div class="subbox stat-sub text-center">No matches scheduled for your teams yet.</div>
             }
             @foreach (var m in Model.UpcomingMatches)
             {
-                <div class="ui-subbox mb-2">
-                    <div class="small fw-bold text-warning">@m.TournamentName @(string.IsNullOrEmpty(m.Sport) ? "" : "• " + m.Sport)</div>
+                <div class="subbox mb-2">
+                    <div class="small fw-bold" style="color:var(--accent-text)">@m.TournamentName @(string.IsNullOrEmpty(m.Sport) ? "" : "• " + m.Sport)</div>
                     <div class="fw-bold"><a href="/Home/MatchDetails/@m.Id" class="text-decoration-none">@m.TeamA vs @m.TeamB</a></div>
-                    <div class="sub-sm">@(m.MatchDate?.ToString("dd MMM yyyy, hh:mm tt") ?? "Date TBA") &bull; @(m.Venue ?? "Venue TBA")</div>
+                    <div class="stat-sub">@(m.MatchDate?.ToString("dd MMM yyyy, hh:mm tt") ?? "Date TBA") &bull; @(m.Venue ?? "Venue TBA")</div>
                 </div>
             }
         </div>
     </div>
-
     <div class="col-lg-6">
-        <div class="ui-card">
+        <div class="sp-card no-lift h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Recent Notifications</h6>
-                <a href="/Home/Notifications" class="small text-decoration-none">View all</a>
+                <h5 class="mb-0">Recent notifications</h5>
+                <a href="/Home/Notifications" class="small fw-bold">View all</a>
             </div>
             @if (!Model.Notifications.Any())
             {
-                <div class="ui-subbox sub-sm text-center">No notifications yet.</div>
+                <div class="subbox stat-sub text-center">No notifications yet.</div>
             }
             @foreach (var n in Model.Notifications)
             {
-                <div class="ui-subbox mb-2">
-                    <div class="fw-bold"><a href="/Home/OpenNotification/@n.Id" class="text-decoration-none">@n.Title</a> @if (!n.IsRead) { <span class="badge bg-danger ms-1">New</span> }</div>
-                    <div class="sub-sm">@n.Message</div>
-                    <div class="sub-sm">@n.CreatedAt.ToString("dd MMM, hh:mm tt")</div>
+                <div class="subbox mb-2">
+                    <div class="fw-bold"><a href="/Home/OpenNotification/@n.Id" class="text-decoration-none">@n.Title</a> @if (!n.IsRead) { <span class="pill pill-red ms-1">New</span> }</div>
+                    <div class="stat-sub">@n.Message</div>
+                    <div class="stat-sub">@n.CreatedAt.ToString("dd MMM, hh:mm tt")</div>
                 </div>
             }
         </div>
@@ -211,15 +211,15 @@
 
 <div class="row g-4 mb-4">
     <div class="col-lg-7">
-        <div class="ui-card">
+        <div class="sp-card no-lift h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">My Performance</h6>
-                <a href="/Player/Profile" class="small text-decoration-none">Profile</a>
+                <h5 class="mb-0">My performance</h5>
+                <a href="/Player/Profile" class="small fw-bold">Profile</a>
             </div>
             <div class="row g-3 mb-3">
-                <div class="col-4"><div class="ui-subbox text-center"><div class="lbl-sm">Matches</div><div class="val-lg" style="font-size:1.8rem">@Model.MatchesPlayed</div></div></div>
-                <div class="col-4"><div class="ui-subbox text-center"><div class="lbl-sm">Runs</div><div class="val-lg" style="font-size:1.8rem">@me.TotalRuns</div></div></div>
-                <div class="col-4"><div class="ui-subbox text-center"><div class="lbl-sm">Wickets</div><div class="val-lg" style="font-size:1.8rem">@me.TotalWickets</div></div></div>
+                <div class="col-4"><div class="subbox text-center"><div class="stat-label">Matches</div><div class="stat-value sm">@Model.MatchesPlayed</div></div></div>
+                <div class="col-4"><div class="subbox text-center"><div class="stat-label">Runs</div><div class="stat-value sm">@me.TotalRuns</div></div></div>
+                <div class="col-4"><div class="subbox text-center"><div class="stat-label">Wickets</div><div class="stat-value sm">@me.TotalWickets</div></div></div>
             </div>
             @{
                 var otherStats = Model.Stats.Where(kv => kv.Key != "Runs" && kv.Key != "Wickets").ToList();
@@ -229,49 +229,48 @@
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     @foreach (var kv in otherStats)
                     {
-                        <span class="pill-grey">@kv.Key: <b>@kv.Value</b></span>
+                        <span class="pill pill-grey">@kv.Key: <b>@kv.Value</b></span>
                     }
                 </div>
             }
             @if (!Model.StatLog.Any())
             {
-                <div class="ui-subbox sub-sm text-center">No match stats yet. They appear after the organizer logs your performance.</div>
+                <div class="subbox stat-sub text-center">No match stats yet. They appear after the organizer logs your performance.</div>
             }
             else
             {
-                <div class="lbl-sm">Latest match stats</div>
+                <div class="stat-label mb-2">Latest match stats</div>
                 @foreach (var s in Model.StatLog)
                 {
-                    <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center">
+                    <div class="subbox mb-2 d-flex justify-content-between align-items-center">
                         <div>
                             <a href="/Home/MatchDetails/@s.MatchId" class="fw-bold text-decoration-none">@s.MatchTitle</a>
-                            <div class="sub-sm">@s.Date.ToString("dd MMM yyyy")</div>
+                            <div class="stat-sub">@s.Date.ToString("dd MMM yyyy")</div>
                         </div>
-                        <span class="pill-won">@s.StatName: @s.StatValue</span>
+                        <span class="pill pill-won">@s.StatName: @s.StatValue</span>
                     </div>
                 }
             }
         </div>
     </div>
-
     <div class="col-lg-5">
-        <div class="ui-card">
+        <div class="sp-card no-lift h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Event History</h6>
-                <a href="/PlayerEvents/MyRegistrations" class="small text-decoration-none">All registrations</a>
+                <h5 class="mb-0">Event history</h5>
+                <a href="/PlayerEvents/MyRegistrations" class="small fw-bold">All registrations</a>
             </div>
             @if (!Model.History.Any())
             {
-                <div class="ui-subbox sub-sm text-center">Your finished events will show up here.</div>
+                <div class="subbox stat-sub text-center">Your finished events will show up here.</div>
             }
             @foreach (var h in Model.History)
             {
-                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center gap-2">
+                <div class="subbox mb-2 d-flex justify-content-between align-items-center gap-2">
                     <div>
                         <a href="/PlayerEvents/Details/@h.EventId" class="fw-bold text-decoration-none">@h.Title</a>
-                        <div class="sub-sm">@h.Sport &bull; @h.EventDate.ToString("dd MMM yyyy")@(h.TeamName != null ? " • " + h.TeamName : "")</div>
+                        <div class="stat-sub">@h.Sport &bull; @h.EventDate.ToString("dd MMM yyyy")@(h.TeamName != null ? " • " + h.TeamName : "")</div>
                     </div>
-                    <span class="@(h.EventStatus == "Cancelled" ? "pill-red" : h.EventStatus == "Completed" ? "pill-grey" : "pill-won")">@h.EventStatus</span>
+                    <span class="pill @(h.EventStatus == "Cancelled" ? "pill-red" : h.EventStatus == "Completed" ? "pill-grey" : "pill-won")">@h.EventStatus</span>
                 </div>
             }
         </div>
@@ -280,32 +279,34 @@
 
 @if (Model.RecentResults.Any())
 {
-    <div class="ui-card mt-4">
+    <div class="sp-card no-lift">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="fw-bold mb-0">Recent Results</h6>
-            <a href="/Player/Results" class="small text-decoration-none">View all</a>
+            <h5 class="mb-0">Recent results</h5>
+            <a href="/Player/Results" class="small fw-bold">View all</a>
         </div>
-        <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>Match</th><th>Tournament</th><th>Date</th><th>Score</th><th>Result</th></tr></thead>
-            <tbody>
-                @foreach (var m in Model.RecentResults)
-                {
-                    bool mineA = Model.MyTeamNames.Any(n => string.Equals(n, m.TeamA, StringComparison.OrdinalIgnoreCase));
-                    bool mineB = Model.MyTeamNames.Any(n => string.Equals(n, m.TeamB, StringComparison.OrdinalIgnoreCase));
-                    bool won = !string.IsNullOrEmpty(m.Winner) && Model.MyTeamNames.Any(n => string.Equals(n, m.Winner, StringComparison.OrdinalIgnoreCase));
-                    <tr>
-                        <td class="fw-bold">@m.TeamA vs @m.TeamB</td>
-                        <td>@m.TournamentName</td>
-                        <td>@(m.MatchDate?.ToString("dd MMM yyyy") ?? "-")</td>
-                        <td>@m.TeamAScore - @m.TeamBScore</td>
-                        <td>
-                            @if (won) { <span class="pill-won">Won</span> }
-                            else if (!string.IsNullOrEmpty(m.Winner) && (mineA || mineB)) { <span class="pill-red">Lost</span> }
-                            else { <span class="pill-grey">-</span> }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Match</th><th>Tournament</th><th>Date</th><th>Score</th><th>Result</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model.RecentResults)
+                    {
+                        bool mineA = Model.MyTeamNames.Any(n => string.Equals(n, m.TeamA, StringComparison.OrdinalIgnoreCase));
+                        bool mineB = Model.MyTeamNames.Any(n => string.Equals(n, m.TeamB, StringComparison.OrdinalIgnoreCase));
+                        bool won = !string.IsNullOrEmpty(m.Winner) && Model.MyTeamNames.Any(n => string.Equals(n, m.Winner, StringComparison.OrdinalIgnoreCase));
+                        <tr>
+                            <td class="fw-bold">@m.TeamA vs @m.TeamB</td>
+                            <td>@m.TournamentName</td>
+                            <td>@(m.MatchDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                            <td>@m.TeamAScore - @m.TeamBScore</td>
+                            <td>
+                                @if (won) { <span class="pill pill-won">Won</span> }
+                                else if (!string.IsNullOrEmpty(m.Winner) && (mineA || mineB)) { <span class="pill pill-red">Lost</span> }
+                                else { <span class="pill pill-grey">-</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 }

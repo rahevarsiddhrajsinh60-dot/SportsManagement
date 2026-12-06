@@ -7,25 +7,25 @@
     bool bMine = !string.IsNullOrEmpty(Model.TeamB) && mine.Contains(Model.TeamB);
     string pill = Model.Status == "Live" ? "pill-red" : Model.Status == "Completed" ? "pill-won" : Model.Status == "Bye" ? "pill-grey" : "pill-amber";
 }
-<a href="@(isBye ? "#" : "/Home/MatchDetails/" + Model.Id)" class="ui-subbox text-decoration-none d-block mb-2" style="@(aMine || bMine ? "border-color: var(--bs-primary);" : "")">
+<a href="@(isBye ? "#" : "/Home/MatchDetails/" + Model.Id)" class="subbox fx-match text-decoration-none d-block mb-2 @(aMine || bMine ? "is-mine" : "")">
     <div class="d-flex justify-content-between align-items-center mb-2">
         <span class="@pill">@(Model.Status == "Live" ? "LIVE" : Model.Status)</span>
-        <span class="sub-sm">@(Model.MatchDate?.ToString("dd MMM, hh:mm tt") ?? "TBD")</span>
+        <span class="stat-sub">@(Model.MatchDate?.ToString("dd MMM, hh:mm tt") ?? "TBD")</span>
     </div>
     <div class="d-flex justify-content-between align-items-center @(outcome == "A" ? "fw-bold" : "")">
-        <span>@Model.TeamA @if (aMine) { <span class="badge bg-primary ms-1">You</span> }</span>
+        <span>@Model.TeamA @if (aMine) { <span class="pill pill-volt ms-1">You</span> }</span>
         <span>@Model.TeamAScore</span>
     </div>
     <div class="d-flex justify-content-between align-items-center @(outcome == "B" ? "fw-bold" : "")">
-        <span class="@(isBye ? "text-muted" : "")">@Model.TeamB @if (bMine) { <span class="badge bg-primary ms-1">You</span> }</span>
+        <span class="@(isBye ? "stat-sub" : "")">@Model.TeamB @if (bMine) { <span class="pill pill-volt ms-1">You</span> }</span>
         <span>@Model.TeamBScore</span>
     </div>
     @if (isBye)
     {
-        <div class="sub-sm mt-1">Advances to the next round</div>
+        <div class="stat-sub mt-1">Advances to the next round</div>
     }
     else if (outcome == "D")
     {
-        <div class="sub-sm mt-1">Draw</div>
+        <div class="stat-sub mt-1">Draw</div>
     }
 </a>

@@ -1,4 +1,4 @@
-﻿@model SportsManagement.Models.Event
+@model SportsManagement.Models.Event
 @{
     ViewData["Title"] = "Details";
     int filled = ViewBag.Filled;
@@ -8,141 +8,137 @@
     bool isTeam = Model.ParticipationType == "Team";
     int pct = Model.MaxParticipants > 0 ? (int)Math.Min(100, filled * 100.0 / Model.MaxParticipants) : 0;
 }
-    <div class="container py-4" style="max-width:800px">
 
-        <div class="mb-3">
-            <a href="/PlayerEvents/Browse" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to events</a>
-        </div>
+<div class="content-narrow">
+    <a href="/PlayerEvents/Browse" class="back-link"><i class="bi bi-arrow-left"></i> Back to events</a>
 
-        @if (TempData["Success"] != null)
-        {
-            <div class="alert alert-success">@TempData["Success"]</div>
-        }
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger">@TempData["Error"]</div>
-        }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
 
-        <div class="card shadow-sm border-0">
-            <div class="event-hero"><partial name="_SportImg" model="Model.Sport" /></div>
-            <div class="card-body p-4" style="margin-top:-46px; position:relative; z-index:2">
-                <div class="d-flex gap-2 mb-2">
-                    <span class="badge bg-primary">@Model.Sport</span>
-                    <span class="badge bg-secondary">@Model.ParticipationType</span>
-                    @if (Model.IsPrivate) { <span class="badge bg-warning"><i class="bi bi-lock-fill"></i> Private</span> }
-                    @if (!string.IsNullOrEmpty(Model.Format) && Model.Format != "Single") { <span class="badge bg-info">@Model.Format</span> }
-                </div>
-                <h3 class="mb-2">@Model.Title</h3>
-
-                @if (!string.IsNullOrWhiteSpace(Model.Description))
-                {
-                    <p class="text-muted">@Model.Description</p>
-                }
-
-                @if (!string.IsNullOrWhiteSpace(Model.Prize))
-                {
-                    <div class="ui-subbox mb-3"><i class="bi bi-trophy-fill text-warning"></i> <b>Prize:</b> @Model.Prize</div>
-                }
-
-                <table class="table table-sm mt-3">
-                    <tr><th style="width:210px">Venue</th><td>@Model.Venue</td></tr>
-                    @if (!string.IsNullOrWhiteSpace(Model.ContactPhone)) { <tr><th>Organizer contact</th><td>@Model.ContactPhone</td></tr> }
-                    <tr><th>Event Date</th><td>@Model.EventDate.ToString("dd MMM yyyy, hh:mm tt") to @((Model.EndDate ?? Model.EventDate.AddHours(2)).ToString("hh:mm tt"))</td></tr>
-                    <tr><th>Registration Deadline</th><td>@Model.RegistrationDeadline.ToString("dd MMM yyyy, hh:mm tt")</td></tr>
-                    <tr><th>Entry Fee</th><td>@(Model.EntryFee <= 0 ? "FREE" : "Rs " + Model.EntryFee.ToString("0.##") + (isTeam ? " per team" : " per player"))</td></tr>
-                    @if (isTeam)
-                    {
-                        <tr><th>Team Size</th><td>@Model.MinTeamSize to @Model.MaxTeamSize players</td></tr>
-                    }
-                </table>
-
-                @if (!string.IsNullOrWhiteSpace(Model.Rules))
-                {
-                    <h6 class="mt-3">Rules</h6>
-                    <p style="white-space:pre-line">@Model.Rules</p>
-                }
-
-                <div class="ui-subbox p-0 overflow-hidden mb-4">
-                    <iframe title="Venue map" loading="lazy" style="width:100%;height:230px;border:0" src="@ViewBag.MapEmbed"></iframe>
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3">
-                        <div><i class="bi bi-geo-alt-fill text-primary"></i> @Model.Venue</div>
-                        <a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="@ViewBag.MapLink"><i class="bi bi-sign-turn-right-fill"></i> Get directions</a>
-                    </div>
-                </div>
-
-                <div class="small mb-1">@filled / @Model.MaxParticipants @(isTeam ? "teams" : "players") filled</div>
-                <div class="progress mb-4" style="height:10px">
-                    <div class="progress-bar @(full ? "bg-danger" : "bg-success")" style="width:@(pct)%"></div>
-                </div>
-
-                @if (joined)
-                {
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <button class="btn btn-success" disabled><i class="bi bi-check-circle"></i> You have joined@(ViewBag.MyTeamName != null ? " (Team: " + ViewBag.MyTeamName + ")" : "")</button>
-
-                        @if (ViewBag.RegStatus == "Paid")
-                        {
-                            <span class="badge bg-success fs-6">Paid</span>
-                            @if (ViewBag.PaymentId != null)
-                            {
-                                <span class="small text-muted">Payment ID: @ViewBag.PaymentId</span>
-                            }
-                        }
-                        else if (ViewBag.RegStatus == "Free")
-                        {
-                            <span class="badge bg-info fs-6">Free Entry</span>
-                        }
-                        else if (ViewBag.RegStatus == "Pending")
-                        {
-                            <span class="badge bg-warning text-dark fs-6">Payment Pending</span>
-                            @if (ViewBag.CanPay == true)
-                            {
-                                <a href="/PlayerEvents/Pay/@Model.Id" class="btn btn-warning">
-                                    <i class="bi bi-credit-card"></i> Pay Now (Rs @Model.EntryFee.ToString("0.##"))
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="small text-muted">Your team captain will pay.</span>
-                            }
-                        }
-
-                        @if (ViewBag.RegStatus == "Paid" || ViewBag.RegStatus == "Free")
-                        {
-                            <a href="/Tickets/Show/@Model.Id" class="btn btn-primary"><i class="bi bi-ticket-perforated"></i> View E-Ticket</a>
-                        }
-
-                        @if (ViewBag.CanCancel == true)
-                        {
-                            <form asp-controller="PlayerEvents" asp-action="Cancel" asp-route-id="@Model.Id" method="post"
-                                  onsubmit="return confirm('Cancel your registration for this event?');" class="d-inline">
-                                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancel Registration</button>
-                            </form>
-                        }
-                    </div>
-                }
-                else if (full)
-                {
-                    <button class="btn btn-danger" disabled>Seats Full</button>
-                }
-                else if (closed)
-                {
-                    <button class="btn btn-dark" disabled>Registration Closed</button>
-                }
-                else if (isTeam)
-                {
-                    <a href="/PlayerEvents/JoinTeam/@Model.Id" class="btn btn-primary">
-                        <i class="bi bi-people-fill"></i> Create Team &amp; Register
-                    </a>
-                }
-                else
-                {
-                    <form asp-controller="PlayerEvents" asp-action="Join" asp-route-id="@Model.Id" method="post">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-person-plus-fill"></i> @(Model.EntryFee <= 0 ? "Join Event (Free)" : "Join Event")
-                        </button>
-                    </form>
-                }
+    <div class="card no-lift">
+        <div class="ev-hero"><partial name="_SportImg" model="Model.Sport" /></div>
+        <div class="card-body p-4 p-md-5" style="margin-top:-46px; position:relative; z-index:2">
+            <div class="d-flex gap-2 mb-3 flex-wrap">
+                <span class="pill pill-volt">@Model.Sport</span>
+                <span class="pill pill-mute">@Model.ParticipationType</span>
+                @if (Model.IsPrivate) { <span class="pill pill-warn"><i class="bi bi-lock-fill"></i> Private</span> }
+                @if (!string.IsNullOrEmpty(Model.Format) && Model.Format != "Single") { <span class="pill pill-info">@Model.Format</span> }
             </div>
+            <h1 class="mb-3" style="font-size:clamp(2.2rem,5vw,3.4rem)">@Model.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <p class="text-muted">@Model.Description</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Prize))
+            {
+                <div class="subbox mb-3"><i class="bi bi-trophy-fill" style="color:var(--warn)"></i> <b>Prize:</b> @Model.Prize</div>
+            }
+
+            <table class="table table-sm mt-3">
+                <tr><th style="width:210px">Venue</th><td>@Model.Venue</td></tr>
+                @if (!string.IsNullOrWhiteSpace(Model.ContactPhone)) { <tr><th>Organizer contact</th><td>@Model.ContactPhone</td></tr> }
+                <tr><th>Event Date</th><td>@Model.EventDate.ToString("dd MMM yyyy, hh:mm tt") to @((Model.EndDate ?? Model.EventDate.AddHours(2)).ToString("hh:mm tt"))</td></tr>
+                <tr><th>Registration Deadline</th><td>@Model.RegistrationDeadline.ToString("dd MMM yyyy, hh:mm tt")</td></tr>
+                <tr><th>Entry Fee</th><td>@(Model.EntryFee <= 0 ? "FREE" : "Rs " + Model.EntryFee.ToString("0.##") + (isTeam ? " per team" : " per player"))</td></tr>
+                @if (isTeam)
+                {
+                    <tr><th>Team Size</th><td>@Model.MinTeamSize to @Model.MaxTeamSize players</td></tr>
+                }
+            </table>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Rules))
+            {
+                <div class="k small text-muted fw-bold text-uppercase mb-1" style="letter-spacing:.14em;font-size:11px">Rules</div>
+                <p style="white-space:pre-line">@Model.Rules</p>
+            }
+
+            <div class="subbox map-box mb-4">
+                <iframe title="Venue map" loading="lazy" src="@ViewBag.MapEmbed"></iframe>
+                <div class="map-foot">
+                    <div><i class="bi bi-geo-alt-fill" style="color:var(--hot)"></i> @Model.Venue</div>
+                    <a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="@ViewBag.MapLink"><i class="bi bi-sign-turn-right-fill"></i> Get directions</a>
+                </div>
+            </div>
+
+            <div class="small text-muted mb-2">@filled / @Model.MaxParticipants @(isTeam ? "teams" : "players") filled</div>
+            <div class="progress mb-4" style="height:10px">
+                <div class="progress-bar @(full ? "bg-danger" : "bg-success")" style="width:@(pct)%"></div>
+            </div>
+
+            @if (joined)
+            {
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button class="btn btn-success" disabled><i class="bi bi-check-circle"></i> You have joined@(ViewBag.MyTeamName != null ? " (Team: " + ViewBag.MyTeamName + ")" : "")</button>
+
+                    @if (ViewBag.RegStatus == "Paid")
+                    {
+                        <span class="pill pill-ok">Paid</span>
+                        @if (ViewBag.PaymentId != null)
+                        {
+                            <span class="small text-muted">Payment ID: @ViewBag.PaymentId</span>
+                        }
+                    }
+                    else if (ViewBag.RegStatus == "Free")
+                    {
+                        <span class="pill pill-info">Free Entry</span>
+                    }
+                    else if (ViewBag.RegStatus == "Pending")
+                    {
+                        <span class="pill pill-warn">Payment Pending</span>
+                        @if (ViewBag.CanPay == true)
+                        {
+                            <a href="/PlayerEvents/Pay/@Model.Id" class="btn btn-primary">
+                                <i class="bi bi-credit-card"></i> Pay Now (Rs @Model.EntryFee.ToString("0.##"))
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="small text-muted">Your team captain will pay.</span>
+                        }
+                    }
+
+                    @if (ViewBag.RegStatus == "Paid" || ViewBag.RegStatus == "Free")
+                    {
+                        <a href="/Tickets/Show/@Model.Id" class="btn btn-primary"><i class="bi bi-ticket-perforated"></i> View E-Ticket</a>
+                    }
+
+                    @if (ViewBag.CanCancel == true)
+                    {
+                        <form asp-controller="PlayerEvents" asp-action="Cancel" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('Cancel your registration for this event?');" class="d-inline">
+                            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancel Registration</button>
+                        </form>
+                    }
+                </div>
+            }
+            else if (full)
+            {
+                <button class="btn btn-danger" disabled>Seats Full</button>
+            }
+            else if (closed)
+            {
+                <button class="btn btn-dark" disabled>Registration Closed</button>
+            }
+            else if (isTeam)
+            {
+                <a href="/PlayerEvents/JoinTeam/@Model.Id" class="btn btn-primary btn-lg">
+                    <i class="bi bi-people-fill"></i> Create Team &amp; Register
+                </a>
+            }
+            else
+            {
+                <form asp-controller="PlayerEvents" asp-action="Join" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-person-plus-fill"></i> @(Model.EntryFee <= 0 ? "Join Event (Free)" : "Join Event")
+                    </button>
+                </form>
+            }
         </div>
     </div>
+</div>

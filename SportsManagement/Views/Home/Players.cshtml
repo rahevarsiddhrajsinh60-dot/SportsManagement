@@ -1,99 +1,84 @@
-﻿@model IEnumerable<SportsManagement.Models.Player>
-
+@model IEnumerable<SportsManagement.Models.Player>
 @{
     ViewData["Title"] = "Player Roster";
 }
 
-<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+<div class="page-head">
     <div>
-        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Player Roster</h2>
-        <p class="text-muted mb-0">Detailed profiles of all registered athletes.</p>
+        <span class="eyebrow">Athletes</span>
+        <h1>Player <span class="hl">Roster</span></h1>
+        <p>Detailed profiles of all registered athletes.</p>
     </div>
-    <a asp-action="AddPlayer" class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
-        <i class="bi bi-person-plus-fill me-2"></i> Register Player
-    </a>
+    <div class="page-actions">
+        <a asp-action="AddPlayer" class="btn btn-primary"><i class="bi bi-person-plus-fill"></i> Register Player</a>
+    </div>
 </div>
 
-<!-- Filters -->
-<form method="get" action="/Home/Players" class="row g-2 align-items-end mb-4 fade-in-up">
-    <div class="col-md-4">
-        <label class="small fw-semibold text-muted mb-1">Search (name, email or mobile)</label>
-        <input type="text" name="q" value="@ViewBag.Q" class="form-control" placeholder="Search players..." />
-    </div>
-    <div class="col-md-3">
-        <label class="small fw-semibold text-muted mb-1">Sport</label>
-        <select name="sport" class="form-select">
-            <option value="">All sports</option>
-            @foreach (var s in (ViewBag.SportOptions as List<string> ?? new List<string>()))
+<form method="get" action="/Home/Players" class="sp-card no-lift mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label">Search</label>
+            <input type="text" name="q" value="@(ViewBag.Q as string)" class="form-control" placeholder="Name, email or mobile..." />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label">Sport</label>
+            <select name="sport" class="form-select">
+                <option value="">All sports</option>
+                @foreach (var s in (ViewBag.SportOptions as List<string>) ?? new List<string>())
+                {
+                    <option value="@s" selected="@(s == (ViewBag.SportFilter as string))">@s</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label">Team</label>
+            <select name="team" class="form-select">
+                <option value="">All teams</option>
+                @foreach (var t in (ViewBag.TeamOptions as List<string>) ?? new List<string>())
+                {
+                    <option value="@t" selected="@(t == (ViewBag.TeamFilter as string))">@t</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button class="btn btn-primary w-100" type="submit">Filter</button>
+            @if (!string.IsNullOrEmpty(ViewBag.Q as string) || !string.IsNullOrEmpty(ViewBag.SportFilter as string) || !string.IsNullOrEmpty(ViewBag.TeamFilter as string))
             {
-                <option value="@s" selected="@((string)ViewBag.SportFilter == s)">@s</option>
+                <a href="/Home/Players" class="btn btn-outline-secondary">Reset</a>
             }
-        </select>
-    </div>
-    <div class="col-md-3">
-        <label class="small fw-semibold text-muted mb-1">Team</label>
-        <select name="team" class="form-select">
-            <option value="">All teams</option>
-            @foreach (var t in (ViewBag.TeamOptions as List<string> ?? new List<string>()))
-            {
-                <option value="@t" selected="@((string)ViewBag.TeamFilter == t)">@t</option>
-            }
-        </select>
-    </div>
-    <div class="col-md-2 d-flex gap-2">
-        <button class="btn btn-primary w-100 fw-bold">Filter</button>
-        <a href="/Home/Players" class="btn btn-light border">Reset</a>
+        </div>
     </div>
 </form>
 
-<!-- Player Cards Grid -->
-<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-4 fade-in-up" style="animation-delay: 0.1s;">
-
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-4 stagger">
     @if (Model != null && Model.Any())
     {
         foreach (var player in Model)
         {
-            <div class="col">
-                <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden" style="background-color: var(--card-bg);">
-                    <!-- Top Banner -->
-                    <div style="height: 60px; background: linear-gradient(135deg, #ff2f7d, #ff7a45);"></div>
-
-                    <div class="card-body px-4 pb-4 pt-0 text-center position-relative">
-                        <!-- Avatar -->
-                        <div class="rounded-circle bg-white shadow-sm d-flex justify-content-center align-items-center mx-auto"
-                             style="width: 80px; height: 80px; margin-top: -40px; border: 4px solid var(--card-bg);">
-                            <img src="https://ui-avatars.com/api/?name=@player.FullName&background=f1f5f9&color=3b82f6"
-                                 class="rounded-circle img-fluid" alt="@player.FullName">
+            <div class="col" data-search>
+                <div class="card h-100 spot lift player-card">
+                    <div class="player-banner"></div>
+                    <div class="card-body px-4 pb-3 pt-0 text-center">
+                        <div class="player-photo">
+                            <img src="https://ui-avatars.com/api/?name=@player.FullName&background=0a0b10&color=ffffff" alt="@player.FullName" />
                         </div>
-
-                        <h5 class="fw-bold mt-3 mb-1">@player.FullName</h5>
-                        <span class="badge bg-primary bg-opacity-10 text-primary mb-3">
-                            @(player.Team != null ? player.Team.TeamName : "Independent")
-                        </span>
-                        @* Contact details: ye page sirf Admin ke liye hai *@
-                        <div class="small text-muted mb-3">
-                            @if (!string.IsNullOrWhiteSpace(player.Email)) { <div><i class="bi bi-envelope"></i> @player.Email</div> }
-                            @if (!string.IsNullOrWhiteSpace(player.Mobile)) { <div><i class="bi bi-telephone"></i> @player.Mobile</div> }
-                            @if (string.IsNullOrWhiteSpace(player.Email) && string.IsNullOrWhiteSpace(player.Mobile)) { <div>No contact saved</div> }
-                        </div>
-
-                        <!-- Stats -->
-                        <div class="row border-top border-opacity-25 pt-3 mt-2 text-center" style="border-color: var(--border-color) !important;">
-                            <div class="col border-end border-opacity-25" style="border-color: var(--border-color) !important;">
-                                <span class="text-muted small d-block">Runs</span>
-                                <strong class="fs-5">@player.TotalRuns</strong>
+                        <h5 class="mt-3 mb-1" style="font-family:var(--font-body);text-transform:none">@player.FullName</h5>
+                        <span class="pill pill-volt mb-3">@(player.Team != null ? player.Team.TeamName : "Independent")</span>
+                        <div class="row text-center pt-3 mt-2" style="border-top:1px solid var(--line)">
+                            <div class="col" style="border-right:1px solid var(--line)">
+                                <span class="stat-label d-block">Runs</span>
+                                <div class="stat-value sm my-1">@player.TotalRuns</div>
                             </div>
                             <div class="col">
-                                <span class="text-muted small d-block">Wickets</span>
-                                <strong class="fs-5">@player.TotalWickets</strong>
+                                <span class="stat-label d-block">Wickets</span>
+                                <div class="stat-value sm my-1">@player.TotalWickets</div>
                             </div>
                         </div>
                     </div>
-
-                    <div class="card-footer bg-transparent border-top-0 p-3 text-center d-flex gap-2">
-                        <a asp-action="EditPlayer" asp-route-id="@player.PlayerId" class="btn btn-outline-primary btn-sm w-50 rounded-pill">Edit</a>
+                    <div class="card-footer border-0 pt-0 d-flex gap-2">
+                        <a asp-action="EditPlayer" asp-route-id="@player.PlayerId" class="btn btn-outline-primary btn-sm w-50">Edit</a>
                         <form asp-action="DeletePlayer" asp-route-id="@player.PlayerId" method="post" class="w-50" onsubmit="return confirm('Delete this player?');">
-                            <button type="submit" class="btn btn-outline-danger btn-sm w-100 rounded-pill">Delete</button>
+                            <button type="submit" class="btn btn-outline-danger btn-sm w-100">Delete</button>
                         </form>
                     </div>
                 </div>
@@ -102,9 +87,8 @@
     }
     else
     {
-        <div class="col-12 text-center py-5">
-            <h4 class="text-muted">No players found. Time to add some!</h4>
+        <div class="col-12">
+            <div class="sp-card no-lift"><div class="empty-state"><i class="bi bi-person-plus"></i>No players found. Time to add some!</div></div>
         </div>
     }
-
 </div>

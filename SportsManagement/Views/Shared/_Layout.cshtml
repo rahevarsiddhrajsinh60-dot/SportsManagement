@@ -1,17 +1,28 @@
-﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Http
 @inject SportsManagement.Models.ApplicationDbContext Db
+@*
+    ONE layout for the whole site (selected by _ViewStart: Layout = "_Layout").
+    A view picks its chrome with ViewData["Shell"]:
+        "bare"   -> no chrome at all (Login)
+        "public" -> floating public nav + footer (PublicHome, Explore, Error)
+        (empty)  -> logged-in: public shell if there is no session role, otherwise the app shell
+    Optional sections: Head (extra <head> markup), SideNav (dashboard section links), Scripts.
+*@
 @{
     string role = Context.Session.GetString("Role") ?? "";
     string userEmail = Context.Session.GetString("UserEmail") ?? "";
-    string shell = ViewData["Shell"] as string ?? "";          // "bare" = no chrome (Login), "public" = floating top nav
-    bool isPublic = shell == "public" || (shell == "" && role == "");
+    string shell = ViewData["Shell"] as string ?? "";
     bool isBare = shell == "bare";
-
-    string userName = role == "Player" ? (Context.Session.GetString("PlayerName") ?? "Player")
-                    : role == "Organizer" ? (Context.Session.GetString("OrganizerName") ?? "Organizer")
+    bool isPublic = shell == "public" || (shell == "" && role == "");
+    string userName = role == "Organizer" ? (Context.Session.GetString("OrganizerName") ?? "Organizer")
+                    : role == "Player" ? (Context.Session.GetString("PlayerName") ?? "Player")
                     : role == "Admin" ? "Admin" : "Guest";
-    string initial = string.IsNullOrWhiteSpace(userName) ? "S" : userName.Substring(0, 1).ToUpper();
+    string roleLabel = role == "Admin" ? "System Manager" : role == "Organizer" ? "Organizer" : role == "Player" ? "Player" : "Visitor";
+    string initial = string.IsNullOrWhiteSpace(userName) ? "S" : userName.Trim().Substring(0, 1).ToUpper();
+    string panelTag = role == "Admin" ? "Admin Studio" : role == "Organizer" ? "Organizer Hub" : role == "Player" ? "Player Lounge" : "College Sports Management";
+    string homeUrl = role == "Organizer" ? "/Home/OrganizerDashboard" : role == "Player" ? "/Player/Dashboard" : role == "Admin" ? "/Home/Index" : "/Home/PublicHome";
 
+    // unread count + last 5 notifications, counted ONCE and shared with the bell partial
     int unreadCount = 0;
     var peek = new List<SportsManagement.Models.Notification>();
     try
@@ -23,278 +34,179 @@
         }
     }
     catch { }
+    ViewData["Unread"] = unreadCount;
+    ViewData["Peek"] = peek;
 
-    string ctrl = (ViewContext.RouteData.Values["controller"] as string ?? "").ToLower();
-    string act = (ViewContext.RouteData.Values["action"] as string ?? "").ToLower();
-    string Active(string c, string a) => ctrl == c.ToLower() && act == a.ToLower() ? "active" : "";
-    string ActiveCtrl(string c) => ctrl == c.ToLower() ? "active" : "";
-
-    string title = ViewData["Title"] as string ?? "Welcome";
-    string homeUrl = role == "Player" ? "/Player/Dashboard" : role == "Organizer" ? "/Home/OrganizerDashboard" : role == "Admin" ? "/Home/Index" : "/Home/PublicHome";
+    string ctl = (ViewContext.RouteData.Values["controller"] as string ?? "").ToLowerInvariant();
+    string act = (ViewContext.RouteData.Values["action"] as string ?? "").ToLowerInvariant();
+    string On(string c, params string[] actions) => ctl == c.ToLowerInvariant() && (actions.Length == 0 || actions.Contains(act)) ? "active" : "";
+    string pageTitle = ViewData["Title"] as string ?? "Sportify";
 }
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a0508" />
-    <title>@title · SPORTIFY</title>
-    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
-    <script>
-            (function () {
-                var d = document.documentElement; d.classList.add('js');
-                try { d.setAttribute('data-theme', localStorage.getItem('sportify_theme') === 'light' ? 'light' : 'dark'); } catch (e) { }
-            })();
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="~/css/sportify.css" asp-append-version="true" />
+    <title>@pageTitle - SPORTIFY</title>
+    <partial name="_HeadAssets" />
     @await RenderSectionAsync("Head", required: false)
 </head>
-<body>
-    <!-- one logo, defined once, reused everywhere -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-        <defs>
-            <linearGradient id="sfG" x1="8" y1="6" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff2f7d" /><stop offset=".55" stop-color="#ff5a5f" /><stop offset="1" stop-color="#ff9a56" /></linearGradient>
-            <linearGradient id="sfK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a8" /><stop offset="1" stop-color="#eab35a" /></linearGradient>
-        </defs>
-        <symbol id="sf-mark" viewBox="0 0 64 64">
-            <circle cx="32" cy="32" r="29" fill="url(#sfG)" />
-            <path d="M10 22A25 25 0 0 1 40 8" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round" />
-            <path d="M43 22c-3-7-21-8-21 2 0 10 21 6 21 17 0 9-17 9-22 2" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-            <circle cx="49" cy="15" r="5.5" fill="url(#sfK)" />
-            <circle cx="49" cy="15" r="5.5" fill="none" stroke="#fff" stroke-opacity=".6" />
-        </symbol>
-    </svg>
-
-    <div class="sf-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="sf-grain" aria-hidden="true"></div>
-
-    @if (isBare)
-    {
-        <div class="auth-top">
-            <button type="button" class="sf-iconbtn sf-theme" onclick="toggleTheme()" title="Switch light / dark"><i class="bi bi-sun-fill"></i></button>
-        </div>
-        @RenderBody()
-    }
-    else if (isPublic)
-    {
-        <header class="sf-pubnav">
-            <a href="/Home/PublicHome" class="sf-brand p-0">
-                <svg class="sf-mark"><use href="#sf-mark" /></svg>
-                <span><span class="sf-word">SPORT<b>IFY</b></span></span>
-            </a>
-            <nav class="sf-pubnav-links">
-                <a class="plain hide-sm" href="/Home/PublicHome">Home</a>
-                <a class="plain hide-sm" href="/Home/Explore">Explore</a>
-                <button type="button" class="sf-iconbtn sf-theme me-1" onclick="toggleTheme()" title="Switch light / dark"><i class="bi bi-sun-fill"></i></button>
-                <a class="btn btn-primary btn-sm" href="/Home/Login">Sign in</a>
-            </nav>
-        </header>
-        <main class="sf-pub-main">@RenderBody()</main>
-    }
-    else
-    {
-        <div class="sf-app">
-            <aside class="sf-side">
-                <a href="@homeUrl" class="sf-brand">
-                    <svg class="sf-mark"><use href="#sf-mark" /></svg>
-                    <span>
-                        <span class="sf-word">SPORT<b>IFY</b></span>
-                        <span class="sf-tag">@(role == "Admin" ? "ADMIN STUDIO" : role == "Organizer" ? "ORGANIZER HUB" : "PLAYER LOUNGE")</span>
-                    </span>
-                </a>
-
-                @if (role == "Admin")
+@if (isBare)
+{
+<body class="bare-body">
+    <div class="auth-top"><partial name="_ThemeToggle" /></div>
+    <main id="main">@RenderBody()</main>
+    <partial name="_BodyScripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+}
+else if (isPublic)
+{
+<body class="public-body">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="pub-nav">
+        <div class="wrap">
+            @await Html.PartialAsync("_Logo", "College Sports Management")
+            <div class="pub-links">
+                <a class="plink @(act == "publichome" ? "active" : "")" href="/Home/PublicHome">Home</a>
+                <a class="plink @(act == "explore" ? "active" : "")" href="/Home/Explore">Explore</a>
+                <partial name="_ThemeToggle" />
+                @if (role != "")
                 {
-                    <div class="sf-group">Overview</div>
-                    <a class="sf-link @Active("home", "index")" href="/Home/Index"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-                    <a class="sf-link @Active("home", "sports")" href="/Home/Sports"><i class="bi bi-controller"></i> Sports</a>
-                    <a class="sf-link @(Active("home", "players") + Active("home", "addplayer") + Active("home", "editplayer"))" href="/Home/Players"><i class="bi bi-person-bounding-box"></i> Players</a>
-                    <a class="sf-link @(Active("home", "teams") + Active("home", "addteam"))" href="/Home/Teams"><i class="bi bi-people-fill"></i> Teams</a>
-                    <a class="sf-link @Active("home", "tournaments")" href="/Home/Tournaments"><i class="bi bi-trophy-fill"></i> Tournaments</a>
-
-                    <div class="sf-group">Operations</div>
-                    <a class="sf-link @(Active("admin", "events") + Active("admin", "eventdetails"))" href="/Admin/Events"><i class="bi bi-calendar-check-fill"></i> Event approvals</a>
-                    <a class="sf-link @Active("admin", "payments")" href="/Admin/Payments"><i class="bi bi-credit-card-2-front-fill"></i> Payments</a>
-                    <a class="sf-link @(Active("home", "matches") + Active("home", "matchdetails"))" href="/Home/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
-                    <a class="sf-link @Active("home", "results")" href="/Home/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
-                    <a class="sf-link @(Active("home", "venues") + ActiveCtrl("venues"))" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
-                    <a class="sf-link @Active("home", "reports")" href="/Home/Reports"><i class="bi bi-bar-chart-line-fill"></i> Reports</a>
-                    <a class="sf-link @Active("home", "preferences")" href="/Home/Preferences"><i class="bi bi-gear-fill"></i> Preferences</a>
-                }
-                else if (role == "Organizer")
-                {
-                    <div class="sf-group">Organize</div>
-                    <a class="sf-link @Active("home", "organizerdashboard")" href="/Home/OrganizerDashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-                    <a class="sf-link @Active("events", "create")" href="/Events/Create"><i class="bi bi-plus-circle-fill"></i> Create event</a>
-                    <a class="sf-link @(Active("events", "myevents") + Active("events", "details") + Active("events", "edit"))" href="/Events/MyEvents"><i class="bi bi-calendar-event-fill"></i> My events</a>
-                    <a class="sf-link @ActiveCtrl("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
-                    <a class="sf-link" href="/Tickets/Verify"><i class="bi bi-qr-code-scan"></i> Verify tickets</a>
+                    <partial name="_NotificationBell" />
+                    <a href="@homeUrl" class="btn btn-primary ms-1"><i class="bi bi-grid-1x2-fill"></i> <span class="d-none d-sm-inline">Open Dashboard</span></a>
                 }
                 else
                 {
-                    <div class="sf-group">Play</div>
-                    <a class="sf-link @Active("player", "dashboard")" href="/Player/Dashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-                    <a class="sf-link @(Active("playerevents", "browse") + Active("playerevents", "details") + Active("playerevents", "pay") + Active("playerevents", "jointeam"))" href="/PlayerEvents/Browse"><i class="bi bi-ticket-perforated-fill"></i> Browse events</a>
-                    <a class="sf-link @Active("playerevents", "myregistrations")" href="/PlayerEvents/MyRegistrations"><i class="bi bi-bookmark-star-fill"></i> My registrations</a>
-
-                    <div class="sf-group">My game</div>
-                    <a class="sf-link @Active("player", "myteams")" href="/Player/MyTeams"><i class="bi bi-people-fill"></i> My teams</a>
-                    <a class="sf-link @Active("player", "matches")" href="/Player/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
-                    <a class="sf-link @Active("player", "results")" href="/Player/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
-                    <a class="sf-link @Active("player", "profile")" href="/Player/Profile"><i class="bi bi-person-circle"></i> My profile</a>
+                    <a href="/Home/Login" class="btn btn-primary ms-1">Sign in <i class="bi bi-arrow-right"></i></a>
+                }
+            </div>
+        </div>
+    </header>
+    <main id="main" class="page-body">@RenderBody()</main>
+    <footer class="pub-footer">
+        <div class="wrap">
+            @await Html.PartialAsync("_Logo", "")
+            <span>&copy; @DateTime.Now.Year Sportify &middot; Play bold. Manage smart.</span>
+        </div>
+    </footer>
+    <partial name="_BodyScripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+}
+else
+{
+<body class="app-body">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="scrim" onclick="toggleNav(false)"></div>
+    <div class="app">
+        <!-- ================= SIDEBAR ================= -->
+        <nav class="sidebar" aria-label="Primary">
+            <div class="side-head">@await Html.PartialAsync("_Logo", panelTag)</div>
+            <div class="side-scroll">
+                @if (IsSectionDefined("SideNav"))
+                {
+                    <div class="side-group-title">Workspace</div>
+                    @await RenderSectionAsync("SideNav", required: false)
+                }
+                else if (role == "Admin")
+                {
+                    <div class="side-group-title">Overview</div>
+                    <a class="side-link @On("home", "index")" href="/Home/Index"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+                    <a class="side-link @On("home", "sports")" href="/Home/Sports"><i class="bi bi-controller"></i> Sports</a>
+                    <a class="side-link @On("home", "players", "addplayer", "editplayer")" href="/Home/Players"><i class="bi bi-person-bounding-box"></i> Players</a>
+                    <a class="side-link @On("home", "teams", "addteam")" href="/Home/Teams"><i class="bi bi-people-fill"></i> Teams</a>
+                    <a class="side-link @On("home", "tournaments")" href="/Home/Tournaments"><i class="bi bi-trophy-fill"></i> Tournaments</a>
+                }
+                else if (role == "Organizer")
+                {
+                    <div class="side-group-title">Organize</div>
+                    <a class="side-link @On("home", "organizerdashboard")" href="/Home/OrganizerDashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+                    <a class="side-link @On("events", "create")" href="/Events/Create"><i class="bi bi-plus-circle-fill"></i> Create Event</a>
+                    <a class="side-link @On("events", "myevents", "details", "edit")" href="/Events/MyEvents"><i class="bi bi-calendar-event-fill"></i> My Events</a>
+                    <a class="side-link @On("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
+                }
+                else
+                {
+                    <div class="side-group-title">Play</div>
+                    <a class="side-link @On("player", "dashboard")" href="/Player/Dashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+                    <a class="side-link @On("playerevents", "browse", "details", "jointeam", "pay")" href="/PlayerEvents/Browse"><i class="bi bi-ticket-perforated-fill"></i> Browse Events</a>
+                    <a class="side-link @On("playerevents", "myregistrations")" href="/PlayerEvents/MyRegistrations"><i class="bi bi-bookmark-star-fill"></i> My Registrations</a>
+                    <a class="side-link @On("player", "myteams")" href="/Player/MyTeams"><i class="bi bi-people-fill"></i> My Teams</a>
+                    <a class="side-link @On("player", "matches")" href="/Player/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
+                    <a class="side-link @On("player", "results")" href="/Player/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
+                    <a class="side-link @On("player", "directory", "viewprofile")" href="/Player/Directory"><i class="bi bi-person-lines-fill"></i> Players</a>
+                    <a class="side-link @On("player", "profile")" href="/Player/Profile"><i class="bi bi-person-circle"></i> My Profile</a>
                 }
 
-                <div class="sf-group">You</div>
-                <a class="sf-link @Active("home", "notifications")" href="/Home/Notifications">
+                <div class="side-group-title">Competition</div>
+                <a class="side-link @On("fixtures")" href="/Fixtures/Index"><i class="bi bi-diagram-3-fill"></i> Fixtures &amp; Standings</a>
+                @if (role == "Admin" || role == "Organizer")
+                {
+                    <a class="side-link @On("tickets")" href="/Tickets/Verify"><i class="bi bi-qr-code-scan"></i> Verify Ticket</a>
+                }
+
+                @if (role == "Admin")
+                {
+                    <div class="side-group-title">Operations</div>
+                    <a class="side-link @On("admin", "events", "eventdetails")" href="/Admin/Events"><i class="bi bi-calendar-check-fill"></i> Event Approvals</a>
+                    <a class="side-link @On("admin", "payments")" href="/Admin/Payments"><i class="bi bi-credit-card-2-front-fill"></i> Payments</a>
+                    <a class="side-link @On("home", "matches", "matchdetails")" href="/Home/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
+                    <a class="side-link @On("home", "results")" href="/Home/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
+                    <a class="side-link @On("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
+                    <a class="side-link @On("home", "reports")" href="/Home/Reports"><i class="bi bi-bar-chart-line-fill"></i> Reports</a>
+                }
+
+                <div class="side-group-title">Account</div>
+                <a class="side-link @On("home", "notifications")" href="/Home/Notifications">
                     <i class="bi bi-bell-fill"></i> Notifications
-                    @if (unreadCount > 0)
-                    {
-                        <span class="sf-count">@unreadCount</span>
-                    }
+                    @if (unreadCount > 0) { <span class="side-badge">@(unreadCount > 9 ? "9+" : unreadCount.ToString())</span> }
                 </a>
-
-                <div class="sf-spacer"></div>
-                <div class="sf-me">
-                    <div class="sf-avatar">@initial</div>
-                    <div>
-                        <div class="sf-me-name">@userName</div>
-                        <div class="sf-me-role">@role</div>
-                    </div>
-                    <a href="/Home/Logout" class="sf-logout" title="Log out"><i class="bi bi-box-arrow-right"></i></a>
+                @if (role == "Admin")
+                {
+                    <a class="side-link @On("home", "preferences")" href="/Home/Preferences"><i class="bi bi-gear-fill"></i> Preferences</a>
+                }
+                <a class="side-link danger" href="/Home/Logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
+            </div>
+            <div class="side-foot">
+                <div class="side-user">
+                    <span class="avatar">@initial</span>
+                    <div><div class="u-name">@userName</div><div class="u-role">@roleLabel</div></div>
                 </div>
-            </aside>
-            <div class="sf-scrim" onclick="toggleNav(false)"></div>
+            </div>
+        </nav>
 
-            <div class="sf-main">
-                <header class="sf-top">
-                    <button type="button" class="sf-iconbtn sf-menu" onclick="toggleNav()" aria-label="Menu"><i class="bi bi-list"></i></button>
-                    <div class="sf-crumb"><small>@role</small><span id="sfTitle">@title</span></div>
-
-                    <div class="sf-filter">
+        <!-- ================= MAIN ================= -->
+        <div class="main">
+            <header class="topbar">
+                <div class="d-flex align-items-center gap-3 flex-grow-1" style="min-width:0">
+                    <button type="button" class="icon-btn menu-btn" onclick="toggleNav()" aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
+                    <div class="crumbs d-none d-lg-block">SPORTIFY / @roleLabel / <span class="cur" id="bc-title">@pageTitle</span></div>
+                    <div class="search ms-lg-4">
                         <i class="bi bi-search"></i>
-                        @if (role == "Player")
-                        {
-                            <input id="sfFilter" type="search" placeholder="Search players or filter this page…" autocomplete="off" />
-                            <div id="sfPlayerBox" style="display:none;position:absolute;top:calc(100% + 10px);right:0;width:340px;max-width:92vw;max-height:70vh;overflow-y:auto;padding:8px;border-radius:22px;background:var(--solid);border:1px solid var(--line-strong);box-shadow:var(--shadow);z-index:1100;"></div>
-                        }
-                        else
-                        {
-                            <input id="sfFilter" type="search" placeholder="Filter this page…" autocomplete="off" />
-                        }
+                        <input type="search" id="pageSearch" class="search-input" placeholder="@(role == "Player" ? "Search players or filter this page…" : "Filter this page…")" autocomplete="off" aria-label="Search" data-players="@(role == "Player" ? "1" : "0")" />
+                        <kbd>/</kbd>
+                        @if (role == "Player") { <div id="sfPlayerBox" class="psearch-box" role="listbox"></div> }
                     </div>
-
-                    <button type="button" class="sf-iconbtn sf-theme" onclick="toggleTheme()" title="Switch light / dark"><i class="bi bi-sun-fill"></i></button>
-
-                    <div class="sf-bellwrap">
-                        <button type="button" class="sf-iconbtn" onclick="toggleBell(event)" title="Notifications" aria-label="Notifications">
-                            <i class="bi bi-bell-fill"></i>
-                            @if (unreadCount > 0)
-                            {
-                                <span class="sf-dot">@unreadCount</span>
-                            }
-                        </button>
-                        <div class="sf-peek" id="sfPeek">
-                            <div class="sf-peek-head"><span>Notifications</span>@if (unreadCount > 0) {
-                                <a href="/Home/MarkAllRead" class="small">Mark all read</a>
-                            }
-                        </div>
-                        @if (!peek.Any())
-                        {
-                            <div class="sf-peek-empty"><i class="bi bi-bell-slash fs-3 d-block mb-2"></i>You're all caught up.</div>
-                        }
-                        else
-                        {
-                            foreach (var n in peek)
-                            {
-                                <a href="/Home/Notifications" class="sf-peek-item @(n.IsRead ? "" : "unread")">
-                                    <b>@n.Title</b>
-                                    <span>@n.Message</span>
-                                </a>
-                            }
-                        }
-                        <a href="/Home/Notifications" class="sf-peek-foot">See all</a>
+                </div>
+                <div class="topbar-right">
+                    <partial name="_ThemeToggle" />
+                    <partial name="_NotificationBell" />
+                    <div class="user-chip">
+                        <span class="avatar">@initial</span>
+                        <div class="u-meta"><div class="u-name">@userName</div><div class="u-role">@roleLabel</div></div>
                     </div>
                 </div>
             </header>
-
-            <main role="main" class="sf-content">
-                @RenderBody()
-            </main>
+            <main id="main" role="main" class="content">@RenderBody()</main>
+            <div class="footer-mini">
+                <span>&copy; @DateTime.Now.Year Sportify &middot; College Sports Management</span>
+                <span>Play bold. Manage smart.</span>
+            </div>
         </div>
     </div>
-}
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="~/lib/jquery/dist/jquery.min.js"></script>
-<script src="~/js/sportify.js" asp-append-version="true"></script>
-@if (role == "Player")
-{
-    <script>
-            /* Top-bar player search (Player role only) */
-            document.addEventListener('DOMContentLoaded', function () {
-                var input = document.getElementById('sfFilter');
-                var box = document.getElementById('sfPlayerBox');
-                if (!input || !box) return;
-                var holder = input.closest('.sf-filter');
-                holder.style.display = '';            // keep search visible even when the page has no tables
-                var timer = null, seq = 0, active = -1;
-
-                function esc(t) { var x = document.createElement('div'); x.textContent = t == null ? '' : t; return x.innerHTML; }
-                function close() { box.style.display = 'none'; active = -1; }
-                function open() { box.style.display = 'block'; }
-                function rows() { return Array.prototype.slice.call(box.querySelectorAll('a[data-pl]')); }
-                function mark(i) {
-                    rows().forEach(function (r, n) { r.style.background = (n === i) ? 'rgba(var(--rose-rgb), .12)' : ''; });
-                    active = i;
-                }
-
-                function render(list, q) {
-                    if (!list.length) {
-                        box.innerHTML = '<div style="padding:18px 12px;text-align:center;color:var(--muted);font-size:.88rem;">No players match "' + esc(q) + '".</div>';
-                    } else {
-                        box.innerHTML = '<div style="padding:6px 12px 8px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);">Players</div>' +
-                            list.map(function (p) {
-                                var sub = [p.sport, p.team].filter(Boolean).join(' \u2022 ') || 'Player';
-                                return '<a data-pl="1" href="/Player/ViewProfile/' + p.id + '" style="display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:14px;text-decoration:none;color:var(--text);">' +
-                                    '<span style="width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--grad-hot);color:#fff;font-weight:800;">' + esc((p.name || '?').charAt(0).toUpperCase()) + '</span>' +
-                                    '<span style="min-width:0;display:flex;flex-direction:column;"><b style="font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.name) + (p.isMe ? ' (You)' : '') + '</b>' +
-                                    '<small style="color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(sub) + '</small></span></a>';
-                            }).join('');
-                        rows().forEach(function (a, n) {
-                            a.addEventListener('mouseenter', function () { mark(n); });
-                        });
-                    }
-                    active = -1; open();
-                }
-
-                function run() {
-                    var q = input.value.trim();
-                    if (!q) { close(); return; }
-                    var my = ++seq;
-                    fetch('/Player/Search?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-                        .then(function (r) { return r.ok ? r.json() : []; })
-                        .then(function (list) { if (my === seq) render(list || [], q); })
-                        .catch(function () { });
-                }
-
-                input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 200); });
-                input.addEventListener('focus', function () { if (input.value.trim() && box.innerHTML) open(); });
-                input.addEventListener('keydown', function (e) {
-                    var r = rows();
-                    if (e.key === 'ArrowDown' && r.length) { e.preventDefault(); mark((active + 1) % r.length); }
-                    else if (e.key === 'ArrowUp' && r.length) { e.preventDefault(); mark((active - 1 + r.length) % r.length); }
-                    else if (e.key === 'Enter' && r.length) { e.preventDefault(); window.location.href = r[active >= 0 ? active : 0].getAttribute('href'); }
-                    else if (e.key === 'Escape') { close(); }
-                });
-                document.addEventListener('click', function (e) { if (!holder.contains(e.target)) close(); });
-            });
-    </script>
-}
-@await RenderSectionAsync("Scripts", required: false)
+    <partial name="_BodyScripts" />
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
+}
 </html>

@@ -3,51 +3,59 @@
     ViewData["Title"] = "My Teams";
 }
 
-<h2 class="fw-bold mb-1">My Teams</h2>
-<p class="mb-4" style="color:var(--text-muted);">Teams you are part of, with the event and members.</p>
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Squads</span>
+        <h1>My <span class="hl">teams</span></h1>
+        <p>Teams you are part of, with the event and members.</p>
+    </div>
+</div>
 
 @if (!Model.Any())
 {
-    <div class="ui-card text-center">
-        <div class="mb-2">You are not part of any team yet.</div>
-        <a href="/PlayerEvents/Browse" class="btn btn-warning fw-bold">Find a team event</a>
+    <div class="sp-card no-lift">
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <div class="mb-3">You are not part of any team yet.</div>
+            <a href="/PlayerEvents/Browse" class="btn btn-primary">Find a team event</a>
+        </div>
     </div>
 }
 
-<div class="row g-4">
+<div class="row g-4 stagger">
     @foreach (var t in Model)
     {
         <div class="col-lg-6">
-            <div class="ui-card">
-                <div class="d-flex justify-content-between align-items-start mb-2">
+            <div class="sp-card spot lift h-100" data-search>
+                <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
                     <div>
-                        <h5 class="fw-bold mb-0">@t.TeamName</h5>
+                        <h5 class="mb-0">@t.TeamName</h5>
                         @if (t.EventTitle != null)
                         {
-                            <a href="/PlayerEvents/Details/@t.EventId" class="sub-sm text-decoration-none">@t.EventTitle &bull; @t.Sport &bull; @t.EventDate?.ToString("dd MMM yyyy")</a>
+                            <a href="/PlayerEvents/Details/@t.EventId" class="stat-sub text-decoration-none">@t.EventTitle &bull; @t.Sport &bull; @t.EventDate?.ToString("dd MMM yyyy")</a>
                         }
                         else
                         {
-                            <div class="sub-sm">General team</div>
+                            <div class="stat-sub">General team</div>
                         }
                     </div>
                     <div class="text-end">
                         @if (t.IsCaptain)
                         {
-                            <span class="badge bg-warning text-dark">Captain</span>
+                            <span class="pill pill-volt">Captain</span>
                         }
                         @if (t.PaymentStatus == "Paid")
                         {
-                            <span class="pill-won ms-1">Paid</span>
+                            <span class="pill pill-won ms-1">Paid</span>
                         }
                         else if (t.PaymentStatus == "Pending")
                         {
-                            <span class="badge bg-warning text-dark ms-1">Payment Pending</span>
+                            <span class="pill pill-amber ms-1">Payment Pending</span>
                         }
                     </div>
                 </div>
-                <div class="lbl-sm mt-3">Members (@t.Members.Count)</div>
-                <div class="ui-subbox">
+                <div class="stat-label mt-3 mb-2">Members (@t.Members.Count)</div>
+                <div class="subbox">
                     @foreach (var m in t.Members)
                     {
                         <div class="py-1"><i class="bi bi-person-fill"></i> @m</div>

@@ -1,28 +1,31 @@
-﻿@model SportsManagement.Models.Event
+@model SportsManagement.Models.Event
 @{
     ViewData["Title"] = "Edit Event";
 }
-    <div class="container py-4" style="max-width:960px">
-        <div class="d-flex align-items-center mb-3">
-            <a href="/Events/MyEvents" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i> Back</a>
-            <h4 class="mb-0"><i class="bi bi-trophy-fill text-primary"></i> Edit Event</h4>
-        </div>
 
-        @if (Model.Status == "Rejected")
-        {
-            <div class="alert alert-warning">This event was rejected. Fix the details and save to send it for approval again.</div>
-        }
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-                    <partial name="_EventFields" model="Model" />
-
-                    <div class="mt-4 text-end">
-                        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save"></i> Save &amp; Send for Approval</button>
-                    </div>
-                </form>
-            </div>
+<div class="content-narrow" style="max-width:960px">
+    <a href="/Events/MyEvents" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Update</span>
+            <h1 class="mb-0">Edit <span class="hl">event</span></h1>
         </div>
     </div>
+
+    @if (Model.Status == "Rejected")
+    {
+        <div class="alert alert-warning">This event was rejected. Fix the details and save to send it for approval again.</div>
+    }
+
+    <div class="card no-lift">
+        <div class="card-body p-4 p-md-5">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <partial name="_EventFields" model="Model" />
+                <div class="mt-4 text-end">
+                    <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-save"></i> Save &amp; Send for Approval</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

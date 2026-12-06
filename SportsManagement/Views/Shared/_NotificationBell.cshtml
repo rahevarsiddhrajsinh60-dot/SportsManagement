@@ -1,0 +1,46 @@
+@using Microsoft.AspNetCore.Http
+@inject SportsManagement.Models.ApplicationDbContext Db
+@* ONE bell for every shell: click = peek dropdown (last 5), "See all" -> /Home/Notifications. *@
+@{
+    int unreadCount = 0;
+    var peek = new List<SportsManagement.Models.Notification>();
+    if (ViewData["Unread"] is int preset && ViewData["Peek"] is List<SportsManagement.Models.Notification> pk)
+    {
+        unreadCount = preset; peek = pk;   // the layout already queried them
+    }
+    else
+    {
+        try
+        {
+            var ue = Context.Session.GetString("UserEmail");
+            if (!string.IsNullOrEmpty(ue))
+            {
+                unreadCount = Db.Notifications.Count(n => n.UserEmail == ue && !n.IsRead);
+                peek = Db.Notifications.Where(n => n.UserEmail == ue).OrderByDescending(n => n.CreatedAt).Take(5).ToList();
+            }
+        }
+        catch { }
+    }
+}
+<div class="bell-wrap">
+    <button type="button" class="icon-btn bell @(unreadCount > 0 ? "has-unread" : "")" onclick="toggleBell(event)"
+            title="@(unreadCount > 0 ? unreadCount + " unread notification(s)" : "Notifications")" aria-label="Notifications" aria-haspopup="true">
+        <i class="bi bi-bell-fill"></i>
+        @if (unreadCount > 0) { <span class="bell-count">@(unreadCount > 9 ? "9+" : unreadCount.ToString())</span> }
+    </button>
+    <div class="peek" id="sfPeek" role="menu">
+        <div class="peek-head"><span>Notifications</span>@if (unreadCount > 0) { <a href="/Home/MarkAllRead">Mark all read</a> }</div>
+        @if (!peek.Any())
+        {
+            <div class="peek-empty"><i class="bi bi-bell-slash"></i>You're all caught up.</div>
+        }
+        else
+        {
+            foreach (var n in peek)
+            {
+                <a href="/Home/Notifications" class="peek-item @(n.IsRead ? "" : "unread")"><b>@n.Title</b><span>@n.Message</span></a>
+            }
+        }
+        <a href="/Home/Notifications" class="peek-foot">See all notifications</a>
+    </div>
+</div>
