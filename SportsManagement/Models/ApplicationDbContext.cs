@@ -30,6 +30,7 @@ namespace SportsManagement.Models
         public DbSet<VenueBooking> VenueBookings { get; set; }
 
         public DbSet<MatchPlayerStat> MatchPlayerStats { get; set; }
+        public DbSet<SportCategory> SportCategories { get; set; }
 
         // Phase C: notification dedupe (ek hi reminder dobara na bane, DB level par bhi)
         protected override void OnModelCreating(ModelBuilder modelBuilder)

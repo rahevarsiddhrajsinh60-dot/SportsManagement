@@ -727,3 +727,21 @@ h2.fw-bold, h2.fw-bolder { font-size: clamp(2.1rem, 3.6vw, 3rem); line-height: 1
 .event-hero::after { background: linear-gradient(180deg, transparent 40%, #f3f4ee); }
 ::-webkit-scrollbar-thumb { background: rgba(10, 11, 16, .3); background-clip: padding-box; }
 .sf-dot { color: var(--on-accent) !important; border-color: var(--bg); }
+
+/* ---------- BUTTER-SMOOTH MOTION & SIDEBAR POLISH ---------- */
+.sf-side { overscroll-behavior: contain; scroll-behavior: auto; scrollbar-gutter: stable; }
+.sf-link, .btn, .ui-card, .adm-card, .card, .ui-subbox, .adm-subbox, .ticket, .sf-chip {
+    will-change: transform;
+    transition-timing-function: cubic-bezier(.22, 1, .36, 1) !important;
+}
+.ui-card, .adm-card, .card {
+    transition: transform .32s cubic-bezier(.22, 1, .36, 1), box-shadow .32s cubic-bezier(.22, 1, .36, 1), border-color .25s ease !important;
+}
+.ui-card:hover, .adm-card:hover {
+    transform: translateY(-2px);
+}
+.table tbody tr { transition: background-color .18s ease, transform .18s ease; }
+.table-hover tbody tr:hover { background-color: rgba(10, 11, 16, .04); }
+.form-control, .form-select { transition: border-color .2s ease, box-shadow .22s ease, background-color .2s ease; }
+.modal.fade .modal-dialog { transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .22s ease; }
+.sf-rise { transition: opacity .45s cubic-bezier(.22, 1, .36, 1) var(--d, 0s), transform .45s cubic-bezier(.22, 1, .36, 1) var(--d, 0s); }

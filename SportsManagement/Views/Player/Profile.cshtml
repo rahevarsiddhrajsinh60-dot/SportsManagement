@@ -1,7 +1,8 @@
 @model SportsManagement.Models.Player
+@inject SportsManagement.Models.ApplicationDbContext Db
 @{
     ViewData["Title"] = "My Profile";
-    var sports = new[] { "Cricket", "Football", "Basketball", "Volleyball", "Kabaddi", "Badminton", "Table Tennis", "Chess", "Athletics" };
+    var sports = SportsManagement.Services.SportHelper.GetActiveSportNames(Db);
     var genders = new[] { "Male", "Female", "Other" };
 }
 

@@ -1,8 +1,10 @@
-﻿@model List<SportsManagement.Models.Match>
+@model List<SportsManagement.Models.Match>
+@inject SportsManagement.Models.ApplicationDbContext Db
 @{
     ViewData["Title"] = "Match Results";
     var resultsList = Model ?? new List<SportsManagement.Models.Match>();
     string selectedSport = ViewBag.SelectedSport ?? "All";
+    var sportOptions = (ViewBag.SportOptions as List<string>) ?? SportsManagement.Services.SportHelper.GetActiveSportNames(Db);
 }
 
 <div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 fade-in-up">
@@ -13,10 +15,10 @@
     <form method="get" action="/Home/Results" class="d-flex gap-2">
         <select name="sport" class="form-select rounded-pill" onchange="this.form.submit()">
             <option value="All" selected="@(selectedSport == "All")">All Sports</option>
-            <option value="Cricket" selected="@(selectedSport == "Cricket")">Cricket</option>
-            <option value="Football" selected="@(selectedSport == "Football")">Football</option>
-            <option value="Basketball" selected="@(selectedSport == "Basketball")">Basketball</option>
-            <option value="Kabaddi" selected="@(selectedSport == "Kabaddi")">Kabaddi</option>
+            @foreach (var sp in sportOptions)
+            {
+                <option value="@sp" selected="@(string.Equals(selectedSport, sp, StringComparison.OrdinalIgnoreCase))">@sp</option>
+            }
         </select>
     </form>
 </div>

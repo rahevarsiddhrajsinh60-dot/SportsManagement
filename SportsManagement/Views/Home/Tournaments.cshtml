@@ -1,80 +1,279 @@
-﻿@{
-    ViewData["Title"] = "Active Tournaments";
+@model List<SportsManagement.Controllers.TournamentCardVm>
+@inject SportsManagement.Models.ApplicationDbContext Db
+@{
+    ViewData["Title"] = "Tournaments";
+    var statusFilter = (Context.Request.Query["status"].ToString() ?? "").Trim();
+    var sports = SportsManagement.Services.SportHelper.GetActiveSportNames(Db);
+    var venues = ViewBag.Venues as List<SportsManagement.Models.Venue> ?? Db.Venues.OrderBy(v => v.Name).ToList();
+    var totalTournaments = Model?.Count ?? 0;
+    var approvedCount = Model?.Count(t => t.Event.Status == "Approved") ?? 0;
+    var completedCount = Model?.Count(t => t.Event.Status == "Completed") ?? 0;
+    var totalMatches = Model?.Sum(t => t.TotalMatches) ?? 0;
 }
 
-<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4 sf-rise">
     <div>
-        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Tournaments</h2>
-        <p class="text-muted mb-0">Manage and track ongoing sports leagues and cups.</p>
+        <h1 class="h3 mb-1">Tournaments</h1>
+        <p class="text-muted mb-0">Manage tournament setups, view bracket standings, inspect matches or launch a new tournament directly.</p>
     </div>
-    <button class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
-        <i class="bi bi-plus-circle me-2"></i> Create Tournament
+    <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#createTournamentModal">
+        <i class="bi bi-plus-lg me-1"></i> Create Tournament
     </button>
 </div>
 
-<!-- Tournaments Grid -->
-<div class="row row-cols-1 row-cols-lg-2 g-4 fade-in-up" style="animation-delay: 0.1s;">
-
-    <!-- Tournament 1 -->
-    <div class="col">
-        <div class="card border-0 shadow-sm rounded-4 h-100" style="background-color: var(--card-bg);">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill fw-bold">Live Now</span>
-                    <span class="text-muted small fw-medium"><i class="bi bi-calendar-event me-1"></i> Ends in 12 Days</span>
-                </div>
-
-                <h4 class="fw-bold mb-2">Summer Cricket Premier League</h4>
-                <p class="text-muted small mb-4">The biggest inter-college cricket clash of the season.</p>
-
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small fw-bold text-uppercase text-muted">Progress</span>
-                    <span class="small fw-bold text-primary">65%</span>
-                </div>
-                <div class="progress mb-4" style="height: 8px; border-radius: 10px; background-color: var(--search-bg);">
-                    <div class="progress-bar bg-primary" role="progressbar" style="width: 65%; border-radius: 10px;" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" style="border-color: var(--border-color) !important;">
-                    <div class="d-flex align-items-center">
-                        <i class="bi bi-people-fill text-muted me-2"></i>
-                        <span class="fw-bold">8 Teams</span>
-                    </div>
-                    <button class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-medium">View Standings</button>
-                </div>
-            </div>
+<div class="row g-3 mb-4 sf-rise">
+    <div class="col-6 col-md-3">
+        <div class="ui-card p-3 h-100">
+            <div class="small text-muted">Total Tournaments</div>
+            <div class="h3 mb-0 mt-1">@totalTournaments</div>
         </div>
     </div>
-
-    <!-- Tournament 2 -->
-    <div class="col">
-        <div class="card border-0 shadow-sm rounded-4 h-100" style="background-color: var(--card-bg);">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="badge bg-warning bg-opacity-10 text-warning px-3 py-2 rounded-pill fw-bold">Upcoming</span>
-                    <span class="text-muted small fw-medium"><i class="bi bi-clock me-1"></i> Starts in 5 Days</span>
-                </div>
-
-                <h4 class="fw-bold mb-2">City Winter Football Cup</h4>
-                <p class="text-muted small mb-4">Annual football championship for registered local clubs.</p>
-
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small fw-bold text-uppercase text-muted">Registration</span>
-                    <span class="small fw-bold text-warning">90% Full</span>
-                </div>
-                <div class="progress mb-4" style="height: 8px; border-radius: 10px; background-color: var(--search-bg);">
-                    <div class="progress-bar bg-warning" role="progressbar" style="width: 90%; border-radius: 10px;" aria-valuenow="90" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" style="border-color: var(--border-color) !important;">
-                    <div class="d-flex align-items-center">
-                        <i class="bi bi-people-fill text-muted me-2"></i>
-                        <span class="fw-bold">16 Teams</span>
-                    </div>
-                    <button class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-medium">Manage Setup</button>
-                </div>
-            </div>
+    <div class="col-6 col-md-3">
+        <div class="ui-card p-3 h-100">
+            <div class="small text-muted">Approved / Active</div>
+            <div class="h3 mb-0 mt-1 text-success">@approvedCount</div>
         </div>
     </div>
-
+    <div class="col-6 col-md-3">
+        <div class="ui-card p-3 h-100">
+            <div class="small text-muted">Completed</div>
+            <div class="h3 mb-0 mt-1 text-primary">@completedCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ui-card p-3 h-100">
+            <div class="small text-muted">Scheduled Matches</div>
+            <div class="h3 mb-0 mt-1">@totalMatches</div>
+        </div>
+    </div>
 </div>
+
+<div class="d-flex flex-wrap gap-2 mb-4 sf-rise">
+    @{
+        var tabs = new[] { ("", "All"), ("Approved", "Approved"), ("Pending", "Pending"), ("Completed", "Completed"), ("Cancelled", "Cancelled") };
+    }
+    @foreach (var (val, label) in tabs)
+    {
+        var active = string.Equals(statusFilter, val, StringComparison.OrdinalIgnoreCase);
+        var url = string.IsNullOrEmpty(val) ? "/Home/Tournaments" : $"/Home/Tournaments?status={val}";
+        <a href="@url" class="btn btn-sm rounded-pill px-3 @(active ? "btn-primary" : "btn-outline-secondary")">@label</a>
+    }
+</div>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="ui-card p-5 text-center text-muted sf-rise">
+        <i class="bi bi-trophy fs-1 d-block mb-2"></i>
+        <p class="mb-2">No tournaments found for this filter.</p>
+        <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#createTournamentModal">
+            + Create Tournament
+        </button>
+    </div>
+}
+else
+{
+    <div class="row g-3 sf-rise">
+        @foreach (var item in Model)
+        {
+            var ev = item.Event;
+            var pct = item.TotalMatches > 0 ? (int)Math.Round(item.CompletedMatches * 100.0 / item.TotalMatches) : 0;
+            var badgeClass = ev.Status switch
+            {
+                "Approved" => "bg-success-subtle text-success",
+                "Completed" => "bg-primary-subtle text-primary",
+                "Pending" => "bg-warning-subtle text-warning-emphasis",
+                _ => "bg-secondary-subtle text-secondary"
+            };
+            <div class="col-lg-6">
+                <div class="ui-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <h2 class="h5 mb-0">@ev.Title</h2>
+                                    <span class="badge @badgeClass rounded-pill">@ev.Status</span>
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    <span class="badge bg-light text-dark border rounded-pill me-1">@ev.Sport</span>
+                                    <span>@ev.Format • @ev.ParticipationType</span>
+                                </div>
+                            </div>
+                            <span class="small text-muted text-nowrap">
+                                <i class="bi bi-calendar3 me-1"></i>@ev.EventDate.ToString("dd MMM yyyy")
+                            </span>
+                        </div>
+
+                        <div class="small text-muted mb-3">
+                            <i class="bi bi-geo-alt me-1"></i>@(string.IsNullOrWhiteSpace(ev.Venue) ? "Venue TBA" : ev.Venue)
+                            <span class="ms-3"><i class="bi bi-people me-1"></i>@item.RegisteredCount / @ev.MaxParticipants registered</span>
+                            @if (ev.EntryFee > 0)
+                            {
+                                <span class="ms-3">Fee: Rs @ev.EntryFee.ToString("0.##")</span>
+                            }
+                            else
+                            {
+                                <span class="ms-3 text-success">Free Entry</span>
+                            }
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>Match Progress</span>
+                                <span>@item.CompletedMatches / @item.TotalMatches completed (@pct%)</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar" role="progressbar" style="width: @(pct)%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                        <a href="/Fixtures/Index?eventId=@ev.Id" class="btn btn-sm btn-primary rounded-pill">
+                            <i class="bi bi-diagram-3 me-1"></i> View Standings
+                        </a>
+                        <a href="/Admin/EventDetails/@ev.Id" class="btn btn-sm btn-outline-primary rounded-pill">
+                            <i class="bi bi-gear me-1"></i> Manage Setup
+                        </a>
+                        <a href="/Home/Matches?eventId=@ev.Id" class="btn btn-sm btn-outline-secondary rounded-pill">
+                            <i class="bi bi-calendar-check me-1"></i> Matches (@item.TotalMatches)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Create Tournament Modal -->
+<div class="modal fade" id="createTournamentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <form method="post" action="/Home/CreateTournament">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-trophy me-2"></i>Create Tournament</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Tournament Title <span class="text-danger">*</span></label>
+                            <input type="text" name="Title" class="form-control" placeholder="e.g., Inter-College Premier League" required maxlength="120" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Sport <span class="text-danger">*</span></label>
+                            <select name="Sport" class="form-select" required>
+                                <option value="">Select sport</option>
+                                @foreach (var sp in sports)
+                                {
+                                    <option value="@sp">@sp</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label class="form-label">Venue</label>
+                            <select name="VenueId" id="ct-venueSel" class="form-select" onchange="toggleCtVenue()">
+                                <option value="">Other (type venue below)</option>
+                                @foreach (var v in venues)
+                                {
+                                    <option value="@v.Id">@v.Name, @v.Address</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-7" id="ct-venueTextBox">
+                            <label class="form-label">Venue Name &amp; Address</label>
+                            <input type="text" name="Venue" class="form-control" placeholder="e.g., Main University Ground, Gandhinagar" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Start Date <span class="text-danger">*</span></label>
+                            <input type="date" name="EventDate" class="form-control" value="@DateTime.Today.AddDays(14).ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">End Date (optional)</label>
+                            <input type="date" name="EndDate" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Registration Deadline <span class="text-danger">*</span></label>
+                            <input type="date" name="RegistrationDeadline" class="form-control" value="@DateTime.Today.AddDays(10).ToString("yyyy-MM-dd")" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Participation</label>
+                            <select name="ParticipationType" id="ct-ptype" class="form-select" onchange="toggleCtTeam()">
+                                <option value="Team">Team (group)</option>
+                                <option value="Individual">Individual</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" id="ct-maxLabel">Max Teams</label>
+                            <input type="number" name="MaxParticipants" class="form-control" value="16" min="2" max="256" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Entry Fee (Rs)</label>
+                            <input type="number" name="EntryFee" class="form-control" value="0" min="0" step="0.01" />
+                        </div>
+
+                        <div class="col-md-4 ct-team-only">
+                            <label class="form-label">Min Team Size</label>
+                            <input type="number" name="MinTeamSize" class="form-control" value="5" min="1" max="30" />
+                        </div>
+                        <div class="col-md-4 ct-team-only">
+                            <label class="form-label">Max Team Size</label>
+                            <input type="number" name="MaxTeamSize" class="form-control" value="11" min="1" max="30" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Format</label>
+                            <select name="Format" class="form-select">
+                                <option value="Knockout">Knockout</option>
+                                <option value="League">League (points table)</option>
+                                <option value="Single">Single match</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Contact Phone</label>
+                            <input type="text" name="ContactPhone" class="form-control" placeholder="9876543210" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Prize</label>
+                            <input type="text" name="Prize" class="form-control" placeholder="Winner Rs 10,000 + Trophy" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea name="Description" class="form-control" rows="2" placeholder="Rules, eligibility, schedule highlights..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Create &amp; Approve Tournament</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleCtVenue() {
+            var sel = document.getElementById('ct-venueSel');
+            var box = document.getElementById('ct-venueTextBox');
+            if (!sel || !box) return;
+            box.style.display = sel.value ? 'none' : '';
+        }
+        function toggleCtTeam() {
+            var p = document.getElementById('ct-ptype');
+            var isTeam = !p || p.value === 'Team';
+            document.querySelectorAll('.ct-team-only').forEach(function (el) {
+                el.style.display = isTeam ? '' : 'none';
+            });
+            var lbl = document.getElementById('ct-maxLabel');
+            if (lbl) lbl.textContent = isTeam ? 'Max Teams' : 'Max Players';
+        }
+        toggleCtVenue();
+        toggleCtTeam();
+    </script>
+}

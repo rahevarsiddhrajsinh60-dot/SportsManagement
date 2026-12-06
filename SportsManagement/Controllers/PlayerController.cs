@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using SportsManagement.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -356,7 +356,20 @@ namespace SportsManagement.Controllers
                 .OrderBy(m => m.MatchDate ?? DateTime.MaxValue)
                 .ToList();
 
-            return View(new PlayerMatchesVm { Items = list, All = all, MyTeamNames = names });
+            var matchIds = list.Select(m => m.Id).ToList();
+            var myStats = _context.MatchPlayerStats
+                .Where(s => s.PlayerId == me.PlayerId && matchIds.Contains(s.MatchId))
+                .ToList()
+                .GroupBy(s => s.MatchId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            return View(new PlayerMatchesVm
+            {
+                Items = list,
+                All = all,
+                MyTeamNames = names,
+                MyStatsByMatch = myStats
+            });
         }
 
         public IActionResult Results(string? scope)
@@ -373,7 +386,28 @@ namespace SportsManagement.Controllers
                 .OrderByDescending(m => m.MatchDate ?? DateTime.MinValue)
                 .ToList();
 
-            return View(new PlayerMatchesVm { Items = list, All = all, MyTeamNames = names });
+            var matchIds = list.Select(m => m.Id).ToList();
+            var myStats = _context.MatchPlayerStats
+                .Where(s => s.PlayerId == me.PlayerId && matchIds.Contains(s.MatchId))
+                .ToList()
+                .GroupBy(s => s.MatchId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var allMatchStatCounts = _context.MatchPlayerStats
+                .Where(s => matchIds.Contains(s.MatchId))
+                .Select(s => s.MatchId)
+                .ToList()
+                .GroupBy(id => id)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            return View(new PlayerMatchesVm
+            {
+                Items = list,
+                All = all,
+                MyTeamNames = names,
+                MyStatsByMatch = myStats,
+                MatchStatCounts = allMatchStatCounts
+            });
         }
 
         // =========================================================
@@ -446,6 +480,41 @@ namespace SportsManagement.Controllers
             var player = _context.Players.FirstOrDefault(p => p.PlayerId == id);
             if (player == null) return NotFound();
 
+            var eventTeamIds = EventTeamIds(id);
+            var eventsJoined = _context.EventRegistrations
+                .Where(r => r.PlayerId == id || (r.TeamId != null && eventTeamIds.Contains(r.TeamId.Value)))
+                .Select(r => r.EventId)
+                .Distinct()
+                .Count();
+
+            var statRows = _context.MatchPlayerStats
+                .Where(s => s.PlayerId == id)
+                .OrderByDescending(s => s.CreatedAt)
+                .ToList();
+
+            var statTotals = statRows
+                .GroupBy(s => s.StatName)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.StatValue));
+
+            var matchIds = statRows.Select(s => s.MatchId).Distinct().ToList();
+            var matchLookup = _context.Matches
+                .Where(m => matchIds.Contains(m.Id))
+                .ToList()
+                .ToDictionary(m => m.Id);
+
+            var statLog = statRows.Select(s =>
+            {
+                matchLookup.TryGetValue(s.MatchId, out var mt);
+                return new PlayerStatLogRow
+                {
+                    MatchId = s.MatchId,
+                    MatchTitle = mt != null ? $"{mt.TeamA} vs {mt.TeamB}" : $"Match #{s.MatchId}",
+                    StatName = s.StatName,
+                    StatValue = s.StatValue,
+                    Date = mt?.MatchDate ?? s.CreatedAt
+                };
+            }).ToList();
+
             // Doosre player ka profile: email, mobile, DOB, password kabhi nahi bhejte (view kuch bhi print kare)
             var vm = new PlayerPublicVm
             {
@@ -455,13 +524,16 @@ namespace SportsManagement.Controllers
                     FullName = player.FullName,
                     Sport = player.Sport,
                     Role = player.Role,
+                    Gender = player.Gender,
                     TeamId = player.TeamId,
                     TotalRuns = player.TotalRuns,
                     TotalWickets = player.TotalWickets,
                     MatchesPlayed = player.MatchesPlayed
                 },
                 IsMe = player.PlayerId == me.PlayerId,
-                EventsJoined = _context.EventRegistrations.Count(r => r.PlayerId == id)
+                EventsJoined = eventsJoined,
+                StatTotals = statTotals,
+                StatLog = statLog
             };
             if (TeamLabels(new List<Player> { player }).TryGetValue(id, out var names))
                 vm.Teams = names.Split(", ", StringSplitOptions.RemoveEmptyEntries).ToList();
@@ -662,6 +734,8 @@ namespace SportsManagement.Controllers
         public List<Match> Items { get; set; } = new List<Match>();
         public bool All { get; set; }
         public List<string> MyTeamNames { get; set; } = new List<string>();
+        public Dictionary<int, List<MatchPlayerStat>> MyStatsByMatch { get; set; } = new Dictionary<int, List<MatchPlayerStat>>();
+        public Dictionary<int, int> MatchStatCounts { get; set; } = new Dictionary<int, int>();
     }
 
     public class PlayerSearchItem
@@ -679,6 +753,8 @@ namespace SportsManagement.Controllers
         public bool IsMe { get; set; }
         public int EventsJoined { get; set; }
         public List<string> Teams { get; set; } = new List<string>();
+        public Dictionary<string, int> StatTotals { get; set; } = new Dictionary<string, int>();
+        public List<PlayerStatLogRow> StatLog { get; set; } = new List<PlayerStatLogRow>();
     }
 
     public class PlayerDirectoryCard

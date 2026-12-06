@@ -1,7 +1,8 @@
-﻿@model SportsManagement.Models.Event
+@model SportsManagement.Models.Event
+@inject SportsManagement.Models.ApplicationDbContext Db
 @{
     var venues = ViewBag.Venues as List<SportsManagement.Models.Venue> ?? new List<SportsManagement.Models.Venue>();
-    var sports = new[] { "Cricket", "Football", "Basketball", "Volleyball", "Kabaddi", "Badminton", "Tennis", "Hockey", "Table Tennis", "Chess", "Athletics" };
+    var sports = SportsManagement.Services.SportHelper.GetActiveSportNames(Db);
 }
 
 <div class="row g-3">

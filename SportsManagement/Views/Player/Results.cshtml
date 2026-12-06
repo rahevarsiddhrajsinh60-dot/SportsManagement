@@ -1,32 +1,42 @@
 @model SportsManagement.Controllers.PlayerMatchesVm
 @{
-    ViewData["Title"] = "Results";
+    ViewData["Title"] = "Results & Match Stats";
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 sf-rise">
     <div>
-        <h2 class="fw-bold mb-1">Results</h2>
-        <div style="color:var(--text-muted);">@(Model.All ? "All completed matches." : "Completed matches of your teams.")</div>
+        <h2 class="fw-bold mb-1">Results &amp; Match Stats</h2>
+        <div style="color:var(--text-muted);">@(Model.All ? "All completed matches with full player scorecards." : "Completed matches of your teams & your logged stats.")</div>
     </div>
     <div class="btn-group">
-        <a href="/Player/Results" class="btn btn-sm @(Model.All ? "btn-outline-secondary" : "btn-warning")">My Teams</a>
-        <a href="/Player/Results?scope=all" class="btn btn-sm @(Model.All ? "btn-warning" : "btn-outline-secondary")">All</a>
+        <a href="/Player/Results" class="btn btn-sm @(Model.All ? "btn-outline-secondary" : "btn-primary")">My Teams</a>
+        <a href="/Player/Results?scope=all" class="btn btn-sm @(Model.All ? "btn-primary" : "btn-outline-secondary")">All</a>
     </div>
 </div>
 
 @if (!Model.Items.Any())
 {
-    <div class="ui-card text-center">
+    <div class="ui-card text-center p-5 sf-rise">
         <i class="bi bi-trophy fs-1 d-block mb-2"></i>
         No completed matches yet.
     </div>
 }
 else
 {
-    <div class="ui-card" style="height:auto">
+    <div class="ui-card p-0 overflow-hidden sf-rise" style="height:auto">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Match</th><th>Tournament</th><th>Date</th><th>Score</th><th>Summary</th><th>Result</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th class="ps-4">Match</th>
+                        <th>Sport / Event</th>
+                        <th>Date</th>
+                        <th>Score</th>
+                        <th>Summary &amp; My Stats</th>
+                        <th>Result</th>
+                        <th class="text-end pe-4">Scorecard</th>
+                    </tr>
+                </thead>
                 <tbody>
                     @foreach (var m in Model.Items)
                     {
@@ -35,16 +45,38 @@ else
                             string.Equals(n, m.TeamB, StringComparison.OrdinalIgnoreCase));
                         bool won = !string.IsNullOrEmpty(m.Winner) &&
                             Model.MyTeamNames.Any(n => string.Equals(n, m.Winner, StringComparison.OrdinalIgnoreCase));
+                        var myStats = Model.MyStatsByMatch.TryGetValue(m.Id, out var ms) ? ms : new List<SportsManagement.Models.MatchPlayerStat>();
+                        var totalLogged = Model.MatchStatCounts.TryGetValue(m.Id, out var cnt) ? cnt : 0;
                         <tr>
-                            <td class="fw-bold">@m.TeamA vs @m.TeamB</td>
-                            <td>@m.TournamentName</td>
-                            <td>@(m.MatchDate?.ToString("dd MMM yyyy") ?? "-")</td>
-                            <td>@m.TeamAScore - @m.TeamBScore</td>
-                            <td class="small">@(string.IsNullOrEmpty(m.ResultDescription) ? (string.IsNullOrEmpty(m.Winner) ? "-" : m.Winner + " won") : m.ResultDescription)</td>
+                            <td class="ps-4 fw-bold">@m.TeamA vs @m.TeamB</td>
+                            <td>
+                                <span class="badge bg-light text-dark border rounded-pill me-1">@m.Sport</span>
+                                <span class="small text-muted">@m.TournamentName</span>
+                            </td>
+                            <td class="small">@(m.MatchDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                            <td class="fw-semibold text-primary">@m.TeamAScore - @m.TeamBScore</td>
+                            <td class="small">
+                                <div>@(string.IsNullOrEmpty(m.ResultDescription) ? (string.IsNullOrEmpty(m.Winner) ? "-" : m.Winner + " won") : m.ResultDescription)</div>
+                                @if (myStats.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        @foreach (var st in myStats)
+                                        {
+                                            <span class="badge bg-primary-subtle text-primary rounded-pill">@st.StatName: @st.StatValue</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
                             <td>
                                 @if (won) { <span class="pill-won">Won</span> }
-                                else if (mine && !string.IsNullOrEmpty(m.Winner)) { <span class="pill-red">Lost</span> }
-                                else { <span class="pill-grey">-</span> }
+                                else if (mine && !string.IsNullOrEmpty(m.Winner) && m.Winner != "Draw") { <span class="pill-red">Lost</span> }
+                                else if (m.Winner == "Draw") { <span class="pill-grey">Draw</span> }
+                                else { <span class="pill-grey">@(m.Winner ?? "-")</span> }
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="/Home/MatchDetails/@m.Id" class="btn btn-sm btn-outline-primary rounded-pill">
+                                    View Stats (@totalLogged)
+                                </a>
                             </td>
                         </tr>
                     }

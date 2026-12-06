@@ -50,7 +50,7 @@
             var m = document.querySelector('meta[name="theme-color"]');
             if (m) m.setAttribute('content', look === 'volt' ? '#f1efe8' : '#fff3ee');
             window.__sfCssBase = '@Url.Content("~/css/")';
-            window.__sfCssVer = '5';
+            window.__sfCssVer = '6';
             document.write('<link id="spLook" rel="stylesheet" href="' + window.__sfCssBase + 'sportify-' + look + '.css?v=' + window.__sfCssVer + '">');
         })();
     </script>
@@ -148,6 +148,7 @@
                     <a class="sf-link @Active("home", "organizerdashboard")" href="/Home/OrganizerDashboard"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
                     <a class="sf-link @Active("events", "create")" href="/Events/Create"><i class="bi bi-plus-circle-fill"></i> Create event</a>
                     <a class="sf-link @(Active("events", "myevents") + Active("events", "details") + Active("events", "edit"))" href="/Events/MyEvents"><i class="bi bi-calendar-event-fill"></i> My events</a>
+                    <a class="sf-link @Active("events", "teams")" href="/Events/Teams"><i class="bi bi-people-fill"></i> Participating teams</a>
                     <a class="sf-link @ActiveCtrl("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
                     <a class="sf-link @ActiveCtrl("fixtures")" href="/Fixtures/Index"><i class="bi bi-diagram-3-fill"></i> Fixtures &amp; standings</a>
                     <a class="sf-link @ActiveCtrl("tickets")" href="/Tickets/Verify"><i class="bi bi-qr-code-scan"></i> Verify tickets</a>
@@ -187,6 +188,16 @@
                     <a href="/Home/Logout" class="sf-logout" title="Log out"><i class="bi bi-box-arrow-right"></i></a>
                 </div>
             </aside>
+            <script>
+                (function () {
+                    try {
+                        var s = document.querySelector('.sf-side');
+                        if (!s) return;
+                        var y = sessionStorage.getItem('sf_side_scroll');
+                        if (y !== null) s.scrollTop = parseInt(y, 10) || 0;
+                    } catch (e) { }
+                })();
+            </script>
             <div class="sf-scrim" onclick="toggleNav(false)"></div>
 
             <div class="sf-main">

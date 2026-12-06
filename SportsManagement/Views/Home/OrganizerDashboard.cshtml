@@ -147,13 +147,15 @@
                             }
                             @foreach (var nm in nextMatches)
                             {
-                                <a href="/Home/MatchDetails/@nm.Id" class="ui-subbox mb-2 text-decoration-none d-flex justify-content-between align-items-center gap-2">
+                                <div class="ui-subbox mb-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
                                     <div>
                                         <div class="fw-bold">@nm.TeamA vs @nm.TeamB</div>
-                                        <div class="sub-sm">@nm.TournamentName</div>
+                                        <div class="sub-sm">@nm.TournamentName • @(nm.MatchDate?.ToString("dd MMM, hh:mm tt") ?? "Date TBA")</div>
                                     </div>
-                                    <span class="pill-amber">@(nm.MatchDate?.ToString("dd MMM, hh:mm tt") ?? "Date TBA")</span>
-                                </a>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <a href="/Home/MatchDetails/@nm.Id" class="btn btn-sm btn-outline-primary rounded-pill">Go Live / Finish</a>
+                                    </div>
+                                </div>
                             }
                             @foreach (var ue in upcomingEvents)
                             {
@@ -329,7 +331,13 @@
             <p style="color: var(--text-muted);" class="mb-4">Match results of your events, and events that are completed.</p>
 
             <div class="ui-card mb-4">
-                <h6 class="fw-bold mb-3">Match results</h6>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h6 class="fw-bold mb-0">Match results</h6>
+                    <div class="d-flex gap-2">
+                        <a href="/Events/Teams" class="btn btn-sm btn-outline-primary rounded-pill">Participating Teams</a>
+                        <a href="/Home/Matches" class="btn btn-sm btn-primary rounded-pill">Score / Finish Matches</a>
+                    </div>
+                </div>
                 @if (!doneMatches.Any())
                 {
                     <div class="empty-box">

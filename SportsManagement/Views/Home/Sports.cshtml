@@ -1,74 +1,306 @@
-﻿@{
+@model List<SportsManagement.Controllers.SportOverviewVm>
+@{
     ViewData["Title"] = "Sports Categories";
+    var totalSports = Model?.Count ?? 0;
+    var activeSports = Model?.Count(s => s.Category.IsActive) ?? 0;
+    var totalEvents = Model?.Sum(s => s.EventsCount) ?? 0;
+    var totalMatches = Model?.Sum(s => s.MatchesCount) ?? 0;
 }
 
-<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4 sf-rise">
     <div>
-        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Sports</h2>
-        <p class="text-muted mb-0">Manage different sports categories and their settings.</p>
+        <h1 class="h3 mb-1">Sports Categories</h1>
+        <p class="text-muted mb-0">Configure supported sports, default scoring metrics, tournament points and visibility across portals.</p>
     </div>
-    <button class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
-        <i class="bi bi-plus-lg me-2"></i> Add Sport
+    <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addSportModal">
+        <i class="bi bi-plus-lg me-1"></i> Add Sport
     </button>
 </div>
 
-<!-- Sports Grid -->
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4 fade-in-up" style="animation-delay: 0.1s;">
-
-    <!-- Sport 1 -->
-    <div class="col">
-        <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3" style="background-color: var(--card-bg); transition: transform 0.3s;">
-            <div class="card-body">
-                <div class="rounded-circle bg-primary bg-opacity-10 d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 80px; height: 80px;">
-                    <i class="bi bi-circle text-primary" style="font-size: 2.5rem;"></i> <!-- Cricket ball placeholder -->
-                </div>
-                <h4 class="fw-bold">Cricket</h4>
-                <p class="text-muted small">8 Teams | 120 Players</p>
-                <button class="btn btn-outline-primary btn-sm rounded-pill px-4 mt-2">Manage</button>
-            </div>
+<div class="row g-3 mb-4 sf-rise">
+    <div class="col-6 col-md-3">
+        <div class="ui-card p-3 h-100">
+            <div class="small text-muted">Total Sports</div>
+            <div class="h3 mb-0 mt-1">@totalSports</div>
         </div>
     </div>
-
-    <!-- Sport 2 -->
-    <div class="col">
-        <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3" style="background-color: var(--card-bg);">
-            <div class="card-body">
-                <div class="rounded-circle bg-success bg-opacity-10 d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 80px; height: 80px;">
-                    <i class="bi bi-dribbble text-success" style="font-size: 2.5rem;"></i>
-                </div>
-                <h4 class="fw-bold">Basketball</h4>
-                <p class="text-muted small">5 Teams | 65 Players</p>
-                <button class="btn btn-outline-success btn-sm rounded-pill px-4 mt-2">Manage</button>
-            </div>
+    <div class="col-6 col-md-3">
+        <div class="ui-card p-3 h-100">
+            <div class="small text-muted">Active in Dropdowns</div>
+            <div class="h3 mb-0 mt-1 text-success">@activeSports</div>
         </div>
     </div>
-
-    <!-- Sport 3 -->
-    <div class="col">
-        <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3" style="background-color: var(--card-bg);">
-            <div class="card-body">
-                <div class="rounded-circle bg-warning bg-opacity-10 d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 80px; height: 80px;">
-                    <i class="bi bi-record-circle text-warning" style="font-size: 2.5rem;"></i>
-                </div>
-                <h4 class="fw-bold">Football</h4>
-                <p class="text-muted small">6 Teams | 132 Players</p>
-                <button class="btn btn-outline-warning btn-sm rounded-pill px-4 mt-2">Manage</button>
-            </div>
+    <div class="col-6 col-md-3">
+        <div class="ui-card p-3 h-100">
+            <div class="small text-muted">Events Linked</div>
+            <div class="h3 mb-0 mt-1">@totalEvents</div>
         </div>
     </div>
-
-    <!-- Sport 4 -->
-    <div class="col">
-        <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3" style="background-color: var(--card-bg);">
-            <div class="card-body">
-                <div class="rounded-circle bg-info bg-opacity-10 d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 80px; height: 80px;">
-                    <i class="bi bi-vinyl text-info" style="font-size: 2.5rem;"></i>
-                </div>
-                <h4 class="fw-bold">Tennis</h4>
-                <p class="text-muted small">Singles & Doubles</p>
-                <button class="btn btn-outline-info btn-sm rounded-pill px-4 mt-2">Manage</button>
-            </div>
+    <div class="col-6 col-md-3">
+        <div class="ui-card p-3 h-100">
+            <div class="small text-muted">Matches Tracked</div>
+            <div class="h3 mb-0 mt-1">@totalMatches</div>
         </div>
     </div>
-
 </div>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="ui-card p-5 text-center text-muted sf-rise">
+        <i class="bi bi-trophy fs-1 d-block mb-2"></i>
+        <p class="mb-2">No sport categories configured yet.</p>
+        <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addSportModal">
+            + Add your first sport
+        </button>
+    </div>
+}
+else
+{
+    <div class="row g-3 sf-rise">
+        @foreach (var item in Model)
+        {
+            var cat = item.Category;
+            var metrics = (cat.StatMetrics ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var accent = string.IsNullOrWhiteSpace(cat.AccentColor) ? "#e11d48" : cat.AccentColor;
+            var icon = string.IsNullOrWhiteSpace(cat.IconClass) ? "bi-trophy" : cat.IconClass;
+            <div class="col-md-6 col-xl-4">
+                <div class="ui-card p-4 h-100 d-flex flex-column justify-content-between @(cat.IsActive ? "" : "opacity-75")">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                                     style="width:48px;height:48px;background:@(accent)1f;color:@accent;font-size:1.35rem;">
+                                    <i class="bi @icon"></i>
+                                </div>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <h2 class="h5 mb-0">@cat.Name</h2>
+                                        @if (!cat.IsActive)
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill">Inactive</span>
+                                        }
+                                    </div>
+                                    <div class="small text-muted">@cat.ParticipationMode • Win @cat.DefaultWinPoints pts</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(cat.Description))
+                        {
+                            <p class="small text-muted mb-3">@cat.Description</p>
+                        }
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="badge bg-light text-dark border rounded-pill px-2 py-1">@item.EventsCount Events</span>
+                            <span class="badge bg-light text-dark border rounded-pill px-2 py-1">@item.TeamsCount Teams</span>
+                            <span class="badge bg-light text-dark border rounded-pill px-2 py-1">@item.PlayersCount Players</span>
+                            <span class="badge bg-light text-dark border rounded-pill px-2 py-1">@item.MatchesCount Matches</span>
+                        </div>
+
+                        @if (metrics.Length > 0)
+                        {
+                            <div class="mb-3">
+                                <div class="small text-muted mb-1">Player stat metrics:</div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var m in metrics)
+                                    {
+                                        <span class="badge rounded-pill" style="background:@(accent)18;color:@accent;">@m</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex gap-2 pt-2 border-top">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1"
+                                onclick="openManageSportModal(this)"
+                                data-id="@cat.Id"
+                                data-name="@cat.Name"
+                                data-icon="@icon"
+                                data-accent="@accent"
+                                data-mode="@cat.ParticipationMode"
+                                data-winpoints="@cat.DefaultWinPoints"
+                                data-metrics="@cat.StatMetrics"
+                                data-desc="@cat.Description"
+                                data-active="@(cat.IsActive ? "true" : "false")">
+                            <i class="bi bi-sliders me-1"></i> Manage
+                        </button>
+                        <a class="btn btn-sm btn-outline-secondary rounded-pill" href="/Home/Matches" title="View matches">
+                            <i class="bi bi-calendar-event"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Add Sport Modal -->
+<div class="modal fade" id="addSportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="/Home/AddSport">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Add New Sport</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Sport Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g., Volleyball, Kabaddi, Athletics" required maxlength="60" />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Default Mode</label>
+                            <select name="participationMode" class="form-select">
+                                <option value="Team">Team</option>
+                                <option value="Individual">Individual</option>
+                                <option value="Team & Individual">Team & Individual</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Win Points</label>
+                            <input type="number" name="defaultWinPoints" class="form-control" value="2" min="1" max="20" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label">Icon</label>
+                            <select name="iconClass" class="form-select">
+                                <option value="bi-trophy">Trophy (Default)</option>
+                                <option value="bi-dribbble">Ball / Court</option>
+                                <option value="bi-circle">Cricket / Bat-Ball</option>
+                                <option value="bi-bullseye">Target / Racket</option>
+                                <option value="bi-lightning-charge">Athletics / Track</option>
+                                <option value="bi-controller">Esports / Board</option>
+                                <option value="bi-water">Aquatics</option>
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label">Accent Color</label>
+                            <input type="color" name="accentColor" class="form-control form-control-color w-100" value="#e11d48" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Player Stat Metrics (comma-separated)</label>
+                        <input type="text" name="statMetrics" class="form-control" placeholder="e.g., Goals, Assists, Saves, Fouls" value="Points, Assists, Fouls" />
+                        <div class="form-text">Used automatically in match stat logging for this sport.</div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="2" placeholder="Short rules or category description..." maxlength="250"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Create Sport</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Sport Modal -->
+<div class="modal fade" id="manageSportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="/Home/UpdateSport">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="ms-id" />
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-sliders me-2"></i>Manage Sport</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Sport Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" id="ms-name" class="form-control" required maxlength="60" />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Default Mode</label>
+                            <select name="participationMode" id="ms-mode" class="form-select">
+                                <option value="Team">Team</option>
+                                <option value="Individual">Individual</option>
+                                <option value="Team & Individual">Team & Individual</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Win Points</label>
+                            <input type="number" name="defaultWinPoints" id="ms-winpoints" class="form-control" min="1" max="20" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label">Icon</label>
+                            <select name="iconClass" id="ms-icon" class="form-select">
+                                <option value="bi-trophy">Trophy (Default)</option>
+                                <option value="bi-dribbble">Ball / Court</option>
+                                <option value="bi-circle">Cricket / Bat-Ball</option>
+                                <option value="bi-bullseye">Target / Racket</option>
+                                <option value="bi-lightning-charge">Athletics / Track</option>
+                                <option value="bi-controller">Esports / Board</option>
+                                <option value="bi-water">Aquatics</option>
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label">Accent Color</label>
+                            <input type="color" name="accentColor" id="ms-accent" class="form-control form-control-color w-100" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Player Stat Metrics (comma-separated)</label>
+                        <input type="text" name="statMetrics" id="ms-metrics" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" id="ms-desc" class="form-control" rows="2" maxlength="250"></textarea>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="isActive" id="ms-active" value="true" />
+                        <label class="form-check-label" for="ms-active">Active (shown in Event & Profile dropdowns)</label>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill" onclick="submitDeleteSport()">
+                        <i class="bi bi-trash me-1"></i> Delete / Disable
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4">Save Changes</button>
+                    </div>
+                </div>
+            </form>
+            <form id="deleteSportForm" method="post" action="/Home/DeleteSport" class="d-none">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="ds-id" />
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openManageSportModal(btn) {
+            document.getElementById('ms-id').value = btn.dataset.id || '';
+            document.getElementById('ds-id').value = btn.dataset.id || '';
+            document.getElementById('ms-name').value = btn.dataset.name || '';
+            document.getElementById('ms-mode').value = btn.dataset.mode || 'Team';
+            document.getElementById('ms-winpoints').value = btn.dataset.winpoints || '2';
+            document.getElementById('ms-icon').value = btn.dataset.icon || 'bi-trophy';
+            document.getElementById('ms-accent').value = btn.dataset.accent || '#e11d48';
+            document.getElementById('ms-metrics').value = btn.dataset.metrics || '';
+            document.getElementById('ms-desc').value = btn.dataset.desc || '';
+            document.getElementById('ms-active').checked = btn.dataset.active === 'true';
+            new bootstrap.Modal(document.getElementById('manageSportModal')).show();
+        }
+        function submitDeleteSport() {
+            if (confirm('Delete this sport? If linked to existing events/players, it will be safely deactivated instead.')) {
+                document.getElementById('deleteSportForm').submit();
+            }
+        }
+    </script>
+}

@@ -117,8 +117,30 @@
             items = $$('.sf-content > *:not(script):not(style)');
             items.forEach(function (el) { el.classList.add('sf-rise'); });
         }
-        items.slice(0, 14).forEach(function (el, i) { el.style.setProperty('--d', (i * 0.07) + 's'); });
+        items.slice(0, 10).forEach(function (el, i) { el.style.setProperty('--d', (i * 0.035) + 's'); });
         requestAnimationFrame(function () { requestAnimationFrame(function () { items.forEach(function (el) { el.classList.add('in'); }); }); });
+    }
+
+    /* ---- sidebar scroll lock across navigations ---- */
+    function setupSidebarScroll() {
+        var side = $('.sf-side');
+        if (!side) return;
+        var KEY = 'sf_side_scroll';
+        try {
+            var saved = sessionStorage.getItem(KEY);
+            if (saved !== null) side.scrollTop = parseInt(saved, 10) || 0;
+            var active = side.querySelector('.sf-link.active');
+            if (active) {
+                var sr = side.getBoundingClientRect();
+                var ar = active.getBoundingClientRect();
+                if (ar.top < sr.top + 8 || ar.bottom > sr.bottom - 8) {
+                    active.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+                }
+            }
+        } catch (e) { }
+        var save = function () { try { sessionStorage.setItem(KEY, String(side.scrollTop)); } catch (e) { } };
+        side.addEventListener('scroll', save, { passive: true });
+        $$('.sf-link', side).forEach(function (a) { a.addEventListener('click', save); });
     }
 
     /* ---- tilt on the landing ticket ---- */
@@ -142,6 +164,7 @@
     });
 
     document.addEventListener('DOMContentLoaded', function () {
+        setupSidebarScroll();
         setupFilter();
         entrance();
         tilt();

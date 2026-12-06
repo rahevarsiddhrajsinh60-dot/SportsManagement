@@ -1,4 +1,4 @@
-﻿@model SportsManagement.Controllers.PlayerPublicVm
+@model SportsManagement.Controllers.PlayerPublicVm
 @{
     var pl = Model.P;
     var name = string.IsNullOrWhiteSpace(pl.FullName) ? "Unnamed player" : pl.FullName!;
@@ -7,12 +7,13 @@
 
 <a href="/Player/Dashboard" class="text-decoration-none d-inline-block mb-3" style="color:var(--muted);"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
 
-<div class="ui-card mb-4 d-flex align-items-center gap-4 flex-wrap" style="height:auto;">
+<div class="ui-card mb-4 d-flex align-items-center gap-4 flex-wrap sf-rise" style="height:auto;">
     <span style="width:92px;height:92px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--grad-hot);color:#fff;font-size:2.4rem;font-weight:700;">@name.Substring(0, 1).ToUpper()</span>
     <div>
         <h2 class="fw-bold mb-2">@name @if (Model.IsMe) { <span class="pill-won ms-2 align-middle">You</span> }</h2>
         <div class="d-flex flex-wrap gap-2">
             <span class="pill-grey"><i class="bi bi-controller"></i> @(string.IsNullOrWhiteSpace(pl.Sport) ? "Sport not set" : pl.Sport)</span>
+            @if (!string.IsNullOrWhiteSpace(pl.Role)) { <span class="pill-grey"><i class="bi bi-award"></i> @pl.Role</span> }
             @if (!string.IsNullOrWhiteSpace(pl.Gender)) { <span class="pill-grey"><i class="bi bi-person"></i> @pl.Gender</span> }
             @foreach (var t in Model.Teams) { <span class="pill-grey"><i class="bi bi-people-fill"></i> @t</span> }
             @if (!Model.Teams.Any()) { <span class="pill-grey"><i class="bi bi-people"></i> No team yet</span> }
@@ -20,13 +21,75 @@
     </div>
     @if (Model.IsMe)
     {
-        <a href="/Player/Profile" class="btn btn-primary btn-sm ms-auto">Edit my profile</a>
+        <a href="/Player/Profile" class="btn btn-primary btn-sm rounded-pill px-3 ms-auto">Edit my profile</a>
     }
 </div>
 
-<div class="row g-4">
-    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Matches Played</div><div class="val-lg">@(pl.MatchesPlayed ?? 0)</div><div class="sub-sm">Career total</div></div></div>
-    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Total Runs</div><div class="val-lg">@pl.TotalRuns</div><div class="sub-sm">Batting</div></div></div>
-    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Total Wickets</div><div class="val-lg">@pl.TotalWickets</div><div class="sub-sm">Bowling</div></div></div>
-    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Events Joined</div><div class="val-lg">@Model.EventsJoined</div><div class="sub-sm">Registrations</div></div></div>
+<div class="row g-3 mb-4 sf-rise">
+    <div class="col-6 col-lg-3"><div class="ui-card p-3 h-100"><div class="lbl-sm">Matches Played</div><div class="val-lg">@(pl.MatchesPlayed ?? 0)</div><div class="sub-sm">Career total</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ui-card p-3 h-100"><div class="lbl-sm">Events Joined</div><div class="val-lg">@Model.EventsJoined</div><div class="sub-sm">Registrations</div></div></div>
+    @if (Model.StatTotals.Any())
+    {
+        foreach (var st in Model.StatTotals.Take(4))
+        {
+            <div class="col-6 col-lg-3">
+                <div class="ui-card p-3 h-100">
+                    <div class="lbl-sm">Total @st.Key</div>
+                    <div class="val-lg text-primary">@st.Value</div>
+                    <div class="sub-sm">All matches</div>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="col-6 col-lg-3"><div class="ui-card p-3 h-100"><div class="lbl-sm">Total Runs</div><div class="val-lg">@pl.TotalRuns</div><div class="sub-sm">Batting</div></div></div>
+        <div class="col-6 col-lg-3"><div class="ui-card p-3 h-100"><div class="lbl-sm">Total Wickets</div><div class="val-lg">@pl.TotalWickets</div><div class="sub-sm">Bowling</div></div></div>
+    }
+</div>
+
+<div class="ui-card p-0 overflow-hidden sf-rise" style="height:auto">
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0">Match-by-Match Performance Log</h5>
+            <div class="small text-muted">Stats logged across every match played</div>
+        </div>
+        <span class="badge bg-primary-subtle text-primary rounded-pill">@Model.StatLog.Count entries</span>
+    </div>
+    @if (!Model.StatLog.Any())
+    {
+        <div class="p-4 text-center text-muted small">
+            No match performance stats recorded yet. Stats appear automatically once the organizer logs match performances.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Match</th>
+                        <th>Metric</th>
+                        <th>Value</th>
+                        <th>Date</th>
+                        <th class="text-end pe-4">Scorecard</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.StatLog)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-semibold">@row.MatchTitle</td>
+                            <td><span class="badge bg-primary-subtle text-primary rounded-pill">@row.StatName</span></td>
+                            <td class="fw-bold">@row.StatValue</td>
+                            <td class="small text-muted">@row.Date.ToString("dd MMM yyyy")</td>
+                            <td class="text-end pe-4">
+                                <a href="/Home/MatchDetails/@row.MatchId" class="btn btn-sm btn-outline-primary rounded-pill">View Match</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using SportsManagement.Models;
 using SportsManagement.Services;
@@ -467,6 +467,145 @@ namespace SportsManagement.Controllers
             TempData["Success"] = $"\"{ev.Title}\" cancelled. Registered players were notified.";
             return RedirectToAction("MyEvents");
         }
+
+        // =========================================================
+        // PARTICIPATING TEAMS (Organizer can inspect every team + player roster across their events)
+        // =========================================================
+        public IActionResult Teams(int? eventId = null)
+        {
+            if (!IsOrganizer()) return RedirectToAction("Login", "Home");
+
+            var email = MyEmail();
+            var myEvents = _context.Events
+                .Where(e => e.OrganizerEmail == email)
+                .OrderByDescending(e => e.EventDate)
+                .ToList();
+
+            var filteredEvents = eventId.HasValue
+                ? myEvents.Where(e => e.Id == eventId.Value).ToList()
+                : myEvents;
+
+            var evIds = filteredEvents.Select(e => e.Id).ToList();
+            var evLookup = filteredEvents.ToDictionary(e => e.Id);
+
+            var regs = _context.EventRegistrations
+                .Where(r => evIds.Contains(r.EventId) && r.TeamId != null)
+                .OrderByDescending(r => r.RegisteredAt)
+                .ToList();
+
+            var regTeamIds = regs.Select(r => r.TeamId!.Value).Distinct().ToList();
+            var teams = _context.Teams
+                .Where(t => (t.EventId != null && evIds.Contains(t.EventId.Value)) || regTeamIds.Contains(t.TeamId))
+                .OrderByDescending(t => t.TeamId)
+                .ToList();
+
+            var allTeamIds = teams.Select(t => t.TeamId).ToList();
+            var memberRows = _context.TeamMembers
+                .Where(m => allTeamIds.Contains(m.TeamId))
+                .ToList();
+
+            var playerIds = memberRows.Select(m => m.PlayerId)
+                .Concat(teams.Where(t => t.CaptainPlayerId != null).Select(t => t.CaptainPlayerId!.Value))
+                .Distinct()
+                .ToList();
+            var players = _context.Players.Where(p => playerIds.Contains(p.PlayerId)).ToList()
+                .ToDictionary(p => p.PlayerId);
+
+            var payLookup = regs
+                .GroupBy(r => r.TeamId!.Value)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.RegisteredAt).First());
+
+            var completedMatches = _context.Matches
+                .Where(m => m.Status == "Completed")
+                .ToList();
+
+            var cards = new List<OrganizerTeamCardVm>();
+            foreach (var t in teams)
+            {
+                Event? ev = null;
+                if (t.EventId != null && evLookup.TryGetValue(t.EventId.Value, out var evA)) ev = evA;
+                else if (payLookup.TryGetValue(t.TeamId, out var rA) && evLookup.TryGetValue(rA.EventId, out var evB)) ev = evB;
+                if (ev == null) continue;
+
+                var roster = new List<TeamMemberVm>();
+                var seen = new HashSet<int>();
+                foreach (var m in memberRows.Where(x => x.TeamId == t.TeamId))
+                {
+                    if (!seen.Add(m.PlayerId)) continue;
+                    players.TryGetValue(m.PlayerId, out var mp);
+                    roster.Add(new TeamMemberVm
+                    {
+                        PlayerId = m.PlayerId,
+                        FullName = mp?.FullName ?? $"Player #{m.PlayerId}",
+                        Email = Privacy.MaskEmail(mp?.Email),
+                        Mobile = Privacy.MaskMobile(mp?.Mobile),
+                        Sport = mp?.Sport ?? ev.Sport,
+                        Role = mp?.Role,
+                        IsCaptain = t.CaptainPlayerId == m.PlayerId
+                    });
+                }
+
+                if (t.CaptainPlayerId != null && seen.Add(t.CaptainPlayerId.Value) &&
+                    players.TryGetValue(t.CaptainPlayerId.Value, out var cap))
+                {
+                    roster.Insert(0, new TeamMemberVm
+                    {
+                        PlayerId = cap.PlayerId,
+                        FullName = cap.FullName ?? $"Player #{cap.PlayerId}",
+                        Email = Privacy.MaskEmail(cap.Email),
+                        Mobile = Privacy.MaskMobile(cap.Mobile),
+                        Sport = cap.Sport ?? ev.Sport,
+                        Role = cap.Role,
+                        IsCaptain = true
+                    });
+                }
+
+                roster = roster.OrderByDescending(r => r.IsCaptain).ThenBy(r => r.FullName).ToList();
+
+                int played = completedMatches.Count(m =>
+                    (m.EventId == null || m.EventId == ev.Id) &&
+                    (string.Equals(m.TeamA, t.TeamName, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(m.TeamB, t.TeamName, StringComparison.OrdinalIgnoreCase)));
+                int wins = completedMatches.Count(m =>
+                    (m.EventId == null || m.EventId == ev.Id) &&
+                    string.Equals(m.Winner, t.TeamName, StringComparison.OrdinalIgnoreCase));
+
+                payLookup.TryGetValue(t.TeamId, out var reg);
+                cards.Add(new OrganizerTeamCardVm
+                {
+                    TeamId = t.TeamId,
+                    TeamName = t.TeamName,
+                    EventId = ev.Id,
+                    EventTitle = ev.Title,
+                    Sport = ev.Sport,
+                    EventDate = ev.EventDate,
+                    PaymentStatus = reg?.PaymentStatus ?? (ev.EntryFee == 0 ? "Free" : "Pending"),
+                    AmountPaid = reg?.AmountPaid ?? 0,
+                    MatchesPlayed = played,
+                    Wins = wins,
+                    Roster = roster
+                });
+            }
+
+            ViewBag.MyEvents = myEvents;
+            ViewBag.SelectedEventId = eventId;
+            return View(cards);
+        }
+    }
+
+    public class OrganizerTeamCardVm
+    {
+        public int TeamId { get; set; }
+        public string TeamName { get; set; } = "";
+        public int EventId { get; set; }
+        public string EventTitle { get; set; } = "";
+        public string Sport { get; set; } = "";
+        public DateTime EventDate { get; set; }
+        public string PaymentStatus { get; set; } = "";
+        public decimal AmountPaid { get; set; }
+        public int MatchesPlayed { get; set; }
+        public int Wins { get; set; }
+        public List<TeamMemberVm> Roster { get; set; } = new();
     }
 
     public class OrganizerRegistrationRow

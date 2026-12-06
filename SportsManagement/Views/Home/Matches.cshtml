@@ -1,4 +1,5 @@
 @model List<SportsManagement.Models.Match>
+@inject SportsManagement.Models.ApplicationDbContext Db
 @{
     ViewData["Title"] = "Match Schedule";
     var matches = Model ?? new List<SportsManagement.Models.Match>();
@@ -10,6 +11,8 @@
     bool canSchedule = mRole == "Admin" || mRole == "Organizer";
     var eventsList = ViewBag.Events as List<SportsManagement.Models.Event> ?? new List<SportsManagement.Models.Event>();
     var venuesList = ViewBag.Venues as List<SportsManagement.Models.Venue> ?? new List<SportsManagement.Models.Venue>();
+    var sportOptions = (ViewBag.SportOptions as List<string>) ?? SportsManagement.Services.SportHelper.GetActiveSportNames(Db);
+    int? eventFilter = ViewBag.EventId as int? ?? (int.TryParse(Context.Request.Query["eventId"], out var eidParsed) ? eidParsed : null);
 }
 
 <div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 fade-in-up">
@@ -46,26 +49,38 @@
     </div>
 }
 
+@if (eventFilter.HasValue)
+{
+    var evTitle = eventsList.FirstOrDefault(e => e.Id == eventFilter.Value)?.Title ?? $"Event #{eventFilter.Value}";
+    <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+        <span><i class="bi bi-funnel-fill me-1"></i> Showing matches for <strong>@evTitle</strong></span>
+        <a href="/Home/Matches?filter=@activeFilter" class="btn btn-sm btn-outline-dark rounded-pill">Show all events</a>
+    </div>
+}
+
 <!-- Tabs for Match Status -->
 <ul class="nav nav-pills mb-4 fade-in-up" style="animation-delay: 0.1s;">
+    @{
+        var evQs = eventFilter.HasValue ? $"&eventId={eventFilter.Value}" : "";
+    }
     <li class="nav-item me-2">
-        <a class="nav-link @(activeFilter == "All" || activeFilter == "Scheduled" ? "active" : "text-muted") rounded-pill px-4" style="@(activeFilter == "All" || activeFilter == "Scheduled" ? "" : "background-color: var(--card-bg);")" href="/Home/Matches?filter=Scheduled">
+        <a class="nav-link @(activeFilter == "Scheduled" ? "active" : "text-muted") rounded-pill px-4" style="@(activeFilter == "Scheduled" ? "" : "background-color: var(--card-bg);")" href="/Home/Matches?filter=Scheduled@(evQs)">
             Upcoming <span class="badge bg-primary ms-1">@scheduledCount</span>
         </a>
     </li>
     <li class="nav-item me-2">
-        <a class="nav-link @(activeFilter == "Live" ? "active" : "text-muted") rounded-pill px-4" style="@(activeFilter == "Live" ? "" : "background-color: var(--card-bg);")" href="/Home/Matches?filter=Live">
+        <a class="nav-link @(activeFilter == "Live" ? "active" : "text-muted") rounded-pill px-4" style="@(activeFilter == "Live" ? "" : "background-color: var(--card-bg);")" href="/Home/Matches?filter=Live@(evQs)">
             Live Now <span class="badge bg-danger ms-1">@liveCount</span>
         </a>
     </li>
     <li class="nav-item me-2">
-        <a class="nav-link @(activeFilter == "Completed" ? "active" : "text-muted") rounded-pill px-4" style="@(activeFilter == "Completed" ? "" : "background-color: var(--card-bg);")" href="/Home/Matches?filter=Completed">
+        <a class="nav-link @(activeFilter == "Completed" ? "active" : "text-muted") rounded-pill px-4" style="@(activeFilter == "Completed" ? "" : "background-color: var(--card-bg);")" href="/Home/Matches?filter=Completed@(evQs)">
             Completed <span class="badge bg-success ms-1">@completedCount</span>
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(activeFilter == "All" ? "active" : "text-muted") rounded-pill px-4" style="@(activeFilter == "All" ? "" : "background-color: var(--card-bg);")" href="/Home/Matches?filter=All">
-            All (@matches.Count)
+        <a class="nav-link @(activeFilter == "All" ? "active" : "text-muted") rounded-pill px-4" style="@(activeFilter == "All" ? "" : "background-color: var(--card-bg);")" href="/Home/Matches?filter=All@(evQs)">
+            All (@(scheduledCount + liveCount + completedCount))
         </a>
     </li>
 </ul>
@@ -127,7 +142,17 @@
                         <!-- Venue & Actions -->
                         <div class="col-md-3 p-4 border-start border-opacity-25 text-md-end" style="border-color: var(--border-color) !important;">
                             <p class="text-muted small mb-2"><i class="bi bi-geo-alt-fill me-1"></i> @(m.Venue ?? "Venue TBD")</p>
-                            <a href="/Home/MatchDetails/@m.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-medium">Update / Details</a>
+                            @if (canSchedule)
+                            {
+                                var btnLabel = m.Status == "Live" ? "Score / Finish Match"
+                                    : m.Status == "Completed" ? "View Stats & Edit"
+                                    : "Manage / Go Live";
+                                <a href="/Home/MatchDetails/@m.Id" class="btn btn-sm @(m.Status == "Live" ? "btn-danger" : "btn-outline-primary") rounded-pill px-3 fw-medium">@btnLabel</a>
+                            }
+                            else
+                            {
+                                <a href="/Home/MatchDetails/@m.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-medium">Scorecard &amp; Stats</a>
+                            }
                         </div>
                     </div>
                 </div>
@@ -160,7 +185,13 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Sport</label>
-                            <input type="text" name="Sport" class="form-control" placeholder="Cricket, Football, Kabaddi..." required />
+                            <select name="Sport" class="form-select" required>
+                                <option value="">-- Select Sport --</option>
+                                @foreach (var sp in sportOptions)
+                                {
+                                    <option value="@sp">@sp</option>
+                                }
+                            </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Tournament / Series Name</label>

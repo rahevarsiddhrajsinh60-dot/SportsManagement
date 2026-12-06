@@ -520,34 +520,80 @@ namespace SportsManagement.Controllers
                 .ToDictionary(e => e.Id);
 
             var teamIds = teams.Select(t => t.TeamId).ToList();
-            var memberCounts = _context.TeamMembers
+            var memberRows = _context.TeamMembers
                 .Where(m => teamIds.Contains(m.TeamId))
-                .Select(m => m.TeamId)
-                .ToList()
-                .GroupBy(x => x)
-                .ToDictionary(g => g.Key, g => g.Count());
+                .ToList();
 
-            var capIds = teams.Where(t => t.CaptainPlayerId != null).Select(t => t.CaptainPlayerId!.Value).Distinct().ToList();
-            var caps = _context.Players.Where(p => capIds.Contains(p.PlayerId)).ToList()
+            var playerIds = memberRows.Select(m => m.PlayerId)
+                .Concat(teams.Where(t => t.CaptainPlayerId != null).Select(t => t.CaptainPlayerId!.Value))
+                .Distinct()
+                .ToList();
+            var players = _context.Players.Where(p => playerIds.Contains(p.PlayerId)).ToList()
                 .ToDictionary(p => p.PlayerId);
+
+            var payByTeam = _context.EventRegistrations
+                .Where(r => r.TeamId != null && teamIds.Contains(r.TeamId.Value))
+                .ToList()
+                .GroupBy(r => r.TeamId!.Value)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.RegisteredAt).First().PaymentStatus);
 
             var rows = new List<AdminTeamRow>();
             foreach (var t in teams)
             {
+                Event? ev = (t.EventId != null && events.TryGetValue(t.EventId.Value, out var evObj)) ? evObj : null;
+
                 string lead = "";
-                if (t.CaptainPlayerId != null && caps.ContainsKey(t.CaptainPlayerId.Value))
-                    lead = (caps[t.CaptainPlayerId.Value].FullName ?? "Player") + " (Captain)";
+                if (t.CaptainPlayerId != null && players.TryGetValue(t.CaptainPlayerId.Value, out var cap))
+                    lead = (cap.FullName ?? "Player") + " (Captain)";
                 else if (!string.IsNullOrWhiteSpace(t.CoachName))
                     lead = t.CoachName!;
+
+                var roster = new List<TeamMemberVm>();
+                var seenIds = new HashSet<int>();
+                foreach (var m in memberRows.Where(x => x.TeamId == t.TeamId))
+                {
+                    if (!seenIds.Add(m.PlayerId)) continue;
+                    players.TryGetValue(m.PlayerId, out var mp);
+                    roster.Add(new TeamMemberVm
+                    {
+                        PlayerId = m.PlayerId,
+                        FullName = mp?.FullName ?? $"Player #{m.PlayerId}",
+                        Email = mp?.Email,
+                        Mobile = mp?.Mobile,
+                        Sport = mp?.Sport,
+                        Role = mp?.Role,
+                        IsCaptain = t.CaptainPlayerId == m.PlayerId
+                    });
+                }
+
+                if (t.CaptainPlayerId != null && seenIds.Add(t.CaptainPlayerId.Value) &&
+                    players.TryGetValue(t.CaptainPlayerId.Value, out var capOnly))
+                {
+                    roster.Insert(0, new TeamMemberVm
+                    {
+                        PlayerId = capOnly.PlayerId,
+                        FullName = capOnly.FullName ?? $"Player #{capOnly.PlayerId}",
+                        Email = capOnly.Email,
+                        Mobile = capOnly.Mobile,
+                        Sport = capOnly.Sport,
+                        Role = capOnly.Role,
+                        IsCaptain = true
+                    });
+                }
+
+                roster = roster.OrderByDescending(r => r.IsCaptain).ThenBy(r => r.FullName).ToList();
 
                 rows.Add(new AdminTeamRow
                 {
                     TeamId = t.TeamId,
                     TeamName = t.TeamName,
                     EventId = t.EventId,
-                    EventTitle = (t.EventId != null && events.ContainsKey(t.EventId.Value)) ? events[t.EventId.Value].Title : "",
+                    EventTitle = ev?.Title ?? "",
+                    Sport = ev?.Sport ?? (roster.FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.Sport))?.Sport ?? "General"),
+                    PaymentStatus = payByTeam.TryGetValue(t.TeamId, out var ps) ? ps : null,
                     Lead = lead,
-                    Members = memberCounts.ContainsKey(t.TeamId) ? memberCounts[t.TeamId] : 0
+                    Members = roster.Count,
+                    Roster = roster
                 });
             }
             return View(rows);
@@ -589,7 +635,10 @@ namespace SportsManagement.Controllers
         public string TeamName { get; set; } = "";
         public int? EventId { get; set; }
         public string EventTitle { get; set; } = "";
+        public string Sport { get; set; } = "";
+        public string? PaymentStatus { get; set; }
         public string Lead { get; set; } = "";
         public int Members { get; set; }
+        public List<TeamMemberVm> Roster { get; set; } = new();
     }
 }
