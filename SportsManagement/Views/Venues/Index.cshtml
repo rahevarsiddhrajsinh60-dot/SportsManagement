@@ -1,19 +1,16 @@
-@model IEnumerable<SportsManagement.Models.Venue>
+﻿@model IEnumerable<SportsManagement.Models.Venue>
 @{
     ViewData["Title"] = "Venues";
     var usage = ViewBag.Usage as Dictionary<int, int> ?? new Dictionary<int, int>();
     bool isAdmin = ViewBag.IsAdmin is bool b && b;
 }
 
-<div class="page-head">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
-        <span class="eyebrow">Places to play</span>
-        <h1>Our <span class="hl">Venues</span></h1>
-        <p>Add a venue once, pick it in every event. Players get a map and directions automatically.</p>
+        <h2 class="fw-bold mb-1">Venues</h2>
+        <div class="sub-sm">Add a venue once, pick it in every event. Players get a map and directions automatically.</div>
     </div>
-    <div class="page-actions">
-        <button type="button" class="btn btn-primary" onclick="openVenue()"><i class="bi bi-plus-lg"></i> Add venue</button>
-    </div>
+    <button class="btn btn-primary" onclick="openVenue()"><i class="bi bi-plus-lg"></i> Add venue</button>
 </div>
 
 @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
@@ -21,26 +18,26 @@
 
 @if (!Model.Any())
 {
-    <div class="sp-card no-lift"><div class="empty-state"><i class="bi bi-geo-alt"></i>No venues yet. Add your first venue to start booking slots.</div></div>
+    <div class="empty-box"><i class="bi bi-geo-alt"></i>No venues yet. Add your first venue to start booking slots.</div>
 }
 else
 {
-    <div class="row g-4 stagger">
+    <div class="row g-4">
         @foreach (var v in Model)
         {
             string q = Uri.EscapeDataString($"{v.Name} {v.Address} {v.City}");
             string link = !string.IsNullOrWhiteSpace(v.MapLink) ? v.MapLink : $"https://www.google.com/maps/search/?api=1&query={q}";
             int used = usage.ContainsKey(v.Id) ? usage[v.Id] : 0;
             <div class="col-md-6 col-xl-4" data-search>
-                <div class="sp-card lift p-0 venue-card">
-                    <iframe title="Map of @v.Name" loading="lazy" class="venue-map" src="https://maps.google.com/maps?q=@q&output=embed"></iframe>
-                    <div class="venue-body">
+                <div class="card h-100">
+                    <iframe title="Map of @v.Name" loading="lazy" style="width:100%;height:170px;border:0;filter:saturate(.9)" src="https://maps.google.com/maps?q=@q&output=embed"></iframe>
+                    <div class="card-body">
                         <div class="d-flex justify-content-between align-items-start gap-2">
                             <h5 class="mb-1">@v.Name</h5>
                             @if (used > 0) { <span class="badge bg-primary">@used active</span> }
                         </div>
-                        <div class="small mb-1" style="color:var(--text-2)"><i class="bi bi-geo-alt-fill" style="color:var(--accent-text)"></i> @v.Address@(string.IsNullOrWhiteSpace(v.City) ? "" : ", " + v.City)</div>
-                        @if (v.Capacity != null) { <div class="small" style="color:var(--text-3)"><i class="bi bi-people-fill"></i> Capacity @v.Capacity</div> }
+                        <div class="small mb-1" style="color:var(--text-soft)"><i class="bi bi-geo-alt-fill text-primary"></i> @v.Address@(string.IsNullOrWhiteSpace(v.City) ? "" : ", " + v.City)</div>
+                        @if (v.Capacity != null) { <div class="small" style="color:var(--muted)"><i class="bi bi-people-fill"></i> Capacity @v.Capacity</div> }
                         <div class="d-flex gap-2 mt-3 flex-wrap">
                             <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener" href="@link"><i class="bi bi-sign-turn-right-fill"></i> Get directions</a>
                             @if (isAdmin)
@@ -77,9 +74,9 @@ else
                     <div class="col-5"><label class="form-label">Capacity</label><input name="Capacity" id="vCap" type="number" min="0" class="form-control" /></div>
                 </div>
                 <div class="mt-3">
-                    <label class="form-label">Google Maps link <span style="font-weight:500;color:var(--text-3)">(optional)</span></label>
+                    <label class="form-label">Google Maps link <span style="font-weight:500">(optional)</span></label>
                     <input name="MapLink" id="vMap" class="form-control" placeholder="https://maps.app.goo.gl/..." maxlength="500" />
-                    <div class="small mt-1" style="color:var(--text-3)">Leave empty and we will build the map from the address.</div>
+                    <div class="small mt-1" style="color:var(--muted)">Leave empty and we will build the map from the address.</div>
                 </div>
             </div>
             <div class="modal-footer">

@@ -2,69 +2,70 @@
 @{
     ViewData["Title"] = "Reports";
     var st = ViewBag.Stats as AdminStats ?? new AdminStats();
+
     string Money(decimal d) => "Rs " + d.ToString("#,##0.##");
     int Pct(int part) => st.TotalEvents > 0 ? (int)Math.Round(part * 100.0 / st.TotalEvents) : 0;
+
     var statusRows = new List<(string Name, int Count, string Bar)>
     {
-        ("Pending", st.Pending, "bar-warn"),
-        ("Approved", st.Approved, "bar-ok"),
+        ("Pending", st.Pending, "bg-warning"),
+        ("Approved", st.Approved, "bg-success"),
         ("Completed", st.Completed, ""),
-        ("Rejected", st.Rejected, "bar-bad"),
-        ("Cancelled", st.Cancelled, "bar-mute")
+        ("Rejected", st.Rejected, "bg-danger"),
+        ("Cancelled", st.Cancelled, "bg-secondary")
     };
 }
 
-<div class="page-head">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 fade-in-up">
     <div>
-        <span class="eyebrow">Admin &bull; Insights</span>
-        <h1><span class="hl">Reports</span></h1>
-        <p>Real numbers from your platform. Download any table as a CSV file.</p>
+        <h2 class="page-title mb-1">Reports</h2>
+        <p class="mb-0" style="color: var(--muted);">Real numbers from your platform. Download any table as a CSV file.</p>
     </div>
-    <div class="page-actions">
-        <a href="/Admin/ExportEvents" class="btn btn-primary"><i class="bi bi-download"></i> Events CSV</a>
-        <a href="/Admin/ExportPayments" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Payments CSV</a>
-        <a href="/Admin/ExportPlayers" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Players CSV</a>
-    </div>
-</div>
-
-<div class="row g-4 mb-4 stagger">
-    <div class="col-6 col-lg-3">
-        <div class="sp-card stat spot lift c-warn">
-            <div class="stat-label">Total events</div>
-            <div class="stat-value">@st.TotalEvents</div>
-            <div class="stat-sub">@st.Approved live now</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="sp-card stat spot lift c-info">
-            <div class="stat-label">Registrations</div>
-            <div class="stat-value">@st.TotalRegistrations</div>
-            <div class="stat-sub">@st.PaidRegistrations paid, @st.UnpaidRegistrations unpaid</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="sp-card stat spot lift c-ok">
-            <div class="stat-label">Collected</div>
-            <div class="stat-value sm">@Money(st.Collected)</div>
-            <div class="stat-sub">@Money(st.PendingAmount) still pending</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="sp-card stat spot lift c-hot">
-            <div class="stat-label">Platform earnings</div>
-            <div class="stat-value sm">@Money(st.PlatformEarnings)</div>
-            <div class="stat-sub">@st.CommissionPercent.ToString("0.##")% commission</div>
-        </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="/Admin/ExportEvents" class="btn btn-primary fw-bold"><i class="bi bi-download me-1"></i> Events CSV</a>
+        <a href="/Admin/ExportPayments" class="btn btn-outline-secondary fw-bold"><i class="bi bi-download me-1"></i> Payments CSV</a>
+        <a href="/Admin/ExportPlayers" class="btn btn-outline-secondary fw-bold"><i class="bi bi-download me-1"></i> Players CSV</a>
     </div>
 </div>
 
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 fade-in-up">
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #f4c97a;">
+            <div class="adm-stat-label">Total events</div>
+            <div class="adm-stat-val">@st.TotalEvents</div>
+            <div class="adm-stat-sub">@st.Approved live now</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #ff7a45;">
+            <div class="adm-stat-label">Registrations</div>
+            <div class="adm-stat-val">@st.TotalRegistrations</div>
+            <div class="adm-stat-sub">@st.PaidRegistrations paid, @st.UnpaidRegistrations unpaid</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #34e0aa;">
+            <div class="adm-stat-label">Collected</div>
+            <div class="adm-stat-val">@Money(st.Collected)</div>
+            <div class="adm-stat-sub">@Money(st.PendingAmount) still pending</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="adm-card" style="border-top: 4px solid #ff2f7d;">
+            <div class="adm-stat-label">Platform earnings</div>
+            <div class="adm-stat-val">@Money(st.PlatformEarnings)</div>
+            <div class="adm-stat-sub">@st.CommissionPercent.ToString("0.##")% commission</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 fade-in-up">
     <div class="col-lg-5">
-        <div class="sp-card p-4 h-100">
-            <div class="section-title mb-3">Events by status</div>
+        <div class="adm-card">
+            <h6 class="fw-bold mb-3">Events by status</h6>
             @if (st.TotalEvents == 0)
             {
-                <div class="subbox text-center py-4 text-muted">No events yet.</div>
+                <div class="adm-subbox text-center py-4" style="color: var(--muted);">No events yet.</div>
             }
             else
             {
@@ -76,19 +77,20 @@
                                 <span class="fw-bold">@s.Name</span>
                                 <span>@s.Count</span>
                             </div>
-                            <div class="progress"><div class="progress-bar @s.Bar" style="width:@(Pct(s.Count))%"></div></div>
+                            <div class="progress"><div class="progress-bar @s.Bar" style="width: @(Pct(s.Count))%"></div></div>
                         </div>
                     }
                 </div>
             }
         </div>
     </div>
+
     <div class="col-lg-7">
-        <div class="sp-card p-4 h-100">
-            <div class="section-title mb-3">Sport wise summary</div>
+        <div class="adm-card">
+            <h6 class="fw-bold mb-3">Sport wise summary</h6>
             @if (!st.SportRows.Any())
             {
-                <div class="subbox text-center py-4 text-muted">No data yet.</div>
+                <div class="adm-subbox text-center py-4" style="color: var(--muted);">No data yet.</div>
             }
             else
             {
@@ -116,14 +118,14 @@
     </div>
 </div>
 
-<div class="sp-card p-4">
+<div class="adm-card fade-in-up">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="section-title mb-0">Top events by collection</div>
-        <a href="/Admin/Events?status=All" class="fw-bold text-decoration-none small">All events &rarr;</a>
+        <h6 class="fw-bold mb-0">Top events by collection</h6>
+        <a href="/Admin/Events?status=All" class="fw-bold text-decoration-none" style="font-size: 13px;">All events &rarr;</a>
     </div>
     @if (!st.TopEvents.Any())
     {
-        <div class="subbox text-center py-4 text-muted">No event has registrations yet.</div>
+        <div class="adm-subbox text-center py-4" style="color: var(--muted);">No event has registrations yet.</div>
     }
     else
     {

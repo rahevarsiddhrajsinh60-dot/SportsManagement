@@ -1,62 +1,82 @@
 @model SportsManagement.Models.Player
+
 @{
     ViewData["Title"] = "Add New Player";
 }
 
-<div class="content-mid">
-    <a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
-    <div class="page-head">
+
+<!-- Page Header -->
+<div class="mb-4 fade-in-up">
+    <div class="d-flex justify-content-between align-items-center">
         <div>
-            <span class="eyebrow">Roster</span>
-            <h1>Add new <span class="hl">player</span></h1>
-            <p>Register a new athlete into the system.</p>
+            <h3 class="fw-bold mb-1">Add New Player</h3>
+            <p class="text-muted">Register a new athlete into the system.</p>
         </div>
+        <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 shadow-sm fw-medium d-flex align-items-center">
+            <i class="bi bi-arrow-left me-2"></i> Back
+        </a>
     </div>
+</div>
 
-    <div class="row">
-        <div class="col-md-10 col-lg-8">
-            <div class="sp-card no-lift">
-                <form asp-action="AddPlayer" method="post">
-                    @if (ViewBag.Error != null) { <div class="alert alert-danger">@ViewBag.Error</div> }
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-4 fw-medium"></div>
+<!-- Form Card -->
+<div class="row fade-in-up" style="animation-delay: 0.1s;">
+    <div class="col-md-8 col-lg-7">
+        <div class="premium-card p-4 p-md-5">
 
+            <form asp-action="AddPlayer" method="post">
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-4 fw-medium"></div>
+
+                <!-- Full Name -->
+                <div>
                     <label asp-for="FullName" class="form-label">Full Name</label>
-                    <div class="field">
+                    <div class="premium-input-wrapper">
                         <i class="bi bi-person-bounding-box"></i>
-                        <input asp-for="FullName" class="form-control" placeholder="e.g. Virat Kohli" required />
+                        <input asp-for="FullName" class="premium-input" placeholder="e.g. Virat Kohli" required />
                     </div>
-                    <span asp-validation-for="FullName" class="text-danger small d-block field-hint mb-3"></span>
+                    <span asp-validation-for="FullName" class="text-danger small d-block mt-n2 mb-3"></span>
+                </div>
 
+                <!-- Email -->
+                <div>
                     <label asp-for="Email" class="form-label">Email Address (Optional)</label>
-                    <div class="field">
+                    <div class="premium-input-wrapper">
                         <i class="bi bi-envelope-at"></i>
-                        <input asp-for="Email" type="email" class="form-control" placeholder="player@example.com" />
+                        <input asp-for="Email" type="email" class="premium-input" placeholder="player@example.com" />
                     </div>
-                    <span asp-validation-for="Email" class="text-danger small d-block field-hint mb-3"></span>
+                    <span asp-validation-for="Email" class="text-danger small d-block mt-n2 mb-3"></span>
+                </div>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <label asp-for="TotalRuns" class="form-label">Total Runs</label>
-                            <div class="field">
-                                <i class="bi bi-graph-up-arrow"></i>
-                                <input asp-for="TotalRuns" type="number" class="form-control" value="0" min="0" required />
-                            </div>
-                            <span asp-validation-for="TotalRuns" class="text-danger small d-block field-hint mb-3"></span>
+                <!-- Stats Row -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <label asp-for="TotalRuns" class="form-label">Total Runs</label>
+                        <div class="premium-input-wrapper">
+                            <i class="bi bi-graph-up-arrow"></i>
+                            <input asp-for="TotalRuns" type="number" class="premium-input" value="0" min="0" required />
                         </div>
-                        <div class="col-md-6">
-                            <label asp-for="TotalWickets" class="form-label">Total Wickets</label>
-                            <div class="field">
-                                <i class="bi bi-bullseye"></i>
-                                <input asp-for="TotalWickets" type="number" class="form-control" value="0" min="0" required />
-                            </div>
-                            <span asp-validation-for="TotalWickets" class="text-danger small d-block field-hint mb-3"></span>
-                        </div>
+                        <span asp-validation-for="TotalRuns" class="text-danger small d-block mt-n2 mb-3"></span>
                     </div>
 
+                    <div class="col-md-6">
+                        <label asp-for="TotalWickets" class="form-label">Total Wickets</label>
+                        <div class="premium-input-wrapper">
+                            <i class="bi bi-bullseye"></i>
+                            <input asp-for="TotalWickets" type="number" class="premium-input" value="0" min="0" required />
+                        </div>
+                        <span asp-validation-for="TotalWickets" class="text-danger small d-block mt-n2 mb-3"></span>
+                    </div>
+                </div>
+
+                <!-- Team Selection -->
+                <div>
                     <label asp-for="TeamId" class="form-label">Assign Team</label>
-                    <div class="field">
+                    <div class="premium-input-wrapper">
                         <i class="bi bi-shield-check"></i>
-                        <select asp-for="TeamId" class="form-select">
+                        <select asp-for="TeamId" class="premium-input form-select" style="padding-left: 50px;">
                             <option value="">-- Select a Team (Optional) --</option>
                             @if (ViewBag.Teams != null)
                             {
@@ -67,13 +87,17 @@
                             }
                         </select>
                     </div>
-                    <span asp-validation-for="TeamId" class="text-danger small d-block field-hint mb-3"></span>
+                    <span asp-validation-for="TeamId" class="text-danger small d-block mt-n2 mb-3"></span>
+                </div>
 
-                    <div class="d-grid mt-4">
-                        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check2-circle"></i> Confirm &amp; Save Player</button>
-                    </div>
-                </form>
-            </div>
+                <!-- Submit Button -->
+                <div class="d-grid mt-4 pt-2">
+                    <button type="submit" class="gradient-btn d-flex justify-content-center align-items-center">
+                        <i class="bi bi-check2-circle me-2 fs-5"></i> Confirm & Save Player
+                    </button>
+                </div>
+            </form>
+
         </div>
     </div>
 </div>

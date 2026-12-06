@@ -12,30 +12,26 @@
 @if (ev == null)
 {
     <!-- =============== EVENT PICKER =============== -->
-    <div class="page-head">
-        <div>
-            <span class="eyebrow">Competition</span>
-            <h1>Fixtures <span class="hl">&amp; Standings</span></h1>
-            <p>Pick an event to see its schedule, bracket and points table.</p>
-        </div>
+    <div class="mb-4 fade-in-up">
+        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Fixtures &amp; Standings</h2>
+        <p class="text-muted mb-0">Pick an event to see its schedule, bracket and points table.</p>
     </div>
 
     @if (!Model.Picks.Any())
     {
-        <div class="sp-card no-lift"><div class="empty-state"><i class="bi bi-diagram-3"></i>No approved events yet.</div></div>
+        <div class="ui-card text-center py-5">No approved events yet.</div>
     }
-
-    <div class="row g-4 stagger">
+    <div class="row g-4 fade-in-up">
         @foreach (var p in Model.Picks)
         {
             <div class="col-md-6 col-lg-4">
-                <a href="/Fixtures/Index?eventId=@p.Event.Id" class="sp-card spot lift text-decoration-none d-block h-100" data-search>
-                    <div class="d-flex justify-content-between mb-3">
-                        <span class="pill pill-grey">@p.Event.Sport</span>
+                <a href="/Fixtures/Index?eventId=@p.Event.Id" class="ui-card text-decoration-none d-block h-100">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="pill-grey">@p.Event.Sport</span>
                         <span class="@(p.FixtureCount > 0 ? "pill-won" : "pill-amber")">@(p.FixtureCount > 0 ? p.FixtureCount + " matches" : "No fixtures")</span>
                     </div>
-                    <h5 class="mb-1" style="font-family:var(--font-body);text-transform:none">@p.Event.Title</h5>
-                    <div class="stat-sub">@p.Event.EventDate.ToString("dd MMM yyyy") &bull; @p.Event.ParticipationType</div>
+                    <h5 class="fw-bold mb-1">@p.Event.Title</h5>
+                    <div class="sub-sm">@p.Event.EventDate.ToString("dd MMM yyyy") &bull; @p.Event.ParticipationType</div>
                 </a>
             </div>
         }
@@ -46,25 +42,22 @@ else
     var rounds = Model.Fixtures.GroupBy(m => m.RoundNo ?? 0).OrderBy(g => g.Key).ToList();
 
     <!-- =============== HEADER =============== -->
-    <div class="page-head">
+    <div class="mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 fade-in-up">
         <div>
-            <span class="eyebrow">@ev.Sport &bull; @ev.EventDate.ToString("dd MMM yyyy")</span>
-            <h1>@ev.Title</h1>
-            <p>
-                @Model.Teams.Count @(ev.ParticipationType == "Team" ? "teams" : "players") registered
-                @if (Model.HasFixtures) { <span class="pill pill-grey ms-2">@(Model.IsRoundRobin ? "Round robin" : "Knockout")</span> }
+            <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">@ev.Title</h2>
+            <p class="text-muted mb-0">
+                @ev.Sport &bull; @ev.EventDate.ToString("dd MMM yyyy") &bull; @Model.Teams.Count @(ev.ParticipationType == "Team" ? "teams" : "players") registered
+                @if (Model.HasFixtures) { <span class="pill-grey ms-2">@(Model.IsRoundRobin ? "Round robin" : "Knockout")</span> }
             </p>
         </div>
-        <div class="page-actions">
-            <a href="/Fixtures/Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> All events</a>
-        </div>
+        <a href="/Fixtures/Index" class="btn btn-outline-dark rounded-pill px-4 shadow-sm fw-bold">All events</a>
     </div>
 
     @if (!string.IsNullOrEmpty(Model.Champion))
     {
-        <div class="sp-card no-lift mb-4 text-center" style="border-color: var(--volt);">
-            <div class="stat-label">Champion</div>
-            <div class="stat-value sm"><i class="bi bi-trophy-fill" style="color:var(--volt)"></i> @Model.Champion</div>
+        <div class="ui-card mb-4 text-center fade-in-up" style="border-color: var(--bs-warning);">
+            <div class="lbl-sm">Champion</div>
+            <div class="val-lg"><i class="bi bi-trophy-fill"></i> @Model.Champion</div>
         </div>
     }
 
@@ -73,11 +66,11 @@ else
     {
         if (!Model.HasFixtures)
         {
-            <div class="sp-card no-lift mb-4">
-                <h5 class="mb-2">Generate fixtures</h5>
+            <div class="ui-card mb-4 fade-in-up">
+                <h6 class="fw-bold mb-1">Generate fixtures</h6>
                 @if (Model.Teams.Count < 2)
                 {
-                    <p class="mb-0" style="color:var(--text-2)">You need at least 2 registered @(ev.ParticipationType == "Team" ? "teams" : "players"). Right now: @Model.Teams.Count.</p>
+                    <p class="text-muted mb-0">You need at least 2 registered @(ev.ParticipationType == "Team" ? "teams" : "players"). Right now: @Model.Teams.Count.</p>
                 }
                 else
                 {
@@ -89,26 +82,26 @@ else
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="eventId" value="@ev.Id" />
                         <div class="col-md-3">
-                            <label class="form-label">Format</label>
+                            <label class="small fw-semibold text-muted mb-1">Format</label>
                             <select name="format" class="form-select">
                                 <option value="RoundRobin">Round robin (everyone plays everyone)</option>
                                 <option value="Knockout">Knockout (lose and you are out)</option>
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">First match starts</label>
+                            <label class="small fw-semibold text-muted mb-1">First match starts</label>
                             <input type="datetime-local" name="startAt" class="form-control" value="@ev.EventDate.ToString("yyyy-MM-ddTHH:mm")" required />
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Gap (minutes)</label>
+                            <label class="small fw-semibold text-muted mb-1">Gap (minutes)</label>
                             <input type="number" name="gapMinutes" class="form-control" value="90" min="20" max="600" />
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Matches per day</label>
+                            <label class="small fw-semibold text-muted mb-1">Matches per day</label>
                             <input type="number" name="perDay" class="form-control" value="4" min="1" max="12" />
                         </div>
                         <div class="col-md-2">
-                            <button type="submit" class="btn btn-primary w-100">Generate</button>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold">Generate</button>
                         </div>
                     </form>
                 }
@@ -116,13 +109,13 @@ else
         }
         else
         {
-            <div class="sp-card no-lift mb-4">
+            <div class="ui-card mb-4 fade-in-up">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div>
-                        <h5 class="mb-1">Manage fixtures</h5>
-                        <div class="stat-sub">
+                        <h6 class="fw-bold mb-1">Manage fixtures</h6>
+                        <div class="sub-sm">
                             @if (Model.IsRoundRobin) { <span>Update results from each match. The points table updates automatically.</span> }
-                            else if (Model.CanAdvance) { <span class="fw-bold" style="color:var(--ok)">Round complete. You can create the next round.</span> }
+                            else if (Model.CanAdvance) { <span class="text-success fw-bold">Round complete. You can create the next round.</span> }
                             else { <span>@Model.AdvanceBlockReason</span> }
                         </div>
                     </div>
@@ -133,10 +126,10 @@ else
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="eventId" value="@ev.Id" />
                                 <div>
-                                    <label class="form-label">Next round starts</label>
+                                    <label class="small fw-semibold text-muted mb-1">Next round starts</label>
                                     <input type="datetime-local" name="startAt" class="form-control form-control-sm" value="@Model.SuggestedStart.ToString("yyyy-MM-ddTHH:mm")" required />
                                 </div>
-                                <button type="submit" class="btn btn-primary btn-sm">Create next round</button>
+                                <button type="submit" class="btn btn-primary btn-sm fw-bold">Create next round</button>
                             </form>
                         }
                         @if (Model.CanClear)
@@ -154,22 +147,20 @@ else
     }
 
     <!-- =============== TABS =============== -->
-    <ul class="nav nav-pills mb-4">
-        <li class="nav-item me-2"><button class="nav-link active px-4" data-bs-toggle="pill" data-bs-target="#fx-fixtures" type="button">@(Model.IsRoundRobin || !Model.HasFixtures ? "Fixtures" : "Bracket")</button></li>
-        <li class="nav-item"><button class="nav-link px-4" data-bs-toggle="pill" data-bs-target="#fx-standings" type="button">Standings</button></li>
+    <ul class="nav nav-pills mb-4 fade-in-up">
+        <li class="nav-item me-2"><button class="nav-link active rounded-pill px-4" data-bs-toggle="pill" data-bs-target="#fx-fixtures" type="button">@(Model.IsRoundRobin || !Model.HasFixtures ? "Fixtures" : "Bracket")</button></li>
+        <li class="nav-item"><button class="nav-link rounded-pill px-4" data-bs-toggle="pill" data-bs-target="#fx-standings" type="button">Standings</button></li>
     </ul>
 
-    <div class="tab-content">
+    <div class="tab-content fade-in-up">
         <!-- FIXTURES / BRACKET -->
         <div class="tab-pane fade show active" id="fx-fixtures">
             @if (!Model.HasFixtures)
             {
-                <div class="sp-card no-lift">
-                    <div class="empty-state">
-                        <i class="bi bi-diagram-3"></i>
-                        <div class="fw-bold">Fixtures are not published yet.</div>
-                        <div class="stat-sub">@(Model.CanManage ? "Generate them above." : "You will get a notification when they are ready.")</div>
-                    </div>
+                <div class="ui-card text-center py-5">
+                    <i class="bi bi-diagram-3 fs-1 d-block mb-2"></i>
+                    <div class="fw-bold">Fixtures are not published yet.</div>
+                    <div class="sub-sm">@(Model.CanManage ? "Generate them above." : "You will get a notification when they are ready.")</div>
                 </div>
             }
             else if (Model.IsRoundRobin)
@@ -178,8 +169,8 @@ else
                     @foreach (var g in rounds)
                     {
                         <div class="col-md-6 col-xl-4">
-                            <div class="sp-card no-lift h-100">
-                                <h5 class="mb-3">Round @g.Key</h5>
+                            <div class="ui-card">
+                                <h6 class="fw-bold mb-3">Round @g.Key</h6>
                                 @foreach (var m in g) { <partial name="_FixtureMatch" model="m" /> }
                             </div>
                         </div>
@@ -188,11 +179,11 @@ else
             }
             else
             {
-                <div class="fx-bracket d-flex gap-4 pb-3" style="overflow-x: auto;">
+                <div class="d-flex gap-4 pb-3" style="overflow-x: auto;">
                     @foreach (var g in rounds)
                     {
                         <div style="min-width: 270px; flex: 1;">
-                            <div class="stat-label mb-2">@g.First().Stage</div>
+                            <div class="lbl-sm mb-2">@g.First().Stage</div>
                             @foreach (var m in g) { <partial name="_FixtureMatch" model="m" /> }
                         </div>
                     }
@@ -202,9 +193,9 @@ else
 
         <!-- STANDINGS -->
         <div class="tab-pane fade" id="fx-standings">
-            <div class="sp-card no-lift">
+            <div class="ui-card">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                    <h5 class="mb-0">Points table</h5>
+                    <h6 class="fw-bold mb-0">Points table</h6>
                     <form method="get" action="/Fixtures/Index" class="d-flex align-items-center gap-2 small">
                         <input type="hidden" name="eventId" value="@ev.Id" />
                         Win <input type="number" name="win" value="@Model.WinPts" min="0" max="10" class="form-control form-control-sm" style="width: 70px;" />
@@ -215,12 +206,12 @@ else
 
                 @if (!Model.Standings.Any())
                 {
-                    <div class="empty-state">No teams yet.</div>
+                    <div class="text-center text-muted py-4">No teams yet.</div>
                 }
                 else
                 {
                     <div class="table-responsive">
-                        <table class="table align-middle mb-0">
+                        <table class="table table-custom align-middle mb-0">
                             <thead>
                                 <tr><th>#</th><th>Team</th><th class="text-center">P</th><th class="text-center">W</th><th class="text-center">D</th><th class="text-center">L</th><th class="text-center">For</th><th class="text-center">Against</th><th class="text-center">Diff</th><th class="text-center">Pts</th></tr>
                             </thead>
@@ -228,9 +219,9 @@ else
                                 @{ int pos = 1; }
                                 @foreach (var r in Model.Standings)
                                 {
-                                    <tr class="@(Model.MyTeams.Contains(r.Team) ? "fx-me" : "")">
+                                    <tr style="@(Model.MyTeams.Contains(r.Team) ? "background: rgba(255,255,255,.04);" : "")">
                                         <td>@(pos++)</td>
-                                        <td class="fw-bold">@r.Team @if (Model.MyTeams.Contains(r.Team)) { <span class="pill pill-volt ms-1">You</span> }</td>
+                                        <td class="fw-bold">@r.Team @if (Model.MyTeams.Contains(r.Team)) { <span class="badge bg-primary ms-1">You</span> }</td>
                                         <td class="text-center">@r.Played</td>
                                         <td class="text-center">@r.Won</td>
                                         <td class="text-center">@r.Drawn</td>
@@ -244,10 +235,10 @@ else
                             </tbody>
                         </table>
                     </div>
-                    <div class="stat-sub mt-3">
+                    <div class="sub-sm mt-3">
                         Win = @Model.WinPts, Draw = @Model.DrawPts, Loss = 0. Order: points, then score difference, then score scored.
                         For cricket-style scores (like 145/6) only the runs are counted.
-                        @if (Model.UnrecordedCount > 0) { <span style="color:var(--warn)"> @Model.UnrecordedCount completed match(es) have no clear winner and are not counted.</span> }
+                        @if (Model.UnrecordedCount > 0) { <span class="text-warning"> @Model.UnrecordedCount completed match(es) have no clear winner and are not counted.</span> }
                     </div>
                 }
             </div>

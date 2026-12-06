@@ -5,13 +5,8 @@
     var genders = new[] { "Male", "Female", "Other" };
 }
 
-<div class="page-head">
-    <div>
-        <span class="eyebrow">Account</span>
-        <h1>My <span class="hl">profile</span></h1>
-        <p>Your details are used when you join events.</p>
-    </div>
-</div>
+<h2 class="fw-bold mb-1">My Profile</h2>
+<p class="mb-4" style="color:var(--text-muted);">Your details are used when you join events.</p>
 
 @if (TempData["Success"] != null)
 {
@@ -22,34 +17,34 @@
     <div class="alert alert-danger">@TempData["Error"]</div>
 }
 
-<div class="row g-4 mb-4 stagger">
-    <div class="col-6 col-lg-3"><div class="sp-card stat spot lift c-ok"><div class="stat-top"><div class="stat-label">Events joined</div><span class="stat-icon"><i class="bi bi-ticket-perforated-fill"></i></span></div><div class="stat-value">@ViewBag.EventsJoined</div></div></div>
-    <div class="col-6 col-lg-3"><div class="sp-card stat spot lift c-info"><div class="stat-top"><div class="stat-label">Events completed</div><span class="stat-icon"><i class="bi bi-flag-fill"></i></span></div><div class="stat-value">@ViewBag.EventsCompleted</div></div></div>
-    <div class="col-6 col-lg-3"><div class="sp-card stat spot lift c-warn"><div class="stat-top"><div class="stat-label">Total fees paid</div><span class="stat-icon"><i class="bi bi-cash-coin"></i></span></div><div class="stat-value sm">Rs @(((decimal)ViewBag.TotalPaid).ToString("0.##"))</div></div></div>
-    <div class="col-6 col-lg-3"><div class="sp-card stat spot lift c-hot"><div class="stat-top"><div class="stat-label">Matches played</div><span class="stat-icon"><i class="bi bi-trophy-fill"></i></span></div><div class="stat-value">@(Model.MatchesPlayed ?? 0)</div><div class="stat-sub">Runs @Model.TotalRuns &bull; Wickets @Model.TotalWickets</div></div></div>
+<div class="row g-4 mb-4">
+    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Events Joined</div><div class="val-lg">@ViewBag.EventsJoined</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Events Completed</div><div class="val-lg">@ViewBag.EventsCompleted</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Total Fees Paid</div><div class="val-lg">Rs @(((decimal)ViewBag.TotalPaid).ToString("0.##"))</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Matches Played</div><div class="val-lg">@(Model.MatchesPlayed ?? 0)</div><div class="sub-sm">Runs @Model.TotalRuns &bull; Wickets @Model.TotalWickets</div></div></div>
 </div>
 
-<div class="sp-card no-lift">
+<div class="ui-card" style="height:auto">
     <form asp-controller="Player" asp-action="Profile" method="post">
         <div class="row g-4">
             <div class="col-md-6">
-                <label class="form-label">Full Name</label>
+                <label class="lbl-sm">Full Name</label>
                 <input type="text" name="fullName" class="form-control" value="@Model.FullName" maxlength="80" required />
             </div>
             <div class="col-md-6">
-                <label class="form-label">Email</label>
+                <label class="lbl-sm">Email</label>
                 <input type="email" class="form-control" value="@Model.Email" readonly />
             </div>
             <div class="col-md-6">
-                <label class="form-label">Mobile</label>
+                <label class="lbl-sm">Mobile</label>
                 <input type="text" class="form-control" value="@Model.Mobile" readonly />
             </div>
             <div class="col-md-6">
-                <label class="form-label">Date of Birth</label>
+                <label class="lbl-sm">Date of Birth</label>
                 <input type="date" name="dob" class="form-control" value="@(Model.DateOfBirth?.ToString("yyyy-MM-dd"))" />
             </div>
             <div class="col-md-4">
-                <label class="form-label">Sport</label>
+                <label class="lbl-sm">Sport</label>
                 <select name="sport" class="form-select">
                     <option value="">Select sport</option>
                     @foreach (var s in sports)
@@ -59,11 +54,11 @@
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label">Playing Role</label>
+                <label class="lbl-sm">Playing Role</label>
                 <input type="text" name="role" class="form-control" value="@Model.Role" maxlength="40" placeholder="e.g. Batsman, Goalkeeper" />
             </div>
             <div class="col-md-4">
-                <label class="form-label">Gender</label>
+                <label class="lbl-sm">Gender</label>
                 <select name="gender" class="form-select">
                     <option value="">Select</option>
                     @foreach (var g in genders)
@@ -73,7 +68,7 @@
                 </select>
             </div>
             <div class="col-12">
-                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save"></i> Save Profile</button>
+                <button type="submit" class="btn btn-warning fw-bold px-4">Save Profile</button>
             </div>
         </div>
     </form>

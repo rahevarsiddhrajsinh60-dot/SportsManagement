@@ -1,67 +1,69 @@
-@model SportsManagement.Models.Event
+﻿@model SportsManagement.Models.Event
 @{
     ViewData["Title"] = "Create Team";
     var players = (List<SportsManagement.Models.Player>)ViewBag.Players;
     var selected = (HashSet<int>)ViewBag.Selected;
     string teamName = ViewBag.TeamName;
 }
-<div class="content-narrow">
-    <a href="/PlayerEvents/Details/@Model.Id" class="back-link"><i class="bi bi-arrow-left"></i> Back to event</a>
+    <div class="container py-4" style="max-width:800px">
 
-    <div class="page-head">
-        <div>
-            <span class="eyebrow">Squad up</span>
-            <h1 class="mb-0">Create <span class="hl">team</span></h1>
-            <p>
-                @Model.Title &middot; Team size: @Model.MinTeamSize to @Model.MaxTeamSize players (including you)
-                &middot; Fee: @(Model.EntryFee <= 0 ? "FREE" : "Rs " + Model.EntryFee.ToString("0.##") + " per team")
-            </p>
+        <div class="mb-3">
+            <a href="/PlayerEvents/Details/@Model.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to event</a>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h4 class="mb-1"><i class="bi bi-people-fill text-primary"></i> Create Team</h4>
+                <p class="text-muted mb-3">
+                    @Model.Title &middot; Team size: @Model.MinTeamSize to @Model.MaxTeamSize players (including you)
+                    &middot; Fee: @(Model.EntryFee <= 0 ? "FREE" : "Rs " + Model.EntryFee.ToString("0.##") + " per team")
+                </p>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+
+                <form asp-controller="PlayerEvents" asp-action="JoinTeam" asp-route-id="@Model.Id" method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Team Name</label>
+                        <input type="text" name="teamName" value="@teamName" maxlength="60" class="form-control" placeholder="e.g. NCC Warriors" required />
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-semibold mb-0">Select Team Members</label>
+                        <span class="badge bg-primary">Team size: <span id="sizeCount">1</span> / @Model.MaxTeamSize</span>
+                    </div>
+                    <p class="small text-muted mb-2">You are the captain and are added automatically.</p>
+
+                    <input type="text" id="memberSearch" class="form-control mb-2" placeholder="Search player by name or sport..." />
+
+                    <div class="border rounded bg-white" style="max-height:320px; overflow-y:auto;">
+                        @if (!players.Any())
+                        {
+                            <div class="p-3 text-muted">No other players available.</div>
+                        }
+                        @foreach (var p in players)
+                        {
+                            <label class="d-flex align-items-center gap-2 px-3 py-2 border-bottom member-row" style="cursor:pointer">
+                                <input type="checkbox" class="form-check-input member-check mt-0" name="memberIds" value="@p.PlayerId" @(selected.Contains(p.PlayerId) ? "checked" : "") />
+                                <span>
+                                    <span class="fw-semibold member-name">@(p.FullName ?? "Player")</span>
+                                    <span class="small text-muted member-email">@(string.IsNullOrWhiteSpace(p.Sport) ? "" : p.Sport + " • ")@SportsManagement.Services.Privacy.MaskEmail(p.Email)</span>
+                                </span>
+                            </label>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn btn-primary mt-3">
+                        <i class="bi bi-check2-circle"></i> Register Team
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 
-    <div class="sp-card no-lift">
-        @if (ViewBag.Error != null)
-        {
-            <div class="alert alert-danger">@ViewBag.Error</div>
-        }
-
-        <form asp-controller="PlayerEvents" asp-action="JoinTeam" asp-route-id="@Model.Id" method="post">
-            <div class="mb-3">
-                <label class="form-label">Team name</label>
-                <input type="text" name="teamName" value="@teamName" maxlength="60" class="form-control" placeholder="e.g. NCC Warriors" required />
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <label class="form-label mb-0">Select team members</label>
-                <span class="badge bg-primary">Team size: <span id="sizeCount">1</span> / @Model.MaxTeamSize</span>
-            </div>
-            <p class="small mb-2" style="color:var(--text-2)">You are the captain and are added automatically.</p>
-
-            <input type="text" id="memberSearch" class="form-control mb-2" placeholder="Search player by name or email..." />
-
-            <div class="member-list">
-                @if (!players.Any())
-                {
-                    <div class="empty-box">No other players available.</div>
-                }
-                @foreach (var p in players)
-                {
-                    <label class="member-row">
-                        <input type="checkbox" class="form-check-input member-check mt-0" name="memberIds" value="@p.PlayerId" @(selected.Contains(p.PlayerId) ? "checked" : "") />
-                        <span>
-                            <span class="fw-semibold member-name d-block">@(p.FullName ?? "Player")</span>
-                            <span class="small member-email" style="color:var(--text-2)">@p.Email</span>
-                        </span>
-                    </label>
-                }
-            </div>
-
-            <button type="submit" class="btn btn-primary mt-4">
-                <i class="bi bi-check2-circle"></i> Register team
-            </button>
-        </form>
-    </div>
-</div>
+    
 
 @section Scripts {
     <script>

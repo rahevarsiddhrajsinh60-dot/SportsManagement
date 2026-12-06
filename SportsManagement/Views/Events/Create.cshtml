@@ -1,26 +1,24 @@
-@model SportsManagement.Models.Event
+﻿@model SportsManagement.Models.Event
 @{
     ViewData["Title"] = "Create Event";
 }
+    <div class="container py-4" style="max-width:960px">
+        <div class="d-flex align-items-center mb-3">
+            <a href="/Home/OrganizerDashboard" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i> Back</a>
+            <h4 class="mb-0"><i class="bi bi-trophy-fill text-primary"></i> Create New Event</h4>
+        </div>
 
-<div class="content-narrow" style="max-width:960px">
-    <a href="/Home/OrganizerDashboard" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
-    <div class="page-head">
-        <div>
-            <span class="eyebrow">New event</span>
-            <h1 class="mb-0">Create new <span class="hl">event</span></h1>
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <partial name="_EventFields" model="Model" />
+
+                    <div class="mt-4 text-end">
+                        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-send-fill"></i> Submit for Approval</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
-
-    <div class="card no-lift">
-        <div class="card-body p-4 p-md-5">
-            <form asp-action="Create" method="post">
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <partial name="_EventFields" model="Model" />
-                <div class="mt-4 text-end">
-                    <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-send-fill"></i> Submit for Approval</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>

@@ -3,58 +3,57 @@
     ViewData["Title"] = "Teams";
 }
 
-<div class="page-head">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 fade-in-up">
     <div>
-        <span class="eyebrow">Admin &bull; Squads</span>
-        <h1><span class="hl">Teams</span></h1>
-        <p>Teams registered by captains for team events, plus teams you added manually.</p>
+        <h2 class="page-title mb-1">Teams</h2>
+        <p class="mb-0" style="color: var(--muted);">Teams registered by captains for team events, plus teams you added manually.</p>
     </div>
-    <div class="page-actions">
-        <a href="/Home/AddTeam" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Register new team</a>
-    </div>
+    <a href="/Home/AddTeam" class="btn btn-primary fw-bold"><i class="bi bi-plus-lg me-1"></i> Register new team</a>
 </div>
 
-<div class="card no-lift">
-    @if (!Model.Any())
-    {
-        <div class="empty-state">
-            <i class="bi bi-people"></i>
-            No teams yet. They appear here when a captain registers a team for an event.
-        </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Team</th>
-                        <th>Event</th>
-                        <th>Captain / Coach</th>
-                        <th>Members</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var t in Model)
-                    {
+<div class="card fade-in-up">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5" style="color: var(--muted);">
+                <i class="bi bi-people fs-1 d-block mb-2"></i>
+                No teams yet. They appear here when a captain registers a team for an event.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
                         <tr>
-                            <td class="fw-bold">@t.TeamName</td>
-                            <td>
-                                @if (t.EventId != null && !string.IsNullOrEmpty(t.EventTitle))
-                                {
-                                    <a href="/Admin/EventDetails/@t.EventId" class="text-decoration-none">@t.EventTitle</a>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">Not linked to an event</span>
-                                }
-                            </td>
-                            <td>@(string.IsNullOrEmpty(t.Lead) ? "-" : t.Lead)</td>
-                            <td>@(t.Members > 0 ? t.Members.ToString() : "-")</td>
+                            <th>Team</th>
+                            <th>Event</th>
+                            <th>Captain / Coach</th>
+                            <th>Members</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">@t.TeamName</td>
+                                <td>
+                                    @if (t.EventId != null && !string.IsNullOrEmpty(t.EventTitle))
+                                    {
+                                        <a href="/Admin/EventDetails/@t.EventId" class="text-decoration-none">@t.EventTitle</a>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: var(--muted);">Not linked to an event</span>
+                                    }
+                                </td>
+                                <td>@(string.IsNullOrEmpty(t.Lead) ? "-" : t.Lead)</td>
+                                <td>@(t.Members > 0 ? t.Members.ToString() : "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
 </div>

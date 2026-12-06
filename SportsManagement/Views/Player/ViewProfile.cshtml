@@ -1,21 +1,21 @@
-@model SportsManagement.Controllers.PlayerPublicVm
+﻿@model SportsManagement.Controllers.PlayerPublicVm
 @{
     var pl = Model.P;
     var name = string.IsNullOrWhiteSpace(pl.FullName) ? "Unnamed player" : pl.FullName!;
     ViewData["Title"] = name;
 }
 
-<a href="/Player/Dashboard" class="back-link"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+<a href="/Player/Dashboard" class="text-decoration-none d-inline-block mb-3" style="color:var(--muted);"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
 
-<div class="sp-card no-lift mb-4 d-flex align-items-center gap-4 flex-wrap">
-    <span class="avatar" style="width:92px;height:92px;font-size:2.4rem">@name.Substring(0, 1).ToUpper()</span>
+<div class="ui-card mb-4 d-flex align-items-center gap-4 flex-wrap" style="height:auto;">
+    <span style="width:92px;height:92px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--grad-hot);color:#fff;font-size:2.4rem;font-weight:700;">@name.Substring(0, 1).ToUpper()</span>
     <div>
-        <h2 class="mb-2">@name @if (Model.IsMe) { <span class="pill pill-volt ms-2 align-middle">You</span> }</h2>
+        <h2 class="fw-bold mb-2">@name @if (Model.IsMe) { <span class="pill-won ms-2 align-middle">You</span> }</h2>
         <div class="d-flex flex-wrap gap-2">
-            <span class="pill pill-grey"><i class="bi bi-controller"></i> @(string.IsNullOrWhiteSpace(pl.Sport) ? "Sport not set" : pl.Sport)</span>
-            @if (!string.IsNullOrWhiteSpace(pl.Gender)) { <span class="pill pill-grey"><i class="bi bi-person"></i> @pl.Gender</span> }
-            @foreach (var t in Model.Teams) { <span class="pill pill-grey"><i class="bi bi-people-fill"></i> @t</span> }
-            @if (!Model.Teams.Any()) { <span class="pill pill-grey"><i class="bi bi-people"></i> No team yet</span> }
+            <span class="pill-grey"><i class="bi bi-controller"></i> @(string.IsNullOrWhiteSpace(pl.Sport) ? "Sport not set" : pl.Sport)</span>
+            @if (!string.IsNullOrWhiteSpace(pl.Gender)) { <span class="pill-grey"><i class="bi bi-person"></i> @pl.Gender</span> }
+            @foreach (var t in Model.Teams) { <span class="pill-grey"><i class="bi bi-people-fill"></i> @t</span> }
+            @if (!Model.Teams.Any()) { <span class="pill-grey"><i class="bi bi-people"></i> No team yet</span> }
         </div>
     </div>
     @if (Model.IsMe)
@@ -24,9 +24,9 @@
     }
 </div>
 
-<div class="row g-4 stagger">
-    <div class="col-6 col-lg-3"><div class="sp-card stat spot lift c-ok"><div class="stat-label">Matches played</div><div class="stat-value">@(pl.MatchesPlayed ?? 0)</div><div class="stat-sub">Career total</div></div></div>
-    <div class="col-6 col-lg-3"><div class="sp-card stat spot lift c-volt"><div class="stat-label">Total runs</div><div class="stat-value">@pl.TotalRuns</div><div class="stat-sub">Batting</div></div></div>
-    <div class="col-6 col-lg-3"><div class="sp-card stat spot lift c-hot"><div class="stat-label">Total wickets</div><div class="stat-value">@pl.TotalWickets</div><div class="stat-sub">Bowling</div></div></div>
-    <div class="col-6 col-lg-3"><div class="sp-card stat spot lift c-info"><div class="stat-label">Events joined</div><div class="stat-value">@Model.EventsJoined</div><div class="stat-sub">Registrations</div></div></div>
+<div class="row g-4">
+    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Matches Played</div><div class="val-lg">@(pl.MatchesPlayed ?? 0)</div><div class="sub-sm">Career total</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Total Runs</div><div class="val-lg">@pl.TotalRuns</div><div class="sub-sm">Batting</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Total Wickets</div><div class="val-lg">@pl.TotalWickets</div><div class="sub-sm">Bowling</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ui-card"><div class="lbl-sm">Events Joined</div><div class="val-lg">@Model.EventsJoined</div><div class="sub-sm">Registrations</div></div></div>
 </div>

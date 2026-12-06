@@ -6,49 +6,47 @@
     decimal collected = ViewBag.TotalCollected is decimal c ? c : 0m;
     decimal earnings = ViewBag.PlatformEarnings is decimal pe ? pe : 0m;
     decimal pct = ViewBag.CommissionPercent is decimal p ? p : 10m;
-    string TabClass(string name) => filter == name ? "filter-tab active" : "filter-tab";
-    string PillClass(string s) => s == "Approved" ? "pill-ok"
-        : s == "Rejected" ? "pill-bad"
-        : (s == "Completed" || s == "Cancelled") ? "pill-mute" : "pill-warn";
+
+    string Chip(string name) => filter == name ? "sf-chip active" : "sf-chip";
+    string Pill(string s) => s == "Approved" ? "pill-won"
+        : s == "Rejected" ? "pill-red"
+        : (s == "Completed" || s == "Cancelled") ? "pill-grey" : "pill-amber";
     string Money(decimal d) => "Rs " + d.ToString("#,##0.##");
 }
 
-<div class="page-head">
-    <div>
-        <span class="eyebrow">Admin &bull; Moderation</span>
-        <h1>Event <span class="hl">Approvals</span></h1>
-        <p>Review events submitted by organizers. Approved events become visible to players.</p>
-    </div>
+<div class="mb-4 fade-in-up">
+    <h2 class="page-title mb-1">Event Approvals</h2>
+    <div style="color: var(--muted);">Review events submitted by organizers. Approved events become visible to players.</div>
 </div>
 
-<div class="row g-4 mb-4 stagger">
+<div class="row g-4 mb-4 fade-in-up">
     <div class="col-6 col-lg-3">
-        <div class="sp-card stat spot lift c-warn">
-            <div class="stat-label">Pending approval</div>
-            <div class="stat-value">@ViewBag.CountPending</div>
-            <div class="stat-sub">Waiting for your decision</div>
+        <div class="adm-card" style="border-top: 4px solid #f4c97a;">
+            <div class="adm-stat-label">Pending approval</div>
+            <div class="adm-stat-val">@ViewBag.CountPending</div>
+            <div class="adm-stat-sub">Waiting for your decision</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="sp-card stat spot lift c-ok">
-            <div class="stat-label">Approved events</div>
-            <div class="stat-value">@ViewBag.CountApproved</div>
-            <div class="stat-sub">Visible to players</div>
+        <div class="adm-card" style="border-top: 4px solid #34e0aa;">
+            <div class="adm-stat-label">Approved events</div>
+            <div class="adm-stat-val">@ViewBag.CountApproved</div>
+            <div class="adm-stat-sub">Visible to players</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="sp-card stat spot lift c-info">
-            <div class="stat-label">Registrations</div>
-            <div class="stat-value">@ViewBag.TotalRegs</div>
-            <div class="stat-sub">@ViewBag.PaidCount paid</div>
+        <div class="adm-card" style="border-top: 4px solid #ff7a45;">
+            <div class="adm-stat-label">Registrations</div>
+            <div class="adm-stat-val">@ViewBag.TotalRegs</div>
+            <div class="adm-stat-sub">@ViewBag.PaidCount paid</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <a href="/Admin/Payments" class="d-block h-100 text-decoration-none">
-            <div class="sp-card stat spot lift c-hot">
-                <div class="stat-label">Platform earnings <i class="bi bi-arrow-up-right"></i></div>
-                <div class="stat-value sm" style="color:var(--ok)">@Money(earnings)</div>
-                <div class="stat-sub">@pct.ToString("0.##")% of @Money(collected)</div>
+        <a href="/Admin/Payments" class="text-decoration-none">
+            <div class="adm-card" style="border-top: 4px solid #ff2f7d;">
+                <div class="adm-stat-label">Platform earnings</div>
+                <div class="adm-stat-val">@Money(earnings)</div>
+                <div class="adm-stat-sub">@pct.ToString("0.##")% of @Money(collected)</div>
             </div>
         </a>
     </div>
@@ -69,98 +67,100 @@
     </div>
 }
 
-<div class="filter-tabs">
-    <a class="@TabClass("Pending")" href="/Admin/Events?status=Pending">Pending (@ViewBag.CountPending)</a>
-    <a class="@TabClass("Approved")" href="/Admin/Events?status=Approved">Approved (@ViewBag.CountApproved)</a>
-    <a class="@TabClass("Rejected")" href="/Admin/Events?status=Rejected">Rejected (@ViewBag.CountRejected)</a>
-    <a class="@TabClass("Completed")" href="/Admin/Events?status=Completed">Completed (@ViewBag.CountCompleted)</a>
-    <a class="@TabClass("Cancelled")" href="/Admin/Events?status=Cancelled">Cancelled (@ViewBag.CountCancelled)</a>
-    <a class="@TabClass("All")" href="/Admin/Events?status=All">All (@ViewBag.CountAll)</a>
+<div class="sf-chips">
+    <a class="@Chip("Pending")" href="/Admin/Events?status=Pending">Pending (@ViewBag.CountPending)</a>
+    <a class="@Chip("Approved")" href="/Admin/Events?status=Approved">Approved (@ViewBag.CountApproved)</a>
+    <a class="@Chip("Rejected")" href="/Admin/Events?status=Rejected">Rejected (@ViewBag.CountRejected)</a>
+    <a class="@Chip("Completed")" href="/Admin/Events?status=Completed">Completed (@ViewBag.CountCompleted)</a>
+    <a class="@Chip("Cancelled")" href="/Admin/Events?status=Cancelled">Cancelled (@ViewBag.CountCancelled)</a>
+    <a class="@Chip("All")" href="/Admin/Events?status=All">All (@ViewBag.CountAll)</a>
 </div>
 
-<div class="card no-lift">
-    @if (!Model.Any())
-    {
-        <div class="empty-state">
-            <i class="bi bi-calendar-check"></i>
-            @(filter == "Pending" ? "No events are waiting for approval." : "No events in this list.")
-        </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Event</th>
-                        <th>Organizer</th>
-                        <th>Type</th>
-                        <th>Date</th>
-                        <th>Fee</th>
-                        <th style="min-width:120px">Seats</th>
-                        <th>Status</th>
-                        <th class="text-end">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var e in Model)
-                    {
-                        int taken = regCounts.ContainsKey(e.Id) ? regCounts[e.Id] : 0;
-                        int fill = e.MaxParticipants > 0 ? Math.Min(100, (int)Math.Round(taken * 100.0 / e.MaxParticipants)) : 0;
+<div class="card">
+    <div class="card-body p-0">
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5" style="color: var(--muted);">
+                <i class="bi bi-calendar-check fs-1 d-block mb-2"></i>
+                @(filter == "Pending" ? "No events are waiting for approval." : "No events in this list.")
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
                         <tr>
-                            <td>
-                                <div class="fw-bold">@e.Title</div>
-                                <div class="small text-muted">@e.Sport &bull; @e.Venue</div>
-                            </td>
-                            <td class="small">@e.OrganizerEmail</td>
-                            <td>
-                                @e.ParticipationType
-                                @if (e.ParticipationType == "Team")
-                                {
-                                    <div class="small text-muted">@e.MinTeamSize to @e.MaxTeamSize players</div>
-                                }
-                            </td>
-                            <td class="small">
-                                @e.EventDate.ToString("dd MMM yyyy, hh:mm tt")
-                                <div class="text-muted">Register by @e.RegistrationDeadline.ToString("dd MMM")</div>
-                            </td>
-                            <td>@(e.EntryFee <= 0 ? "FREE" : Money(e.EntryFee))</td>
-                            <td>
-                                <div class="small mb-1">@taken / @e.MaxParticipants</div>
-                                <div class="progress" style="height:6px"><div class="progress-bar" style="width:@(fill)%"></div></div>
-                            </td>
-                            <td><span class="pill @PillClass(e.Status)">@e.Status</span></td>
-                            <td class="text-end text-nowrap">
-                                <a href="/Admin/EventDetails/@e.Id" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-eye"></i> View
-                                </a>
-                                @if (e.Status == "Pending")
-                                {
-                                    <form asp-controller="Admin" asp-action="Approve" method="post" class="d-inline">
-                                        <input type="hidden" name="id" value="@e.Id" />
-                                        <button type="submit" class="btn btn-success btn-sm">
-                                            <i class="bi bi-check-lg"></i> Approve
-                                        </button>
-                                    </form>
-                                    <button type="button" class="btn btn-outline-danger btn-sm"
-                                            data-bs-toggle="modal" data-bs-target="#rejectModal"
-                                            data-id="@e.Id" data-title="@e.Title">
-                                        <i class="bi bi-x-lg"></i> Reject
-                                    </button>
-                                }
-                            </td>
+                            <th>Event</th>
+                            <th>Organizer</th>
+                            <th>Type</th>
+                            <th>Date</th>
+                            <th>Fee</th>
+                            <th style="min-width: 120px;">Seats</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
                         </tr>
-                        @if (!string.IsNullOrWhiteSpace(e.Description))
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model)
                         {
+                            int taken = regCounts.ContainsKey(e.Id) ? regCounts[e.Id] : 0;
+                            int fill = e.MaxParticipants > 0 ? Math.Min(100, (int)Math.Round(taken * 100.0 / e.MaxParticipants)) : 0;
                             <tr>
-                                <td colspan="8" class="small text-muted border-top-0 pt-0">@e.Description</td>
+                                <td>
+                                    <div class="fw-semibold">@e.Title</div>
+                                    <div class="small" style="color: var(--muted);">@e.Sport &bull; @e.Venue</div>
+                                </td>
+                                <td class="small">@e.OrganizerEmail</td>
+                                <td>
+                                    @e.ParticipationType
+                                    @if (e.ParticipationType == "Team")
+                                    {
+                                        <div class="small" style="color: var(--muted);">@e.MinTeamSize to @e.MaxTeamSize players</div>
+                                    }
+                                </td>
+                                <td class="small">
+                                    @e.EventDate.ToString("dd MMM yyyy, hh:mm tt")
+                                    <div style="color: var(--muted);">Register by @e.RegistrationDeadline.ToString("dd MMM")</div>
+                                </td>
+                                <td>@(e.EntryFee <= 0 ? "FREE" : Money(e.EntryFee))</td>
+                                <td>
+                                    <div class="small mb-1">@taken / @e.MaxParticipants</div>
+                                    <div class="progress" style="height: 6px;"><div class="progress-bar" style="width: @(fill)%"></div></div>
+                                </td>
+                                <td><span class="@Pill(e.Status)">@e.Status</span></td>
+                                <td class="text-end text-nowrap">
+                                    <a href="/Admin/EventDetails/@e.Id" class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                    @if (e.Status == "Pending")
+                                    {
+                                        <form asp-controller="Admin" asp-action="Approve" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@e.Id" />
+                                            <button type="submit" class="btn btn-success btn-sm">
+                                                <i class="bi bi-check-lg"></i> Approve
+                                            </button>
+                                        </form>
+                                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                                data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                                data-id="@e.Id" data-title="@e.Title">
+                                            <i class="bi bi-x-lg"></i> Reject
+                                        </button>
+                                    }
+                                </td>
                             </tr>
+                            @if (!string.IsNullOrWhiteSpace(e.Description))
+                            {
+                                <tr>
+                                    <td colspan="8" class="small border-top-0 pt-0" style="color: var(--muted);">@e.Description</td>
+                                </tr>
+                            }
                         }
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
 </div>
 
 <!-- Reject modal -->

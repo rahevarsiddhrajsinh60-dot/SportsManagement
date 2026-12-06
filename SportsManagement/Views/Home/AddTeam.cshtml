@@ -1,29 +1,34 @@
-@model SportsManagement.Models.Team
+﻿@model SportsManagement.Models.Team
+
 @{
     ViewData["Title"] = "Team Registration";
 }
 
-<div class="content-narrow">
-    <a asp-action="Teams" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
-    <div class="sp-card no-lift">
-        <span class="eyebrow">Squads</span>
-        <h2 class="mb-4">Team <span class="hl">Registration</span></h2>
+
+<div class="registration-wrapper fade-in-up">
+    <div class="registration-card">
+        <h2 class="registration-title">Team Registration</h2>
+
         <form asp-action="AddTeam" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-4 fw-medium"></div>
 
-            <label asp-for="TeamName" class="form-label">Team Name</label>
-            <div class="field">
-                <i class="bi bi-shield-fill-check"></i>
-                <input asp-for="TeamName" class="form-control" placeholder="e.g. Mumbai Indians" required />
-            </div>
-            <span asp-validation-for="TeamName" class="text-danger small d-block field-hint"></span>
-
-            <div class="row g-3 mt-3">
-                <div class="col-md-6 d-grid">
-                    <button type="submit" class="btn btn-primary btn-lg">Create Team</button>
+            <div class="mb-4">
+                <label asp-for="TeamName" class="form-label">Team Name</label>
+                <div class="custom-input-group">
+                    <div class="custom-input-icon">
+                        <i class="bi bi-shield-fill-check"></i>
+                    </div>
+                    <input asp-for="TeamName" placeholder="e.g. Mumbai Indians" required />
                 </div>
-                <div class="col-md-6 d-grid">
-                    <a asp-action="Teams" class="btn btn-outline-secondary btn-lg">Cancel</a>
+                <span asp-validation-for="TeamName" class="text-danger small mt-1 d-block"></span>
+            </div>
+
+            <div class="row g-3 mt-4">
+                <div class="col-md-6">
+                    <button type="submit" class="btn-create">Create Team</button>
+                </div>
+                <div class="col-md-6">
+                    <a asp-action="Teams" class="btn-cancel text-center text-decoration-none d-block">Cancel</a>
                 </div>
             </div>
         </form>

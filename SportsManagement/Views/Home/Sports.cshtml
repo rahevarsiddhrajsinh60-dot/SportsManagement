@@ -1,57 +1,74 @@
-@{
+﻿@{
     ViewData["Title"] = "Sports Categories";
 }
 
-<div class="page-head">
+<div class="mb-4 d-flex justify-content-between align-items-center fade-in-up">
     <div>
-        <span class="eyebrow">Disciplines</span>
-        <h1>Sports <span class="hl">Categories</span></h1>
-        <p>Manage different sports categories and their settings.</p>
+        <h2 class="fw-bolder mb-1" style="font-size: 2.2rem;">Sports</h2>
+        <p class="text-muted mb-0">Manage different sports categories and their settings.</p>
     </div>
-    <div class="page-actions">
-        <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Sport</button>
-    </div>
+    <button class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-bold">
+        <i class="bi bi-plus-lg me-2"></i> Add Sport
+    </button>
 </div>
 
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4 stagger">
-    <div class="col" data-search>
-        <div class="card h-100 spot lift text-center">
-            <div class="card-body p-4">
-                <span class="avatar lg mx-auto mb-3" style="border-radius:22px"><i class="bi bi-circle"></i></span>
-                <h4 style="font-family:var(--font-body);text-transform:none">Cricket</h4>
-                <p class="stat-sub">8 Teams | 120 Players</p>
-                <button class="btn btn-outline-primary btn-sm mt-2">Manage</button>
+<!-- Sports Grid -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4 fade-in-up" style="animation-delay: 0.1s;">
+
+    <!-- Sport 1 -->
+    <div class="col">
+        <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3" style="background-color: var(--card-bg); transition: transform 0.3s;">
+            <div class="card-body">
+                <div class="rounded-circle bg-primary bg-opacity-10 d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                    <i class="bi bi-circle text-primary" style="font-size: 2.5rem;"></i> <!-- Cricket ball placeholder -->
+                </div>
+                <h4 class="fw-bold">Cricket</h4>
+                <p class="text-muted small">8 Teams | 120 Players</p>
+                <button class="btn btn-outline-primary btn-sm rounded-pill px-4 mt-2">Manage</button>
             </div>
         </div>
     </div>
-    <div class="col" data-search>
-        <div class="card h-100 spot lift text-center">
-            <div class="card-body p-4">
-                <span class="avatar lg hot mx-auto mb-3" style="border-radius:22px"><i class="bi bi-dribbble"></i></span>
-                <h4 style="font-family:var(--font-body);text-transform:none">Basketball</h4>
-                <p class="stat-sub">5 Teams | 65 Players</p>
-                <button class="btn btn-outline-primary btn-sm mt-2">Manage</button>
+
+    <!-- Sport 2 -->
+    <div class="col">
+        <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3" style="background-color: var(--card-bg);">
+            <div class="card-body">
+                <div class="rounded-circle bg-success bg-opacity-10 d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                    <i class="bi bi-dribbble text-success" style="font-size: 2.5rem;"></i>
+                </div>
+                <h4 class="fw-bold">Basketball</h4>
+                <p class="text-muted small">5 Teams | 65 Players</p>
+                <button class="btn btn-outline-success btn-sm rounded-pill px-4 mt-2">Manage</button>
             </div>
         </div>
     </div>
-    <div class="col" data-search>
-        <div class="card h-100 spot lift text-center">
-            <div class="card-body p-4">
-                <span class="avatar lg mx-auto mb-3" style="border-radius:22px"><i class="bi bi-record-circle"></i></span>
-                <h4 style="font-family:var(--font-body);text-transform:none">Football</h4>
-                <p class="stat-sub">6 Teams | 132 Players</p>
-                <button class="btn btn-outline-primary btn-sm mt-2">Manage</button>
+
+    <!-- Sport 3 -->
+    <div class="col">
+        <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3" style="background-color: var(--card-bg);">
+            <div class="card-body">
+                <div class="rounded-circle bg-warning bg-opacity-10 d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                    <i class="bi bi-record-circle text-warning" style="font-size: 2.5rem;"></i>
+                </div>
+                <h4 class="fw-bold">Football</h4>
+                <p class="text-muted small">6 Teams | 132 Players</p>
+                <button class="btn btn-outline-warning btn-sm rounded-pill px-4 mt-2">Manage</button>
             </div>
         </div>
     </div>
-    <div class="col" data-search>
-        <div class="card h-100 spot lift text-center">
-            <div class="card-body p-4">
-                <span class="avatar lg cool mx-auto mb-3" style="border-radius:22px"><i class="bi bi-vinyl"></i></span>
-                <h4 style="font-family:var(--font-body);text-transform:none">Tennis</h4>
-                <p class="stat-sub">Singles &amp; Doubles</p>
-                <button class="btn btn-outline-primary btn-sm mt-2">Manage</button>
+
+    <!-- Sport 4 -->
+    <div class="col">
+        <div class="card h-100 border-0 shadow-sm rounded-4 text-center p-3" style="background-color: var(--card-bg);">
+            <div class="card-body">
+                <div class="rounded-circle bg-info bg-opacity-10 d-flex justify-content-center align-items-center mx-auto mb-3" style="width: 80px; height: 80px;">
+                    <i class="bi bi-vinyl text-info" style="font-size: 2.5rem;"></i>
+                </div>
+                <h4 class="fw-bold">Tennis</h4>
+                <p class="text-muted small">Singles & Doubles</p>
+                <button class="btn btn-outline-info btn-sm rounded-pill px-4 mt-2">Manage</button>
             </div>
         </div>
     </div>
+
 </div>

@@ -1,54 +1,62 @@
 @model SportsManagement.Models.Player
+
 @{
     ViewData["Title"] = "Edit Player";
 }
 
-<div class="content-mid">
-    <a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
-    <div class="sp-card no-lift">
-        <span class="eyebrow">Roster</span>
-        <h2 class="mb-4">Update <span class="hl">player data</span></h2>
+
+<div class="registration-wrapper fade-in-up">
+    <div class="registration-card">
+        <h2 class="registration-title">Update Player Data</h2>
+
         <form asp-action="EditPlayer" method="post">
-            @if (ViewBag.Error != null) { <div class="alert alert-danger">@ViewBag.Error</div> }
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger">@ViewBag.Error</div>
+            }
             <div asp-validation-summary="ModelOnly" class="text-danger mb-4 fw-medium"></div>
 
             <!-- Hidden field to safely update the specific player id -->
             <input type="hidden" asp-for="PlayerId" />
 
-            <div class="row g-3 mb-4">
+            <div class="row g-4 mb-5">
                 <div class="col-md-6">
                     <label asp-for="FullName" class="form-label">Full Name</label>
-                    <div class="field mb-0">
-                        <i class="bi bi-person"></i>
-                        <input asp-for="FullName" class="form-control" required />
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-person"></i></div>
+                        <input asp-for="FullName" required />
                     </div>
                 </div>
+
                 <div class="col-md-6">
                     <label asp-for="Email" class="form-label">Email</label>
-                    <div class="field mb-0">
-                        <i class="bi bi-envelope"></i>
-                        <input asp-for="Email" type="email" class="form-control" />
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-envelope"></i></div>
+                        <input asp-for="Email" type="email" />
                     </div>
                 </div>
+
                 <div class="col-md-6">
                     <label asp-for="TotalRuns" class="form-label">Total Runs</label>
-                    <div class="field mb-0">
-                        <i class="bi bi-activity"></i>
-                        <input asp-for="TotalRuns" type="number" min="0" class="form-control" required />
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-activity"></i></div>
+                        <input asp-for="TotalRuns" type="number" min="0" required />
                     </div>
                 </div>
+
                 <div class="col-md-6">
                     <label asp-for="TotalWickets" class="form-label">Total Wickets</label>
-                    <div class="field mb-0">
-                        <i class="bi bi-bullseye"></i>
-                        <input asp-for="TotalWickets" type="number" min="0" class="form-control" required />
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-bullseye"></i></div>
+                        <input asp-for="TotalWickets" type="number" min="0" required />
                     </div>
                 </div>
+
                 <div class="col-md-6">
                     <label asp-for="TeamId" class="form-label">Team</label>
-                    <div class="field mb-0">
-                        <i class="bi bi-shield"></i>
-                        <select asp-for="TeamId" class="form-select">
+                    <div class="custom-input-group">
+                        <div class="custom-input-icon"><i class="bi bi-shield"></i></div>
+                        <select asp-for="TeamId">
                             <option value="">Select team</option>
                             @if (ViewBag.Teams != null)
                             {
@@ -62,15 +70,16 @@
                 </div>
             </div>
 
-            <div class="row g-3">
-                <div class="col-md-6 d-grid">
-                    <button type="submit" class="btn btn-primary btn-lg">Update Record</button>
+            <div class="row g-3 mt-2">
+                <div class="col-md-6">
+                    <button type="submit" class="btn-update">Update Record</button>
                 </div>
-                <div class="col-md-6 d-grid">
-                    <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Cancel</a>
+                <div class="col-md-6">
+                    <a asp-action="Index" class="btn-cancel text-center text-decoration-none d-block">Cancel</a>
                 </div>
             </div>
         </form>
+
     </div>
 </div>
 

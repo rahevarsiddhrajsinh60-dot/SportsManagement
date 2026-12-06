@@ -4,70 +4,22 @@
     var filled = (Dictionary<int, int>)ViewBag.Filled;
     var joined = (HashSet<int>)ViewBag.JoinedIds;
     var sports = (List<string>)ViewBag.Sports;
-    string selected = ViewBag.SelectedSport;
-    string mType = ViewBag.Type as string ?? "";
-    string mFee = ViewBag.Fee as string ?? "";
-    string mySport = ViewBag.MySport as string ?? "";
+    string selected = ViewBag.SelectedSport ?? "";
+    string q = ViewBag.Q ?? "";
+    string type = ViewBag.Type ?? "";
+    string fee = ViewBag.Fee ?? "";
+    string mySport = ViewBag.MySport ?? "";
+
+    // sport chip ka link: baaki filters bhi saath rakhta hai
+    string ChipUrl(string sp) =>
+        "/PlayerEvents/Browse?sport=" + Uri.EscapeDataString(sp) +
+        "&q=" + Uri.EscapeDataString(q) + "&type=" + Uri.EscapeDataString(type) + "&fee=" + Uri.EscapeDataString(fee);
 }
+<div class="container py-2" style="max-width:1240px">
 
-<div class="content-mid">
-    <a href="/Player/Dashboard" class="back-link"><i class="bi bi-arrow-left"></i> Back</a>
-    <div class="page-head">
-        <div>
-            <span class="eyebrow">Find your game</span>
-            <h1 class="mb-0">Browse <span class="hl">events</span></h1>
-        </div>
-        <a href="/PlayerEvents/MyRegistrations" class="btn btn-outline-secondary"><i class="bi bi-ticket-perforated"></i> My Registrations</a>
-    </div>
-
-    <form method="post" asp-action="JoinByCode" class="subbox code-bar mb-4">
-        <div class="code-lead"><i class="bi bi-lock-fill" style="color:var(--warn)"></i> <b>Have an invite code?</b> <span class="small text-muted">Private events are not listed here.</span></div>
-        <input name="inviteCode" class="form-control" maxlength="12" placeholder="ENTER CODE" autocomplete="off" />
-        <button class="btn btn-primary">Join with code</button>
-    </form>
-
-    <form method="get" class="sp-card no-lift mb-3">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label">Search</label>
-                <input type="search" name="q" value="@ViewBag.Q" class="form-control" placeholder="Event title or venue" />
-            </div>
-            <div class="col-6 col-md-2">
-                <label class="form-label">Sport</label>
-                <select name="sport" class="form-select">
-                    <option value="">All</option>
-                    @foreach (var s in sports) { <option value="@s" selected="@(s == selected)">@s</option> }
-                </select>
-            </div>
-            <div class="col-6 col-md-2">
-                <label class="form-label">Type</label>
-                <select name="type" class="form-select">
-                    <option value="">Any</option>
-                    <option value="Individual" selected="@(mType == "Individual")">Individual</option>
-                    <option value="Team" selected="@(mType == "Team")">Team</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-2">
-                <label class="form-label">Fee</label>
-                <select name="fee" class="form-select">
-                    <option value="">Any</option>
-                    <option value="free" selected="@(mFee == "free")">Free</option>
-                    <option value="paid" selected="@(mFee == "paid")">Paid</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-2 d-flex gap-2">
-                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-search"></i> Find</button>
-                <a href="/PlayerEvents/Browse" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-x-lg"></i></a>
-            </div>
-        </div>
-    </form>
-
-    <div class="filter-tabs mb-4">
-        <a class="filter-tab @(string.IsNullOrEmpty(selected) ? "active" : "")" href="/PlayerEvents/Browse?q=@Uri.EscapeDataString(ViewBag.Q as string ?? "")&type=@Uri.EscapeDataString(mType)&fee=@Uri.EscapeDataString(mFee)">All sports</a>
-        @foreach (var sp in sports)
-        {
-            <a class="filter-tab @(sp == selected ? "active" : "")" href="/PlayerEvents/Browse?sport=@Uri.EscapeDataString(sp)&q=@Uri.EscapeDataString(ViewBag.Q as string ?? "")&type=@Uri.EscapeDataString(mType)&fee=@Uri.EscapeDataString(mFee)">@sp</a>
-        }
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <span class="page-title"><i class="bi bi-calendar-event-fill text-primary"></i> Browse Events</span>
+        <a href="/PlayerEvents/MyRegistrations" class="btn btn-outline-primary"><i class="bi bi-ticket-perforated"></i> My Registrations</a>
     </div>
 
     @if (TempData["Success"] != null)
@@ -79,44 +31,115 @@
         <div class="alert alert-danger">@TempData["Error"]</div>
     }
 
+    <form method="post" asp-action="JoinByCode" class="ui-subbox d-flex align-items-center gap-2 flex-wrap mb-3">
+        <div class="me-auto"><i class="bi bi-lock-fill text-warning"></i> <b>Have an invite code?</b> <span class="small" style="color:var(--muted)">Private events are not listed here.</span></div>
+        <input name="inviteCode" class="form-control text-uppercase" style="max-width:220px" maxlength="12" placeholder="ENTER CODE" autocomplete="off" />
+        <button class="btn btn-primary">Join with code</button>
+    </form>
+
+    <form method="get" class="ui-card mb-3" style="height:auto">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="lbl-sm">Search</label>
+                <input type="text" name="q" value="@q" class="form-control" placeholder="Event name or venue" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="lbl-sm">Sport</label>
+                <select name="sport" class="form-select">
+                    <option value="">All sports</option>
+                    @foreach (var s in sports)
+                    {
+                        <option value="@s" selected="@(s == selected)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="lbl-sm">Type</label>
+                <select name="type" class="form-select">
+                    <option value="">All</option>
+                    <option value="Individual" selected="@(type == "Individual")">Individual</option>
+                    <option value="Team" selected="@(type == "Team")">Team</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="lbl-sm">Fee</label>
+                <select name="fee" class="form-select">
+                    <option value="">Any</option>
+                    <option value="free" selected="@(fee == "free")">Free</option>
+                    <option value="paid" selected="@(fee == "paid")">Paid</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">Search</button>
+                <a href="/PlayerEvents/Browse" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="sf-chips">
+        <a class="sf-chip @(string.IsNullOrEmpty(selected) ? "active" : "")" href="/PlayerEvents/Browse?q=@Uri.EscapeDataString(q)&type=@Uri.EscapeDataString(type)&fee=@Uri.EscapeDataString(fee)">All sports</a>
+        @foreach (var sp in sports)
+        {
+            <a class="sf-chip @(sp == selected ? "active" : "")" href="@ChipUrl(sp)">@sp</a>
+        }
+    </div>
+
     @if (!Model.Any())
     {
-        <div class="sp-card no-lift mb-4"><div class="empty-state"><i class="bi bi-ticket-perforated"></i>No approved events right now. Check back soon.</div></div>
+        <div class="empty-box mb-4"><i class="bi bi-ticket-perforated"></i>No events found. Try changing the filters.</div>
     }
 
-    <div class="row g-4 stagger">
+    <div class="row g-4">
         @foreach (var e in Model)
         {
             int f = filled.ContainsKey(e.Id) ? filled[e.Id] : 0;
             int pct = e.MaxParticipants > 0 ? (int)Math.Min(100, f * 100.0 / e.MaxParticipants) : 0;
             bool full = f >= e.MaxParticipants;
             bool closed = DateTime.Now > e.RegistrationDeadline;
+            bool mine = !string.IsNullOrEmpty(mySport) && string.Equals(e.Sport, mySport, StringComparison.OrdinalIgnoreCase);
+            int hue = (330 + (Math.Abs((e.Sport ?? "x").GetHashCode()) % 95)) % 360;
+
             <div class="col-md-6 col-xl-4" data-search>
-                <div class="card ev-card spot lift">
-                    <div class="ev-media">
-                        <partial name="_SportImg" model="e.Sport" />
-                        <div class="ev-chips">
-                            <span class="pill pill-volt">@e.Sport</span>
-                            @if (!string.IsNullOrEmpty(mySport) && string.Equals(e.Sport, mySport, StringComparison.OrdinalIgnoreCase)) { <span class="pill pill-hot">Your sport</span> }
-                            <span class="pill pill-mute">@e.ParticipationType</span>
+                <div class="ticket" style="--h:@hue">
+                    <div class="ticket-top">
+                        <div class="ticket-media">
+                            <partial name="_SportImg" model="e.Sport" />
+                            <div class="ticket-chips">
+                                <span class="badge bg-primary">@e.Sport</span>
+                                <span class="badge bg-secondary">@e.ParticipationType</span>
+                                @if (mine)
+                                {
+                                    <span class="badge bg-warning">Your sport</span>
+                                }
+                            </div>
+                            <div class="ticket-date"><b>@e.EventDate.ToString("dd")</b><span>@e.EventDate.ToString("MMM").ToUpper()</span></div>
                         </div>
-                        <div class="ev-date"><b>@e.EventDate.ToString("dd")</b><span>@e.EventDate.ToString("MMM").ToUpper()</span></div>
+                        <div class="ticket-title">@e.Title</div>
+                        <div class="ticket-meta"><i class="bi bi-geo-alt-fill"></i> @e.Venue</div>
+                        <div class="ticket-meta"><i class="bi bi-calendar3"></i> @e.EventDate.ToString("dd MMM yyyy, hh:mm tt")</div>
+                        <div class="ticket-meta mb-3"><i class="bi bi-hourglass-split"></i> Register by @e.RegistrationDeadline.ToString("dd MMM yyyy")</div>
+                        <div class="ticket-seats"><span>@f of @e.MaxParticipants booked</span><span>@(full ? "Sold out" : (e.MaxParticipants - f) + " left")</span></div>
+                        <div class="progress"><div class="progress-bar @(full ? "bg-danger" : "")" style="width:@(pct)%"></div></div>
                     </div>
-                    <div class="card-body d-flex flex-column">
-                        <h4 class="ev-title">@e.Title</h4>
-                        <div class="small text-muted mb-1"><i class="bi bi-geo-alt-fill me-1" style="color:var(--hot)"></i> @e.Venue</div>
-                        <div class="small text-muted mb-3"><i class="bi bi-calendar3 me-1"></i> @e.EventDate.ToString("dd MMM yyyy, hh:mm tt")</div>
-                        <div class="mt-auto">
-                            <div class="seat-row"><span>@f of @e.MaxParticipants booked</span><span>@(full ? "Sold out" : (e.MaxParticipants - f) + " left")</span></div>
-                            <div class="progress mb-3"><div class="progress-bar @(full ? "bg-danger" : "")" style="width:@(pct)%"></div></div>
-                            <div class="d-flex justify-content-between align-items-center gap-2">
-                                <div class="ev-price">@(e.EntryFee <= 0 ? "Free" : "Rs " + e.EntryFee.ToString("0.##"))<small>@(e.ParticipationType == "Team" ? "per team" : "per player")</small></div>
-                                <div class="d-flex align-items-center gap-2">
-                                    @if (joined.Contains(e.Id)) { <span class="pill pill-ok">Joined</span> }
-                                    else if (full) { <span class="pill pill-bad">Full</span> }
-                                    else if (closed) { <span class="pill pill-mute">Closed</span> }
-                                    <a href="/PlayerEvents/Details/@e.Id" class="btn btn-primary btn-sm">View details</a>
-                                </div>
+                    <div class="ticket-bot">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="ticket-price">@(e.EntryFee <= 0 ? "Free" : "Rs " + e.EntryFee.ToString("0.##"))<small>@(e.ParticipationType == "Team" ? "per team" : "per player")</small></div>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (joined.Contains(e.Id))
+                                {
+                                    <span class="badge bg-success">Joined</span>
+                                }
+                                else if (full)
+                                {
+
+                                    <span class="badge bg-danger">Full</span>
+                                }
+                                else if (closed)
+                                {
+
+                                    <span class="badge bg-dark">Closed</span>
+                                }
+                                <a href="/PlayerEvents/Details/@e.Id" class="btn btn-primary btn-sm">View details</a>
                             </div>
                         </div>
                     </div>
