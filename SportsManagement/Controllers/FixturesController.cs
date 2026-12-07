@@ -331,6 +331,144 @@ namespace SportsManagement.Controllers
         }
 
         // ------------------------------------------------------------------
+        // GENERATE REMAINING (for newly registered teams without deleting completed/live matches)
+        // ------------------------------------------------------------------
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> GenerateRemaining(int eventId, DateTime startAt, int gapMinutes = 90, int perDay = 4)
+        {
+            if (string.IsNullOrEmpty(Role)) return RedirectToAction("Login", "Home");
+
+            var ev = _context.Events.FirstOrDefault(e => e.Id == eventId);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("Index"); }
+            if (!CanManage(ev)) return RedirectToAction("Login", "Home");
+
+            if (ev.Status != "Approved")
+            {
+                TempData["Error"] = "Fixtures can only be created for an Approved event.";
+                return RedirectToAction("Index", new { eventId });
+            }
+
+            var teams = GetEventTeams(eventId);
+            if (teams.Count < 2)
+            {
+                TempData["Error"] = "At least 2 registered teams are required.";
+                return RedirectToAction("Index", new { eventId });
+            }
+
+            var existingMatches = _context.Matches.Where(m => m.EventId == eventId).ToList();
+            var existingPairs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var em in existingMatches)
+            {
+                if (!string.IsNullOrWhiteSpace(em.TeamA) && !string.IsNullOrWhiteSpace(em.TeamB))
+                {
+                    existingPairs.Add($"{em.TeamA.Trim()}|{em.TeamB.Trim()}");
+                    existingPairs.Add($"{em.TeamB.Trim()}|{em.TeamA.Trim()}");
+                }
+            }
+
+            if (startAt == default) startAt = DateTime.Now.Date.AddDays(1).Add(ev.EventDate.TimeOfDay);
+            gapMinutes = Math.Clamp(gapMinutes, 20, 600);
+            perDay = Math.Clamp(perDay, 1, 12);
+
+            int maxRound = existingMatches.Any() ? existingMatches.Max(m => m.RoundNo ?? 0) : 0;
+            var created = new List<Match>();
+            int idx = 0;
+
+            foreach (var (round, a, b) in FixtureService.RoundRobin(teams))
+            {
+                if (existingPairs.Contains($"{a.Trim()}|{b.Trim()}")) continue;
+                int roundNo = Math.Max(round, maxRound + 1);
+                created.Add(new Match
+                {
+                    EventId = ev.Id,
+                    VenueId = ev.VenueId,
+                    TournamentName = ev.Title,
+                    Sport = ev.Sport,
+                    Venue = ev.Venue,
+                    TeamA = a,
+                    TeamB = b,
+                    MatchDate = FixtureService.Slot(startAt, idx++, gapMinutes, perDay),
+                    Status = "Scheduled",
+                    Stage = $"Round {roundNo}",
+                    RoundNo = roundNo
+                });
+            }
+
+            if (!created.Any())
+            {
+                TempData["Error"] = "All registered teams already have fixtures scheduled against each other.";
+                return RedirectToAction("Index", new { eventId });
+            }
+
+            _context.Matches.AddRange(created);
+            await _context.SaveChangesAsync();
+
+            await NotifyParticipantsAsync(ev, "New fixtures added",
+                $"{created.Count} new matches scheduled for \"{ev.Title}\".", $"FX-REM-{ev.Id}-{DateTime.Now:yyyyMMddHHmm}");
+
+            TempData["Success"] = $"{created.Count} new match(es) added for newly registered teams!";
+            return RedirectToAction("Index", new { eventId });
+        }
+
+        // ------------------------------------------------------------------
+        // SCHEDULE SINGLE MATCH (pick Team A vs Team B manually inside event fixtures)
+        // ------------------------------------------------------------------
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ScheduleSingleMatch(int eventId, string teamA, string teamB, DateTime matchDate, string? stage = null)
+        {
+            if (string.IsNullOrEmpty(Role)) return RedirectToAction("Login", "Home");
+
+            var ev = _context.Events.FirstOrDefault(e => e.Id == eventId);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("Index"); }
+            if (!CanManage(ev)) return RedirectToAction("Login", "Home");
+
+            teamA = (teamA ?? "").Trim();
+            teamB = (teamB ?? "").Trim();
+            if (string.IsNullOrEmpty(teamA) || string.IsNullOrEmpty(teamB))
+            {
+                TempData["Error"] = "Please select both Team A and Team B.";
+                return RedirectToAction("Index", new { eventId });
+            }
+            if (string.Equals(teamA, teamB, StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Team A and Team B cannot be the same team.";
+                return RedirectToAction("Index", new { eventId });
+            }
+
+            if (matchDate == default) matchDate = DateTime.Now.AddDays(1);
+
+            var existingMatches = _context.Matches.Where(m => m.EventId == eventId).ToList();
+            int nextRound = existingMatches.Any() ? Math.Max(1, existingMatches.Max(m => m.RoundNo ?? 0)) : 1;
+            var cleanStage = string.IsNullOrWhiteSpace(stage) ? $"Round {nextRound}" : stage.Trim();
+
+            var match = new Match
+            {
+                EventId = ev.Id,
+                VenueId = ev.VenueId,
+                TournamentName = ev.Title,
+                Sport = ev.Sport,
+                Venue = ev.Venue,
+                TeamA = teamA,
+                TeamB = teamB,
+                MatchDate = matchDate,
+                Status = "Scheduled",
+                Stage = cleanStage,
+                RoundNo = nextRound
+            };
+            _context.Matches.Add(match);
+            await _context.SaveChangesAsync();
+
+            await NotifyParticipantsAsync(ev, "New Match Scheduled",
+                $"{teamA} vs {teamB} on {matchDate:dd MMM yyyy, hh:mm tt} in \"{ev.Title}\".",
+                $"FX-MATCH-{match.Id}");
+
+            TempData["Success"] = $"Match scheduled: {teamA} vs {teamB} ({cleanStage}).";
+            return RedirectToAction("Index", new { eventId });
+        }
+
+        // ------------------------------------------------------------------
         // Helpers
         // ------------------------------------------------------------------
 

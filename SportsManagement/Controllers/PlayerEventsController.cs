@@ -233,6 +233,12 @@ namespace SportsManagement.Controllers
                                   join m in _context.TeamMembers on t.TeamId equals m.TeamId
                                   where r.EventId == id && m.PlayerId == player.PlayerId
                                   select t.TeamName).FirstOrDefault();
+
+            var venueObj = ev.VenueId.HasValue
+                ? _context.Venues.FirstOrDefault(v => v.Id == ev.VenueId.Value)
+                : null;
+            ViewBag.MapLink = MapHelper.BuildDirectionsLink(venueObj, ev.Venue);
+            ViewBag.MapEmbed = MapHelper.BuildEmbedUrl(venueObj, ev.Venue);
             return View(ev);
         }
 

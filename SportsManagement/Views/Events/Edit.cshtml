@@ -1,4 +1,4 @@
-﻿@model SportsManagement.Models.Event
+@model SportsManagement.Models.Event
 @{
     ViewData["Title"] = "Edit Event";
 }
@@ -20,7 +20,9 @@
                     <partial name="_EventFields" model="Model" />
 
                     <div class="mt-4 text-end">
-                        <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save"></i> Save &amp; Send for Approval</button>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save"></i> @(Model.Status == "Rejected" ? "Save & Send for Approval" : "Save Changes")
+                        </button>
                     </div>
                 </form>
             </div>

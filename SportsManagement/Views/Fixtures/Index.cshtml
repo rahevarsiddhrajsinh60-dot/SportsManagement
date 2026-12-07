@@ -142,6 +142,55 @@ else
                         }
                     </div>
                 </div>
+
+                @if (Model.Teams.Count >= 2)
+                {
+                    <div class="row g-3 mt-3 pt-3 border-top">
+                        <div class="col-lg-7">
+                            <form method="post" action="/Fixtures/ScheduleSingleMatch" class="row g-2 align-items-end">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="eventId" value="@ev.Id" />
+                                <div class="col-sm-3">
+                                    <label class="small fw-semibold text-muted mb-1">Team A</label>
+                                    <select name="teamA" class="form-select form-select-sm" required>
+                                        @foreach (var tm in Model.Teams) { <option value="@tm">@tm</option> }
+                                    </select>
+                                </div>
+                                <div class="col-sm-3">
+                                    <label class="small fw-semibold text-muted mb-1">Team B</label>
+                                    <select name="teamB" class="form-select form-select-sm" required>
+                                        @for (int ti = 0; ti < Model.Teams.Count; ti++)
+                                        {
+                                            <option value="@Model.Teams[ti]" selected="@(ti == 1)">@Model.Teams[ti]</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-sm-4">
+                                    <label class="small fw-semibold text-muted mb-1">Match Date &amp; Time</label>
+                                    <input type="datetime-local" name="matchDate" class="form-control form-control-sm" value="@Model.SuggestedStart.ToString("yyyy-MM-ddTHH:mm")" required />
+                                </div>
+                                <div class="col-sm-2 d-grid">
+                                    <button type="submit" class="btn btn-primary btn-sm rounded-pill fw-semibold">+ Match</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="col-lg-5">
+                            <form method="post" action="/Fixtures/GenerateRemaining" class="row g-2 align-items-end">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="eventId" value="@ev.Id" />
+                                <div class="col-sm-7">
+                                    <label class="small fw-semibold text-muted mb-1">New teams start date</label>
+                                    <input type="datetime-local" name="startAt" class="form-control form-control-sm" value="@Model.SuggestedStart.ToString("yyyy-MM-ddTHH:mm")" required />
+                                </div>
+                                <div class="col-sm-5 d-grid">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold">
+                                        Generate Remaining
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                }
             </div>
         }
     }

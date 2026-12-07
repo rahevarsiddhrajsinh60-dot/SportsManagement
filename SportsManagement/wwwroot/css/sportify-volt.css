@@ -299,7 +299,11 @@ img { max-width: 100%; }
     backdrop-filter: blur(14px) saturate(130%); -webkit-backdrop-filter: blur(14px) saturate(130%);
 }
 .card { overflow: hidden; }
-.ui-card, .adm-card, .stat-box, .tourney-card, .feature-card, .premium-card { padding: 24px; height: 100%; }
+.ui-card, .adm-card, .stat-box, .tourney-card, .feature-card, .premium-card { padding: 24px; height: auto; }
+.ui-card.h-100, .adm-card.h-100,
+.row > .col-6 > .ui-card:only-child, .row > .col-md-3 > .ui-card:only-child, .row > .col-lg-3 > .ui-card:only-child,
+.row > .col-md-6 > .ui-card:only-child, .row > .col-lg-6 > .ui-card:only-child,
+.row > [class*="col-"] > .adm-card:only-child { height: 100%; }
 .card.border-0, .card.shadow-sm { border: 1px solid var(--line) !important; }
 .card-body { padding: 1.4rem; background: transparent !important; color: var(--text); }
 .card-header, .card-footer { background: rgba(255, 255, 255, .03) !important; border-color: var(--line) !important; color: var(--text); padding: 1rem 1.4rem; font-weight: 700; }

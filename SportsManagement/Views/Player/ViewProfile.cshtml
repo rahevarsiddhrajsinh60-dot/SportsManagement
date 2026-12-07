@@ -3,9 +3,12 @@
     var pl = Model.P;
     var name = string.IsNullOrWhiteSpace(pl.FullName) ? "Unnamed player" : pl.FullName!;
     ViewData["Title"] = name;
+    var role = Context.Session.GetString("Role") ?? "Player";
+    var backUrl = role == "Admin" ? "/Home/Players" : role == "Organizer" ? "/Events/Teams" : "/Player/Dashboard";
+    var backLabel = role == "Admin" ? "Back to players" : role == "Organizer" ? "Back to teams" : "Back to dashboard";
 }
 
-<a href="/Player/Dashboard" class="text-decoration-none d-inline-block mb-3" style="color:var(--muted);"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+<a href="@backUrl" onclick="if(document.referrer && document.referrer.indexOf(location.host) !== -1){history.back(); return false;}" class="text-decoration-none d-inline-block mb-3" style="color:var(--muted);"><i class="bi bi-arrow-left"></i> @backLabel</a>
 
 <div class="ui-card mb-4 d-flex align-items-center gap-4 flex-wrap sf-rise" style="height:auto;">
     <span style="width:92px;height:92px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--grad-hot);color:#fff;font-size:2.4rem;font-weight:700;">@name.Substring(0, 1).ToUpper()</span>

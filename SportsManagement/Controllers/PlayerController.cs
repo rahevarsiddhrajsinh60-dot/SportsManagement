@@ -223,7 +223,9 @@ namespace SportsManagement.Controllers
                 .ToList();
 
             // ---- meri performance (MatchPlayerStat se) ----
-            var myStats = _context.MatchPlayerStats.Where(s => s.PlayerId == me.PlayerId).ToList();
+            var myStats = _context.MatchPlayerStats
+                .Where(s => s.PlayerId == me.PlayerId && s.StatName != "Out")
+                .ToList();
             var statTotals = myStats
                 .GroupBy(s => s.StatName)
                 .ToDictionary(g => g.Key, g => g.Sum(x => x.StatValue));
@@ -358,7 +360,7 @@ namespace SportsManagement.Controllers
 
             var matchIds = list.Select(m => m.Id).ToList();
             var myStats = _context.MatchPlayerStats
-                .Where(s => s.PlayerId == me.PlayerId && matchIds.Contains(s.MatchId))
+                .Where(s => s.PlayerId == me.PlayerId && s.StatName != "Out" && matchIds.Contains(s.MatchId))
                 .ToList()
                 .GroupBy(s => s.MatchId)
                 .ToDictionary(g => g.Key, g => g.ToList());
@@ -388,7 +390,7 @@ namespace SportsManagement.Controllers
 
             var matchIds = list.Select(m => m.Id).ToList();
             var myStats = _context.MatchPlayerStats
-                .Where(s => s.PlayerId == me.PlayerId && matchIds.Contains(s.MatchId))
+                .Where(s => s.PlayerId == me.PlayerId && s.StatName != "Out" && matchIds.Contains(s.MatchId))
                 .ToList()
                 .GroupBy(s => s.MatchId)
                 .ToDictionary(g => g.Key, g => g.ToList());
@@ -474,8 +476,11 @@ namespace SportsManagement.Controllers
         [HttpGet]
         public IActionResult ViewProfile(int id)
         {
-            var me = GetCurrentPlayer();
-            if (me == null) return RedirectToAction("Login", "Home");
+            var role = HttpContext.Session.GetString("Role") ?? "";
+            if (string.IsNullOrEmpty(role)) return RedirectToAction("Login", "Home");
+
+            var me = role == "Player" ? GetCurrentPlayer() : null;
+            if (role == "Player" && me == null) return RedirectToAction("Login", "Home");
 
             var player = _context.Players.FirstOrDefault(p => p.PlayerId == id);
             if (player == null) return NotFound();
@@ -493,6 +498,7 @@ namespace SportsManagement.Controllers
                 .ToList();
 
             var statTotals = statRows
+                .Where(s => !string.Equals(s.StatName, "Out", StringComparison.OrdinalIgnoreCase))
                 .GroupBy(s => s.StatName)
                 .ToDictionary(g => g.Key, g => g.Sum(x => x.StatValue));
 
@@ -530,7 +536,7 @@ namespace SportsManagement.Controllers
                     TotalWickets = player.TotalWickets,
                     MatchesPlayed = player.MatchesPlayed
                 },
-                IsMe = player.PlayerId == me.PlayerId,
+                IsMe = me != null && player.PlayerId == me.PlayerId,
                 EventsJoined = eventsJoined,
                 StatTotals = statTotals,
                 StatLog = statLog

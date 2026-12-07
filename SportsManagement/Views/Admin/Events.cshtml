@@ -133,6 +133,9 @@
                                     <a href="/Admin/EventDetails/@e.Id" class="btn btn-outline-primary btn-sm">
                                         <i class="bi bi-eye"></i> View
                                     </a>
+                                    <a href="/Admin/EditEvent/@e.Id" class="btn btn-outline-secondary btn-sm">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </a>
                                     @if (e.Status == "Pending")
                                     {
                                         <form asp-controller="Admin" asp-action="Approve" method="post" class="d-inline">

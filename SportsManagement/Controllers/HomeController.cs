@@ -426,7 +426,9 @@ namespace SportsManagement.Controllers
         private string ErrorText(Exception ex)
         {
             var isDev = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
-            return isDev ? "Server error: " + ex.Message : "Something went wrong. Please try again.";
+            if (!isDev) return "Something went wrong. Please try again.";
+            var inner = ex.InnerException?.InnerException?.Message ?? ex.InnerException?.Message;
+            return "Server error: " + (string.IsNullOrWhiteSpace(inner) ? ex.Message : inner);
         }
 
         // =========================================================
@@ -1186,6 +1188,149 @@ namespace SportsManagement.Controllers
             return RedirectToAction("MatchDetails", new { id = matchId });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult SaveCricketSquadStats(
+            int matchId,
+            string battingTeam,
+            string bowlingTeam,
+            string? battingScore,
+            int[]? batPlayerIds,
+            int[]? batRuns,
+            int[]? batFours,
+            int[]? batSixes,
+            string[]? batOutStatus,
+            string[]? batHowOut,
+            int[]? bowlPlayerIds,
+            int[]? bowlWickets,
+            string[]? bowlNotes)
+        {
+            if (HttpContext.Session.GetString("Role") != "Admin" && HttpContext.Session.GetString("Role") != "Organizer")
+                return RedirectToAction("Login");
+
+            var match = _context.Matches.FirstOrDefault(m => m.Id == matchId);
+            if (match == null)
+            {
+                TempData["Error"] = "Match not found.";
+                return RedirectToAction("Matches");
+            }
+            if (!CanManageEvent(match.EventId))
+            {
+                TempData["Error"] = "You can only score matches for your own events.";
+                return RedirectToAction("Matches");
+            }
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(battingScore))
+                {
+                    var cleanScore = battingScore.Trim();
+                    if (string.Equals(battingTeam, match.TeamA, StringComparison.OrdinalIgnoreCase))
+                        match.TeamAScore = cleanScore;
+                    else if (string.Equals(battingTeam, match.TeamB, StringComparison.OrdinalIgnoreCase))
+                        match.TeamBScore = cleanScore;
+
+                    if (match.Status == "Scheduled")
+                        match.Status = "Live";
+                }
+
+                var existing = _context.MatchPlayerStats.Where(s => s.MatchId == matchId).ToList();
+                var touchedPlayers = new HashSet<int>();
+
+                void UpsertStat(int pid, string team, string statName, int val, string? notes, bool removeIfZero)
+                {
+                    var row = existing.FirstOrDefault(s =>
+                        s.PlayerId == pid &&
+                        string.Equals(s.StatName, statName, StringComparison.OrdinalIgnoreCase));
+
+                    if (val <= 0 && removeIfZero)
+                    {
+                        if (row != null)
+                        {
+                            _context.MatchPlayerStats.Remove(row);
+                            existing.Remove(row);
+                        }
+                        return;
+                    }
+
+                    if (row == null)
+                    {
+                        row = new MatchPlayerStat
+                        {
+                            MatchId = matchId,
+                            PlayerId = pid,
+                            TeamName = team,
+                            StatName = statName,
+                            StatValue = val,
+                            Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+                            CreatedAt = DateTime.Now
+                        };
+                        _context.MatchPlayerStats.Add(row);
+                        existing.Add(row);
+                    }
+                    else
+                    {
+                        row.TeamName = team;
+                        row.StatValue = val;
+                        row.Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+                    }
+                }
+
+                if (batPlayerIds != null)
+                {
+                    for (int i = 0; i < batPlayerIds.Length; i++)
+                    {
+                        int pid = batPlayerIds[i];
+                        if (pid <= 0) continue;
+
+                        int runs = (batRuns != null && i < batRuns.Length) ? Math.Max(0, batRuns[i]) : 0;
+                        int fours = (batFours != null && i < batFours.Length) ? Math.Max(0, batFours[i]) : 0;
+                        int sixes = (batSixes != null && i < batSixes.Length) ? Math.Max(0, batSixes[i]) : 0;
+                        string statusVal = (batOutStatus != null && i < batOutStatus.Length) ? (batOutStatus[i] ?? "Not Out") : "Not Out";
+                        string howOut = (batHowOut != null && i < batHowOut.Length) ? (batHowOut[i] ?? "").Trim() : "";
+                        bool isOut = string.Equals(statusVal, "Out", StringComparison.OrdinalIgnoreCase);
+
+                        string? runNotes = isOut
+                            ? (string.IsNullOrEmpty(howOut) ? "OUT" : "OUT • " + howOut)
+                            : (runs > 0 || !string.IsNullOrEmpty(howOut) ? (string.IsNullOrEmpty(howOut) ? "Not Out" : howOut) : null);
+
+                        UpsertStat(pid, battingTeam, "Runs", runs, runNotes, removeIfZero: !isOut && string.IsNullOrEmpty(howOut));
+                        UpsertStat(pid, battingTeam, "Out", isOut ? 1 : 0, string.IsNullOrEmpty(howOut) ? "Out" : howOut, removeIfZero: true);
+                        UpsertStat(pid, battingTeam, "Fours", fours, null, removeIfZero: true);
+                        UpsertStat(pid, battingTeam, "Sixes", sixes, null, removeIfZero: true);
+                        touchedPlayers.Add(pid);
+                    }
+                }
+
+                if (bowlPlayerIds != null)
+                {
+                    for (int i = 0; i < bowlPlayerIds.Length; i++)
+                    {
+                        int pid = bowlPlayerIds[i];
+                        if (pid <= 0) continue;
+
+                        int wkts = (bowlWickets != null && i < bowlWickets.Length) ? Math.Max(0, bowlWickets[i]) : 0;
+                        string bNotes = (bowlNotes != null && i < bowlNotes.Length) ? (bowlNotes[i] ?? "").Trim() : "";
+                        UpsertStat(pid, bowlingTeam, "Wickets", wkts, string.IsNullOrEmpty(bNotes) ? null : bNotes, removeIfZero: true);
+                        touchedPlayers.Add(pid);
+                    }
+                }
+
+                _context.SaveChanges();
+                foreach (var pid in touchedPlayers)
+                    RecalculatePlayerCareerStats(pid);
+
+                TempData["Success"] = $"{battingTeam} batting & {bowlingTeam} bowling scorecard saved!";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "SaveCricketSquadStats failed");
+                TempData["Error"] = "Could not save squad scorecard.";
+            }
+
+            return RedirectToAction("MatchDetails", new { id = matchId });
+        }
+
         // ---------------------------------------------------------
         // 7. OTHER VIEWS (PAGES)
         // ---------------------------------------------------------
@@ -1454,6 +1599,32 @@ namespace SportsManagement.Controllers
                     CreatedAt = DateTime.Now
                 });
                 await _context.SaveChangesAsync();
+            }
+
+            if (!ev.IsPrivate)
+            {
+                try
+                {
+                    var playerEmails = _context.Players
+                        .Where(p => p.Email != null && p.Email != "")
+                        .Select(p => p.Email!)
+                        .Distinct()
+                        .ToList();
+                    if (!playerEmails.Any(e => e.Equals("player@college.edu", StringComparison.OrdinalIgnoreCase)))
+                        playerEmails.Add("player@college.edu");
+
+                    foreach (var em in playerEmails)
+                    {
+                        await _notify.NotifyAsync(
+                            em,
+                            $"New {ev.Sport} Tournament Open",
+                            $"\"{ev.Title}\" on {ev.EventDate:dd MMM yyyy} at {ev.Venue} is now open for registration.",
+                            $"/PlayerEvents/Details/{ev.Id}",
+                            "EventApproved",
+                            $"ev-approved-{ev.Id}-{em.Trim().ToLowerInvariant()}");
+                    }
+                }
+                catch { }
             }
 
             TempData["Success"] = $"Tournament \"{ev.Title}\" created and approved!";
@@ -1738,6 +1909,45 @@ namespace SportsManagement.Controllers
 
                 ViewBag.PlayerNames = names;
                 ViewBag.PlayerTeamMap = playerTeamMap;
+
+                var allMatchPlayersById = _context.Players.AsNoTracking()
+                    .Where(p => playerTeamMap.Keys.Contains(p.PlayerId))
+                    .ToDictionary(p => p.PlayerId);
+
+                List<Player> BuildTeamRoster(string? targetTeamName, out int? capId)
+                {
+                    capId = null;
+                    if (string.IsNullOrWhiteSpace(targetTeamName)) return new List<Player>();
+                    var tmObj = eventTeamList.FirstOrDefault(t => string.Equals(t.TeamName, targetTeamName, StringComparison.OrdinalIgnoreCase));
+                    capId = tmObj?.CaptainPlayerId;
+                    var cid = capId;
+                    var list = new List<Player>();
+                    var seen = new HashSet<int>();
+                    foreach (var kv in playerTeamMap)
+                    {
+                        if (string.Equals(kv.Value, targetTeamName, StringComparison.OrdinalIgnoreCase) &&
+                            allMatchPlayersById.TryGetValue(kv.Key, out var pl) && seen.Add(pl.PlayerId))
+                        {
+                            list.Add(pl);
+                        }
+                    }
+                    if (cid.HasValue && seen.Add(cid.Value))
+                    {
+                        var capPl = _context.Players.AsNoTracking().FirstOrDefault(p => p.PlayerId == cid.Value);
+                        if (capPl != null)
+                        {
+                            list.Add(capPl);
+                            names[capPl.PlayerId] = capPl.FullName ?? "Player";
+                        }
+                    }
+                    return list.OrderByDescending(p => cid.HasValue && p.PlayerId == cid.Value).ThenBy(p => p.FullName).ToList();
+                }
+
+                ViewBag.TeamAPlayers = BuildTeamRoster(match.TeamA, out var capA);
+                ViewBag.TeamBPlayers = BuildTeamRoster(match.TeamB, out var capB);
+                ViewBag.TeamACaptainId = capA;
+                ViewBag.TeamBCaptainId = capB;
+
                 ViewBag.SportMetrics = SportHelper.GetMetricsForSport(_context, match.Sport);
                 ViewBag.ScorePlaceholder = SportHelper.ScorePlaceholder(match.Sport);
                 ViewBag.ScoreHint = SportHelper.ScoreHint(match.Sport);
@@ -1749,6 +1959,8 @@ namespace SportsManagement.Controllers
             {
                 ViewBag.Stats = new List<MatchPlayerStat>();
                 ViewBag.Players = new List<Player>();
+                ViewBag.TeamAPlayers = new List<Player>();
+                ViewBag.TeamBPlayers = new List<Player>();
                 ViewBag.PlayerNames = new Dictionary<int, string>();
                 ViewBag.PlayerTeamMap = new Dictionary<int, string>();
                 ViewBag.SportMetrics = SportHelper.GetMetricsForSport(_context, null);
@@ -1790,7 +2002,9 @@ namespace SportsManagement.Controllers
                         .Select(r => r.EventId).Distinct().Count();
 
                     var pStats = allStats.Where(s => s.PlayerId == p.PlayerId).ToList();
-                    var statTotals = pStats.GroupBy(s => s.StatName)
+                    var statTotals = pStats
+                        .Where(s => !string.Equals(s.StatName, "Out", StringComparison.OrdinalIgnoreCase))
+                        .GroupBy(s => s.StatName)
                         .ToDictionary(g => g.Key, g => g.Sum(x => x.StatValue));
 
                     int matchesPlayed = pStats.Select(s => s.MatchId)

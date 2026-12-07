@@ -117,12 +117,178 @@ namespace SportsManagement.Controllers
             try
             {
                 await _notify.NotifyAsync(ev.OrganizerEmail, "Event Approved",
-                    $"Your event \"{ev.Title}\" is approved and now visible to players.");
+                    $"Your event \"{ev.Title}\" is approved and now visible to players.",
+                    $"/Events/Details/{ev.Id}", "EventApproved");
+                await NotifyPlayersNewEventAsync(ev);
             }
             catch { }
 
-            TempData["Success"] = $"\"{ev.Title}\" approved. The organizer has been notified.";
+            TempData["Success"] = $"\"{ev.Title}\" approved. The organizer and players have been notified.";
             return RedirectToAction("Events");
+        }
+
+        private async Task NotifyPlayersNewEventAsync(Event ev)
+        {
+            if (ev.IsPrivate) return;
+            var emails = _context.Players
+                .Where(p => p.Email != null && p.Email != "")
+                .Select(p => p.Email!)
+                .Distinct()
+                .ToList();
+            if (!emails.Any(e => e.Equals("player@college.edu", StringComparison.OrdinalIgnoreCase)))
+                emails.Add("player@college.edu");
+
+            foreach (var em in emails)
+            {
+                await _notify.NotifyAsync(
+                    em,
+                    $"New {ev.Sport} Event Open",
+                    $"\"{ev.Title}\" on {ev.EventDate:dd MMM yyyy} at {ev.Venue} is now open for registration.",
+                    $"/PlayerEvents/Details/{ev.Id}",
+                    "EventApproved",
+                    $"ev-approved-{ev.Id}-{em.Trim().ToLowerInvariant()}");
+            }
+        }
+
+        [HttpGet]
+        public IActionResult EditEvent(int id)
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+            var ev = _context.Events.FirstOrDefault(e => e.Id == id);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("Events"); }
+            ViewBag.Venues = _context.Venues.OrderBy(v => v.Name).ToList();
+            return View(ev);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditEvent(int id, Event form)
+        {
+            if (!IsAdmin()) return RedirectToAction("Login", "Home");
+            var ev = _context.Events.FirstOrDefault(e => e.Id == id);
+            if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("Events"); }
+
+            ModelState.Remove("OrganizerEmail");
+            ModelState.Remove("InviteCode");
+
+            if (form.VenueId.HasValue)
+            {
+                var v = _context.Venues.FirstOrDefault(x => x.Id == form.VenueId.Value);
+                if (v == null) ModelState.AddModelError("VenueId", "Selected venue was not found.");
+                else
+                {
+                    form.Venue = string.IsNullOrWhiteSpace(v.City) ? $"{v.Name}, {v.Address}" : $"{v.Name}, {v.Address}, {v.City}";
+                    ModelState.Remove("Venue");
+                }
+            }
+            else
+            {
+                form.VenueId = null;
+            }
+
+            form.EventDate = form.EventDate.Date;
+            var lastDay = (form.EndDate ?? form.EventDate).Date;
+            if (lastDay < form.EventDate)
+                ModelState.AddModelError("EndDate", "End date cannot be before the start date.");
+            form.EndDate = lastDay.AddDays(1).AddSeconds(-1);
+            form.RegistrationDeadline = form.RegistrationDeadline.Date.AddDays(1).AddSeconds(-1);
+
+            if (form.RegistrationDeadline >= form.EventDate)
+                ModelState.AddModelError("RegistrationDeadline", "Deadline must be before the event date.");
+
+            if (form.VenueId.HasValue && form.EndDate > form.EventDate)
+            {
+                var clash = (from b in _context.VenueBookings
+                             join e in _context.Events on b.EventId equals e.Id
+                             where b.VenueId == form.VenueId.Value && e.Id != id
+                                   && e.Status != "Rejected" && e.Status != "Cancelled"
+                                   && b.StartTime < form.EndDate.Value && form.EventDate < b.EndTime
+                             select e).FirstOrDefault();
+                if (clash != null)
+                    ModelState.AddModelError("VenueId", $"This venue is already booked for \"{clash.Title}\" ({clash.EventDate:dd MMM yyyy}).");
+            }
+
+            if (form.Format != "Knockout" && form.Format != "League") form.Format = "Single";
+            if (form.ParticipationType == "Team")
+            {
+                if (form.MinTeamSize < 2) ModelState.AddModelError("MinTeamSize", "Minimum team size must be at least 2.");
+                if (form.MaxTeamSize < form.MinTeamSize) ModelState.AddModelError("MaxTeamSize", "Max team size cannot be less than min.");
+            }
+            else
+            {
+                form.MinTeamSize = 0;
+                form.MaxTeamSize = 0;
+            }
+
+            if (!ModelState.IsValid)
+            {
+                form.Id = id;
+                form.OrganizerEmail = ev.OrganizerEmail;
+                ViewBag.Venues = _context.Venues.OrderBy(v => v.Name).ToList();
+                return View(form);
+            }
+
+            var oldStatus = ev.Status;
+            bool scheduleChanged = ev.EventDate != form.EventDate || ev.Venue != form.Venue;
+
+            ev.Title = form.Title;
+            ev.Sport = form.Sport;
+            ev.Venue = form.Venue;
+            ev.VenueId = form.VenueId;
+            ev.EventDate = form.EventDate;
+            ev.EndDate = form.EndDate;
+            ev.RegistrationDeadline = form.RegistrationDeadline;
+            ev.MaxParticipants = form.MaxParticipants;
+            ev.EntryFee = form.EntryFee;
+            ev.ParticipationType = form.ParticipationType;
+            ev.MinTeamSize = form.MinTeamSize;
+            ev.MaxTeamSize = form.MaxTeamSize;
+            ev.Format = form.Format;
+            ev.ContactPhone = form.ContactPhone;
+            ev.Prize = form.Prize;
+            ev.Description = form.Description;
+            ev.Rules = form.Rules;
+            ev.IsPrivate = form.IsPrivate;
+            if (!form.IsPrivate) ev.InviteCode = null;
+            else if (!string.IsNullOrWhiteSpace(form.InviteCode)) ev.InviteCode = form.InviteCode.Trim().ToUpperInvariant();
+            else if (string.IsNullOrWhiteSpace(ev.InviteCode)) ev.InviteCode = $"EVT{ev.Id:D3}";
+
+            var allowedStatuses = new[] { "Pending", "Approved", "Rejected", "Completed", "Cancelled" };
+            if (!string.IsNullOrWhiteSpace(form.Status) && allowedStatuses.Contains(form.Status))
+                ev.Status = form.Status;
+
+            await _context.SaveChangesAsync();
+
+            var booking = _context.VenueBookings.FirstOrDefault(b => b.EventId == ev.Id);
+            if (ev.VenueId == null)
+            {
+                if (booking != null) _context.VenueBookings.Remove(booking);
+            }
+            else
+            {
+                if (booking == null) { booking = new VenueBooking { EventId = ev.Id }; _context.VenueBookings.Add(booking); }
+                booking.VenueId = ev.VenueId.Value;
+                booking.StartTime = ev.EventDate;
+                booking.EndTime = ev.EndDate ?? ev.EventDate.AddHours(2);
+            }
+            await _context.SaveChangesAsync();
+
+            try
+            {
+                if (oldStatus != "Approved" && ev.Status == "Approved")
+                    await NotifyPlayersNewEventAsync(ev);
+                else if (ev.Status == "Approved" && scheduleChanged)
+                {
+                    foreach (var em in GetEventPlayerEmails(ev.Id))
+                        await _notify.NotifyAsync(em, "Event Updated",
+                            $"\"{ev.Title}\" schedule/venue updated: {ev.EventDate:dd MMM yyyy} at {ev.Venue}.",
+                            $"/PlayerEvents/Details/{ev.Id}", "EventUpdated");
+                }
+            }
+            catch { }
+
+            TempData["Success"] = $"Event \"{ev.Title}\" updated.";
+            return RedirectToAction("EventDetails", new { id = ev.Id });
         }
 
         [HttpPost]

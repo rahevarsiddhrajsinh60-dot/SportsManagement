@@ -1,9 +1,14 @@
 @model SportsManagement.Models.Match
 @using System.Text.Json
+@using System.Text.RegularExpressions
 @{
     ViewData["Title"] = "Match Details & Scoring";
     var stats = ViewBag.Stats as List<SportsManagement.Models.MatchPlayerStat> ?? new List<SportsManagement.Models.MatchPlayerStat>();
     var players = ViewBag.Players as List<SportsManagement.Models.Player> ?? new List<SportsManagement.Models.Player>();
+    var teamAPlayers = ViewBag.TeamAPlayers as List<SportsManagement.Models.Player> ?? new List<SportsManagement.Models.Player>();
+    var teamBPlayers = ViewBag.TeamBPlayers as List<SportsManagement.Models.Player> ?? new List<SportsManagement.Models.Player>();
+    int? capAId = ViewBag.TeamACaptainId as int?;
+    int? capBId = ViewBag.TeamBCaptainId as int?;
     var playerNames = ViewBag.PlayerNames as Dictionary<int, string> ?? new Dictionary<int, string>();
     var playerTeamMap = ViewBag.PlayerTeamMap as Dictionary<int, string> ?? new Dictionary<int, string>();
     var sportMetrics = ViewBag.SportMetrics as List<string> ?? new List<string> { "Runs", "Wickets", "Goals", "Assists", "Points" };
@@ -15,11 +20,55 @@
     bool isLive = string.Equals(statusNorm, "Live", StringComparison.OrdinalIgnoreCase);
     bool isCompleted = string.Equals(statusNorm, "Completed", StringComparison.OrdinalIgnoreCase);
     bool canManage = ViewBag.CanManage is bool cmg && cmg;
+    bool isCricket = string.Equals(Model?.Sport, "Cricket", StringComparison.OrdinalIgnoreCase);
 
     var teamAName = Model?.TeamA ?? "Team A";
     var teamBName = Model?.TeamB ?? "Team B";
 
-    var topPerformers = stats
+    // Parse 1st innings score to show target for 2nd innings in Cricket
+    int? teamARunsParsed = null;
+    if (!string.IsNullOrWhiteSpace(Model?.TeamAScore))
+    {
+        var mRuns = Regex.Match(Model!.TeamAScore!, @"^\s*(\d+)");
+        if (mRuns.Success && int.TryParse(mRuns.Groups[1].Value, out var rVal)) teamARunsParsed = rVal;
+    }
+
+    int? teamBRunsParsed = null;
+    if (!string.IsNullOrWhiteSpace(Model?.TeamBScore))
+    {
+        var mRunsB = Regex.Match(Model!.TeamBScore!, @"^\s*(\d+)");
+        if (mRunsB.Success && int.TryParse(mRunsB.Groups[1].Value, out var rValB)) teamBRunsParsed = rValB;
+    }
+
+    // Check if any player on Team B has batted yet or Team B has non-zero runs to default tab to 2nd Innings
+    bool teamBStarted = (teamBRunsParsed ?? 0) > 0 || stats.Any(s =>
+        string.Equals(s.TeamName, teamBName, StringComparison.OrdinalIgnoreCase) &&
+        (s.StatName == "Runs" || s.StatName == "Out"));
+
+    int StatVal(int pid, string sname) =>
+        stats.FirstOrDefault(s => s.PlayerId == pid && string.Equals(s.StatName, sname, StringComparison.OrdinalIgnoreCase))?.StatValue ?? 0;
+
+    bool IsPlayerOut(int pid) =>
+        stats.Any(s => s.PlayerId == pid && string.Equals(s.StatName, "Out", StringComparison.OrdinalIgnoreCase) && s.StatValue > 0);
+
+    string DismissalText(int pid)
+    {
+        var outRow = stats.FirstOrDefault(s => s.PlayerId == pid && string.Equals(s.StatName, "Out", StringComparison.OrdinalIgnoreCase));
+        if (outRow != null && !string.IsNullOrWhiteSpace(outRow.Notes)) return outRow.Notes!;
+        var runsRow = stats.FirstOrDefault(s => s.PlayerId == pid && string.Equals(s.StatName, "Runs", StringComparison.OrdinalIgnoreCase));
+        if (runsRow != null && !string.IsNullOrWhiteSpace(runsRow.Notes) && runsRow.Notes!.StartsWith("OUT", StringComparison.OrdinalIgnoreCase))
+            return runsRow.Notes!;
+        return "";
+    }
+
+    string? BowlNotesText(int pid) =>
+        stats.FirstOrDefault(s => s.PlayerId == pid && string.Equals(s.StatName, "Wickets", StringComparison.OrdinalIgnoreCase))?.Notes;
+
+    var displayStats = stats
+        .Where(s => !string.Equals(s.StatName, "Out", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    var topPerformers = displayStats
         .GroupBy(s => new { s.PlayerId, Team = s.TeamName ?? "" })
         .Select(g => new
         {
@@ -59,7 +108,7 @@
         @if (Model?.EventId != null)
         {
             <a href="/Fixtures/Index?eventId=@Model.EventId" class="btn btn-outline-primary btn-sm rounded-pill px-3">
-                <i class="bi bi-diagram-3 me-1"></i> Fixtures
+                <i class="bi bi-diagram-3 me-1"></i> Fixtures &amp; Standings
             </a>
         }
         <a href="/Home/Matches" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
@@ -69,9 +118,9 @@
 </div>
 
 <!-- 3-Step Match Status Pipeline -->
-<div class="ui-card p-3 mb-4 sf-rise">
+<div class="ui-card p-3 mb-3 sf-rise" style="height:auto;">
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 small">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
             <span class="badge rounded-pill @(isScheduled ? "bg-primary" : "bg-success-subtle text-success")">1. Scheduled</span>
             <i class="bi bi-chevron-right text-muted"></i>
             <span class="badge rounded-pill @(isLive ? "bg-danger" : (isCompleted ? "bg-success-subtle text-success" : "bg-light text-muted border"))">2. Live Scoring</span>
@@ -84,8 +133,8 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="matchId" value="@Model?.Id" />
                 <input type="hidden" name="status" value="Live" />
-                <input type="hidden" name="teamAScore" value="@(string.IsNullOrWhiteSpace(Model?.TeamAScore) ? "0" : Model!.TeamAScore)" />
-                <input type="hidden" name="teamBScore" value="@(string.IsNullOrWhiteSpace(Model?.TeamBScore) ? "0" : Model!.TeamBScore)" />
+                <input type="hidden" name="teamAScore" value="@(string.IsNullOrWhiteSpace(Model?.TeamAScore) ? "0/0 (0.0)" : Model!.TeamAScore)" />
+                <input type="hidden" name="teamBScore" value="@(string.IsNullOrWhiteSpace(Model?.TeamBScore) ? "0/0 (0.0)" : Model!.TeamBScore)" />
                 <button type="submit" class="btn btn-danger btn-sm rounded-pill px-3 fw-semibold">
                     <i class="bi bi-broadcast me-1"></i> Start Match (Go Live)
                 </button>
@@ -94,10 +143,10 @@
     </div>
 </div>
 
-<div class="row g-4 sf-rise">
-    <!-- Left Column: Scoreboard + Player Performance + Log Player Stat -->
+<div class="row g-3 sf-rise">
+    <!-- Left Column: Scoreboard + Cricket Squad Scorer + Player Performance -->
     <div class="col-lg-8">
-        <div class="ui-card p-4 mb-4">
+        <div class="ui-card p-4 mb-3" style="height:auto;">
             <div class="d-flex justify-content-between align-items-center text-muted small fw-semibold mb-3">
                 <span>@(Model?.Sport ?? "SPORT") @(!string.IsNullOrWhiteSpace(Model?.Stage) ? $"• {Model.Stage}" : "")</span>
                 <span><i class="bi bi-calendar3 me-1"></i>@(Model?.MatchDate?.ToString("dd MMM yyyy, hh:mm tt") ?? "Date TBD")</span>
@@ -117,6 +166,12 @@
                         <span class="text-muted fs-4 mx-1">-</span>
                         @(string.IsNullOrWhiteSpace(Model?.TeamBScore) ? "0" : Model!.TeamBScore)
                     </div>
+                    @if (isCricket && teamARunsParsed.HasValue && teamARunsParsed.Value > 0 && !isCompleted)
+                    {
+                        <div class="badge bg-warning-subtle text-warning-emphasis rounded-pill mt-2">
+                            Target for @teamBName: @(teamARunsParsed.Value + 1)
+                        </div>
+                    }
                 </div>
                 <div class="col-4">
                     <div class="h4 mb-1">@teamBName</div>
@@ -150,24 +205,259 @@
                     </div>
                     <div class="col-sm-3">
                         <label class="small fw-semibold text-muted mb-1">@teamAName Score</label>
-                        <input type="text" name="teamAScore" class="form-control form-control-sm" value="@Model?.TeamAScore" placeholder="@scorePlaceholder" />
+                        <input type="text" name="teamAScore" id="liveTeamAScore" class="form-control form-control-sm" value="@Model?.TeamAScore" placeholder="@scorePlaceholder" oninput="syncScoresToFinish()" />
                     </div>
                     <div class="col-sm-3">
                         <label class="small fw-semibold text-muted mb-1">@teamBName Score</label>
-                        <input type="text" name="teamBScore" class="form-control form-control-sm" value="@Model?.TeamBScore" placeholder="@scorePlaceholder" />
+                        <input type="text" name="teamBScore" id="liveTeamBScore" class="form-control form-control-sm" value="@Model?.TeamBScore" placeholder="@scorePlaceholder" oninput="syncScoresToFinish()" />
                     </div>
-                    <div class="col-sm-3">
-                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill w-100 fw-semibold">
+                    <div class="col-sm-3 d-grid">
+                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold">
                             Save Live Score
                         </button>
                     </div>
                 </form>
+
+                @if (isCricket && (teamAPlayers.Any() || teamBPlayers.Any()))
+                {
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top small">
+                        <span class="text-muted">1st Innings finished (20 overs)? Switch below to score <strong>@teamBName</strong>'s chase.</span>
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="switchToSecondInnings()">
+                            <i class="bi bi-arrow-repeat me-1"></i> Start / Score 2nd Innings (@teamBName)
+                        </button>
+                    </div>
+                }
             }
         </div>
 
+        @if (canManage && isCricket && (teamAPlayers.Any() || teamBPlayers.Any()))
+        {
+            <div class="ui-card p-4 mb-3" style="height:auto;">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 mb-0">Live Cricket Squad Scorecard</h2>
+                        <div class="small text-muted">Enter runs, boundaries, <strong>Out / Not Out</strong> dismissal details for the batting side &amp; wickets for the bowling side.</div>
+                    </div>
+                    <ul class="nav nav-pills nav-pills-sm" id="inningsTabs" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link rounded-pill @(teamBStarted ? "" : "active")" id="tab-inn1" data-bs-toggle="pill" data-bs-target="#pane-inn1" type="button">
+                                1st Inn: @teamAName
+                            </button>
+                        </li>
+                        <li class="nav-item ms-1">
+                            <button class="nav-link rounded-pill @(teamBStarted ? "active" : "")" id="tab-inn2" data-bs-toggle="pill" data-bs-target="#pane-inn2" type="button">
+                                2nd Inn: @teamBName
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <datalist id="howOutPresets">
+                    <option value="Bowled"></option>
+                    <option value="Caught"></option>
+                    <option value="LBW"></option>
+                    <option value="Run Out"></option>
+                    <option value="Stumped"></option>
+                    <option value="Not Out"></option>
+                </datalist>
+
+                <div class="tab-content">
+                    <!-- INNINGS 1: Team A Batting, Team B Bowling -->
+                    <div class="tab-pane fade @(teamBStarted ? "" : "show active")" id="pane-inn1">
+                        <form method="post" action="/Home/SaveCricketSquadStats">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="matchId" value="@Model?.Id" />
+                            <input type="hidden" name="battingTeam" value="@teamAName" />
+                            <input type="hidden" name="bowlingTeam" value="@teamBName" />
+
+                            <div class="row g-2 align-items-center mb-3 p-3 rounded-3" style="background:rgba(0,0,0,.03);">
+                                <div class="col-sm-6">
+                                    <div class="fw-bold">@teamAName Batting Total</div>
+                                    <div class="small text-muted">Format: Runs/Wickets (Overs), e.g. 155/4 (20)</div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <input type="text" name="battingScore" class="form-control fw-bold" value="@Model?.TeamAScore" placeholder="e.g. 155/4 (20.0)" />
+                                </div>
+                            </div>
+
+                            <h6 class="fw-bold small text-uppercase text-muted mb-2">@teamAName — Batsmen (@teamAPlayers.Count)</h6>
+                            <div class="table-responsive mb-4">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Player</th>
+                                            <th style="width:78px;">Runs</th>
+                                            <th style="width:65px;">4s</th>
+                                            <th style="width:65px;">6s</th>
+                                            <th style="width:110px;">Status</th>
+                                            <th>How Out (Bowler / Fielder)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var pl in teamAPlayers)
+                                        {
+                                            var isOutNow = IsPlayerOut(pl.PlayerId);
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-semibold small">@pl.FullName @(capAId == pl.PlayerId ? "(C)" : "")</div>
+                                                    <div class="text-muted" style="font-size:0.72rem;">@(pl.Role ?? "Player")</div>
+                                                    <input type="hidden" name="batPlayerIds" value="@pl.PlayerId" />
+                                                </td>
+                                                <td><input type="number" min="0" name="batRuns" value="@StatVal(pl.PlayerId, "Runs")" class="form-control form-control-sm fw-bold" /></td>
+                                                <td><input type="number" min="0" name="batFours" value="@StatVal(pl.PlayerId, "Fours")" class="form-control form-control-sm" /></td>
+                                                <td><input type="number" min="0" name="batSixes" value="@StatVal(pl.PlayerId, "Sixes")" class="form-control form-control-sm" /></td>
+                                                <td>
+                                                    <select name="batOutStatus" class="form-select form-select-sm @(isOutNow ? "text-danger fw-semibold" : "text-success fw-semibold")">
+                                                        <option value="Not Out" selected="@(!isOutNow)">Not Out</option>
+                                                        <option value="Out" selected="@isOutNow">Out</option>
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="text" name="batHowOut" list="howOutPresets" value="@DismissalText(pl.PlayerId)" class="form-control form-control-sm" placeholder="e.g. c Niraj b Smit" />
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <h6 class="fw-bold small text-uppercase text-muted mb-2">@teamBName — Bowlers (@teamBPlayers.Count)</h6>
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Bowler</th>
+                                            <th style="width:95px;">Wickets</th>
+                                            <th>Overs / Economy Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var pl in teamBPlayers)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-semibold small">@pl.FullName @(capBId == pl.PlayerId ? "(C)" : "")</div>
+                                                    <div class="text-muted" style="font-size:0.72rem;">@(pl.Role ?? "Player")</div>
+                                                    <input type="hidden" name="bowlPlayerIds" value="@pl.PlayerId" />
+                                                </td>
+                                                <td><input type="number" min="0" name="bowlWickets" value="@StatVal(pl.PlayerId, "Wickets")" class="form-control form-control-sm fw-bold" /></td>
+                                                <td><input type="text" name="bowlNotes" value="@BowlNotesText(pl.PlayerId)" class="form-control form-control-sm" placeholder="e.g. 4 ov • 24 runs" /></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                                <i class="bi bi-save me-1"></i> Save 1st Innings Scorecard
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- INNINGS 2: Team B Batting, Team A Bowling -->
+                    <div class="tab-pane fade @(teamBStarted ? "show active" : "")" id="pane-inn2">
+                        <form method="post" action="/Home/SaveCricketSquadStats">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="matchId" value="@Model?.Id" />
+                            <input type="hidden" name="battingTeam" value="@teamBName" />
+                            <input type="hidden" name="bowlingTeam" value="@teamAName" />
+
+                            <div class="row g-2 align-items-center mb-3 p-3 rounded-3" style="background:rgba(0,0,0,.03);">
+                                <div class="col-sm-6">
+                                    <div class="fw-bold">
+                                        @teamBName Batting Total (2nd Innings)
+                                        @if (teamARunsParsed.HasValue && teamARunsParsed.Value > 0)
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill ms-1">Target: @(teamARunsParsed.Value + 1)</span>
+                                        }
+                                    </div>
+                                    <div class="small text-muted">Enter chasing score, e.g. 158/6 (19.3)</div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <input type="text" name="battingScore" id="inn2ScoreInput" class="form-control fw-bold" value="@Model?.TeamBScore" placeholder="e.g. 158/6 (19.3)" />
+                                </div>
+                            </div>
+
+                            <h6 class="fw-bold small text-uppercase text-muted mb-2">@teamBName — Batsmen (@teamBPlayers.Count)</h6>
+                            <div class="table-responsive mb-4">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Player</th>
+                                            <th style="width:78px;">Runs</th>
+                                            <th style="width:65px;">4s</th>
+                                            <th style="width:65px;">6s</th>
+                                            <th style="width:110px;">Status</th>
+                                            <th>How Out (Bowler / Fielder)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var pl in teamBPlayers)
+                                        {
+                                            var isOutNow = IsPlayerOut(pl.PlayerId);
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-semibold small">@pl.FullName @(capBId == pl.PlayerId ? "(C)" : "")</div>
+                                                    <div class="text-muted" style="font-size:0.72rem;">@(pl.Role ?? "Player")</div>
+                                                    <input type="hidden" name="batPlayerIds" value="@pl.PlayerId" />
+                                                </td>
+                                                <td><input type="number" min="0" name="batRuns" value="@StatVal(pl.PlayerId, "Runs")" class="form-control form-control-sm fw-bold" /></td>
+                                                <td><input type="number" min="0" name="batFours" value="@StatVal(pl.PlayerId, "Fours")" class="form-control form-control-sm" /></td>
+                                                <td><input type="number" min="0" name="batSixes" value="@StatVal(pl.PlayerId, "Sixes")" class="form-control form-control-sm" /></td>
+                                                <td>
+                                                    <select name="batOutStatus" class="form-select form-select-sm @(isOutNow ? "text-danger fw-semibold" : "text-success fw-semibold")">
+                                                        <option value="Not Out" selected="@(!isOutNow)">Not Out</option>
+                                                        <option value="Out" selected="@isOutNow">Out</option>
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="text" name="batHowOut" list="howOutPresets" value="@DismissalText(pl.PlayerId)" class="form-control form-control-sm" placeholder="e.g. b Demo Player" />
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <h6 class="fw-bold small text-uppercase text-muted mb-2">@teamAName — Bowlers (@teamAPlayers.Count)</h6>
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Bowler</th>
+                                            <th style="width:95px;">Wickets</th>
+                                            <th>Overs / Economy Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var pl in teamAPlayers)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-semibold small">@pl.FullName @(capAId == pl.PlayerId ? "(C)" : "")</div>
+                                                    <div class="text-muted" style="font-size:0.72rem;">@(pl.Role ?? "Player")</div>
+                                                    <input type="hidden" name="bowlPlayerIds" value="@pl.PlayerId" />
+                                                </td>
+                                                <td><input type="number" min="0" name="bowlWickets" value="@StatVal(pl.PlayerId, "Wickets")" class="form-control form-control-sm fw-bold" /></td>
+                                                <td><input type="text" name="bowlNotes" value="@BowlNotesText(pl.PlayerId)" class="form-control form-control-sm" placeholder="e.g. 4 ov • 26 runs" /></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                                <i class="bi bi-save me-1"></i> Save 2nd Innings Scorecard
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+
         @if (topPerformers.Any())
         {
-            <div class="row g-2 mb-4">
+            <div class="row g-2 mb-3">
                 @for (var idx = 0; idx < topPerformers.Count; idx++)
                 {
                     var tp = topPerformers[idx];
@@ -189,13 +479,13 @@
         }
 
         <!-- Player Performance Scorecard -->
-        <div class="ui-card p-0 overflow-hidden mb-4">
+        <div class="ui-card p-0 overflow-hidden mb-3" style="height:auto;">
             <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
                 <div>
                     <h2 class="h5 mb-0">Match Player Scorecard</h2>
-                    <div class="small text-muted">Individual contributions synced to player career statistics.</div>
+                    <div class="small text-muted">Individual contributions &amp; dismissal statuses synced to player career statistics.</div>
                 </div>
-                <span class="badge bg-primary-subtle text-primary rounded-pill">@stats.Count entries</span>
+                <span class="badge bg-primary-subtle text-primary rounded-pill">@displayStats.Count entries</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -205,7 +495,7 @@
                             <th>Team</th>
                             <th>Metric</th>
                             <th>Value</th>
-                            <th>Notes</th>
+                            <th>Status / Notes</th>
                             @if (canManage)
                             {
                                 <th class="text-end pe-4">Action</th>
@@ -213,7 +503,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @if (!stats.Any())
+                        @if (!displayStats.Any())
                         {
                             <tr>
                                 <td colspan="@(canManage ? 6 : 5)" class="text-center text-muted py-4">
@@ -223,9 +513,11 @@
                         }
                         else
                         {
-                            foreach (var st in stats)
+                            foreach (var st in displayStats)
                             {
                                 var pName = playerNames.TryGetValue(st.PlayerId, out var pn) ? pn : $"Player #{st.PlayerId}";
+                                var outFlag = st.StatName == "Runs" && IsPlayerOut(st.PlayerId);
+                                var dText = outFlag ? DismissalText(st.PlayerId) : "";
                                 <tr>
                                     <td class="ps-4 fw-semibold">
                                         <a href="/Player/ViewProfile/@st.PlayerId" class="text-decoration-none">@pName</a>
@@ -233,7 +525,22 @@
                                     <td><span class="badge bg-light text-dark border rounded-pill">@(string.IsNullOrWhiteSpace(st.TeamName) ? "—" : st.TeamName)</span></td>
                                     <td><span class="badge bg-primary-subtle text-primary rounded-pill">@st.StatName</span></td>
                                     <td class="fw-bold">@st.StatValue</td>
-                                    <td class="small text-muted">@(string.IsNullOrWhiteSpace(st.Notes) ? "—" : st.Notes)</td>
+                                    <td class="small">
+                                        @if (outFlag)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill me-1">OUT</span>
+                                            <span class="text-muted">@(string.IsNullOrWhiteSpace(dText) ? st.Notes : dText)</span>
+                                        }
+                                        else if (st.StatName == "Runs")
+                                        {
+                                            <span class="badge bg-success-subtle text-success rounded-pill me-1">NOT OUT</span>
+                                            <span class="text-muted">@st.Notes</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">@(string.IsNullOrWhiteSpace(st.Notes) ? "—" : st.Notes)</span>
+                                        }
+                                    </td>
                                     @if (canManage)
                                     {
                                         <td class="text-end pe-4">
@@ -258,9 +565,9 @@
 
         @if (canManage)
         {
-            <div class="ui-card p-4">
-                <h2 class="h5 mb-1">Log Player Contribution</h2>
-                <p class="small text-muted mb-3">Select a player (team auto-fills when registered) and pick a @(Model?.Sport ?? "sport") stat metric.</p>
+            <div class="ui-card p-4" style="height:auto;">
+                <h2 class="h5 mb-1">Log Single Stat / Extra Metric</h2>
+                <p class="small text-muted mb-3">Quickly add a single stat (e.g., Catches, Goals, Points, or custom player contribution).</p>
                 <form method="post" action="/Home/AddMatchPlayerStat">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="matchId" value="@Model?.Id" />
@@ -298,7 +605,7 @@
                             <input type="number" name="statValue" class="form-control fw-bold" min="0" required />
                         </div>
                         <div class="col-md-9">
-                            <input type="text" name="notes" class="form-control" placeholder="Notes (e.g., Player of the Match, 22 balls, Hat-trick)" />
+                            <input type="text" name="notes" class="form-control" placeholder="Notes (e.g., Player of the Match, 22 balls, Catch at deep mid-wicket)" />
                         </div>
                         <div class="col-md-3">
                             <button type="submit" class="btn btn-primary rounded-pill w-100 fw-semibold">
@@ -315,7 +622,7 @@
     <div class="col-lg-4">
         @if (canManage)
         {
-            <div class="ui-card p-4">
+            <div class="ui-card p-4 position-sticky" style="height:auto; top: 84px;">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <h2 class="h5 mb-0">@(isCompleted ? "Edit Final Result" : "Finish Match & Publish")</h2>
                     <span class="badge bg-success-subtle text-success rounded-pill">@(Model?.Sport ?? "Sport")</span>
@@ -329,17 +636,17 @@
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small fw-semibold">@teamAName Score</label>
-                            <input type="text" name="teamAScore" class="form-control fw-bold" value="@Model?.TeamAScore" placeholder="@scorePlaceholder" required />
+                            <input type="text" name="teamAScore" id="finishTeamAScore" class="form-control fw-bold" value="@Model?.TeamAScore" placeholder="@scorePlaceholder" required />
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold">@teamBName Score</label>
-                            <input type="text" name="teamBScore" class="form-control fw-bold" value="@Model?.TeamBScore" placeholder="@scorePlaceholder" required />
+                            <input type="text" name="teamBScore" id="finishTeamBScore" class="form-control fw-bold" value="@Model?.TeamBScore" placeholder="@scorePlaceholder" required />
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Winner / Outcome</label>
-                        <select name="winner" class="form-select fw-semibold" required>
+                        <select name="winner" id="finishWinnerSel" class="form-select fw-semibold" required>
                             @if (!string.IsNullOrWhiteSpace(Model?.TeamA))
                             {
                                 <option value="@Model.TeamA" selected="@(Model.Winner == Model.TeamA)">@Model.TeamA Wins</option>
@@ -354,7 +661,7 @@
 
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Result Summary</label>
-                        <textarea name="resultDescription" class="form-control" rows="3" placeholder="e.g., Won by 14 runs • Strong bowling in death overs" required>@Model?.ResultDescription</textarea>
+                        <textarea name="resultDescription" id="finishDescInput" class="form-control" rows="3" placeholder="e.g., Won by 14 runs • Strong bowling in death overs" required>@Model?.ResultDescription</textarea>
                     </div>
 
                     <button type="submit" class="btn btn-primary rounded-pill w-100 fw-semibold">
@@ -368,7 +675,7 @@
         }
         else
         {
-            <div class="ui-card p-4">
+            <div class="ui-card p-4 position-sticky" style="height:auto; top: 84px;">
                 <h2 class="h5 mb-2">Match Summary</h2>
                 @if (isCompleted)
                 {
@@ -399,6 +706,42 @@
             if (pid && playerTeams[pid]) {
                 inp.value = playerTeams[pid];
             }
+        }
+        function syncScoresToFinish() {
+            var la = document.getElementById('liveTeamAScore');
+            var lb = document.getElementById('liveTeamBScore');
+            var fa = document.getElementById('finishTeamAScore');
+            var fb = document.getElementById('finishTeamBScore');
+            if (la && fa) fa.value = la.value;
+            if (lb && fb) fb.value = lb.value;
+            autoPickWinner();
+        }
+        function autoPickWinner() {
+            var fa = document.getElementById('finishTeamAScore');
+            var fb = document.getElementById('finishTeamBScore');
+            var sel = document.getElementById('finishWinnerSel');
+            if (!fa || !fb || !sel) return;
+            var aMatch = (fa.value || '').match(/^\s*(\d+)/);
+            var bMatch = (fb.value || '').match(/^\s*(\d+)/);
+            if (!aMatch || !bMatch) return;
+            var aScore = parseInt(aMatch[1], 10);
+            var bScore = parseInt(bMatch[1], 10);
+            if (aScore > bScore && sel.options.length > 0) sel.selectedIndex = 0;
+            else if (bScore > aScore && sel.options.length > 1) sel.selectedIndex = 1;
+        }
+        function switchToSecondInnings() {
+            var tab2 = document.getElementById('tab-inn2');
+            if (tab2) {
+                new bootstrap.Tab(tab2).show();
+            }
+            var lb = document.getElementById('liveTeamBScore');
+            var inn2 = document.getElementById('inn2ScoreInput');
+            if (lb && (lb.value === '0/0 (0.0)' || lb.value === '0')) lb.value = '';
+            if (inn2 && (inn2.value === '0/0 (0.0)' || inn2.value === '0')) inn2.value = '';
+            setTimeout(function () {
+                if (inn2) inn2.focus();
+                else if (lb) lb.focus();
+            }, 150);
         }
     </script>
     @if (isLive && !canManage)

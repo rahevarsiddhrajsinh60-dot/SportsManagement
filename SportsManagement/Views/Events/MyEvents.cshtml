@@ -1,4 +1,4 @@
-﻿@model IEnumerable<SportsManagement.Models.Event>
+@model IEnumerable<SportsManagement.Models.Event>
 @{
     ViewData["Title"] = "My Events";
     var regCounts = ViewBag.RegCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
@@ -62,7 +62,7 @@
                                     <td><span class="badge bg-@badge">@e.Status</span></td>
                                     <td class="text-end text-nowrap">
                                         <a class="btn btn-sm btn-outline-primary" href="/Events/Details/@e.Id"><i class="bi bi-eye"></i> View</a>
-                                        @if (e.Status == "Pending" || e.Status == "Rejected")
+                                        @if (e.Status != "Completed" && e.Status != "Cancelled")
                                         {
                                             <a class="btn btn-sm btn-outline-secondary" href="/Events/Edit/@e.Id"><i class="bi bi-pencil"></i> Edit</a>
                                         }

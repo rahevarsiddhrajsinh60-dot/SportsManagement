@@ -11,8 +11,7 @@
     bool isTeam = Model.ParticipationType == "Team";
     var booking = ViewBag.Booking as SportsManagement.Models.VenueBooking;
     var venueObj = ViewBag.VenueObj as SportsManagement.Models.Venue;
-    string mapQ = Uri.EscapeDataString(venueObj != null ? $"{venueObj.Name} {venueObj.Address} {venueObj.City}" : Model.Venue);
-    string mapLink = !string.IsNullOrWhiteSpace(venueObj?.MapLink) ? venueObj!.MapLink! : $"https://www.google.com/maps/search/?api=1&query={mapQ}";
+    string mapLink = SportsManagement.Services.MapHelper.BuildDirectionsLink(venueObj, Model.Venue);
 }
     <div class="container py-4" style="max-width:1100px">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -27,7 +26,7 @@
                 {
                     <a class="btn btn-outline-primary" href="/Events/Teams?eventId=@Model.Id"><i class="bi bi-people-fill"></i> Participating Teams</a>
                 }
-                @if (Model.Status == "Pending" || Model.Status == "Rejected")
+                @if (Model.Status != "Completed" && Model.Status != "Cancelled")
                 {
                     <a class="btn btn-outline-secondary" href="/Events/Edit/@Model.Id"><i class="bi bi-pencil"></i> Edit</a>
                 }
@@ -70,7 +69,7 @@
                     <div class="col-md-3"><b>Type:</b> @Model.ParticipationType@(isTeam ? $" ({Model.MinTeamSize}-{Model.MaxTeamSize} players)" : "")</div>
                     <div class="col-md-3"><b>Format:</b> @(Model.Format == "Single" || string.IsNullOrEmpty(Model.Format) ? "Single match" : Model.Format)</div>
                     <div class="col-md-3"><b>Contact:</b> @(string.IsNullOrWhiteSpace(Model.ContactPhone) ? "-" : Model.ContactPhone)</div>
-                    <div class="col-md-6"><b>Venue:</b> @Model.Venue <a href="@mapLink" target="_blank" rel="noopener" class="ms-1"><i class="bi bi-sign-turn-right-fill"></i> Directions</a></div>
+                    <div class="col-md-6"><b>Venue:</b> <a href="@mapLink" target="_blank" rel="noopener noreferrer" class="text-decoration-none">@Model.Venue <i class="bi bi-box-arrow-up-right small ms-1"></i></a></div>
                     <div class="col-md-6"><b>When:</b> @Model.EventDate.ToString("dd MMM yyyy, hh:mm tt") to @((Model.EndDate ?? Model.EventDate.AddHours(2)).ToString("hh:mm tt"))</div>
                     <div class="col-md-6"><b>Registration deadline:</b> @Model.RegistrationDeadline.ToString("dd MMM yyyy, hh:mm tt")</div>
                     <div class="col-md-6">

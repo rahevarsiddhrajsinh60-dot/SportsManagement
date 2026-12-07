@@ -144,7 +144,7 @@
                     </div>
                     <input type="text" id="regOtp" inputmode="numeric" maxlength="6"
                            class="form-control mb-3 text-center" style="letter-spacing: 10px; font-size: 22px;" />
-                    <button type="button" class="btn btn-primary w-100 py-2" onclick="registerVerify()">Verify &amp; create account</button>
+                    <button type="button" id="btnRegVerify" class="btn btn-primary w-100 py-2" onclick="registerVerify()">Verify &amp; create account</button>
                     <div class="text-center mt-3 small" style="color:var(--muted)">
                         <span id="regResendInfo"></span>
                         <a href="#" id="regResendLink" style="display: none;" onclick="registerSendOtp(); return false;">Resend OTP</a>
@@ -171,7 +171,7 @@
                     <label class="form-label mt-3">Enter 6-digit OTP</label>
                     <input type="text" id="amOtp" inputmode="numeric" maxlength="6"
                            class="form-control mb-3 text-center" style="letter-spacing: 10px; font-size: 22px;" />
-                    <button type="button" class="btn btn-primary w-100 py-2" onclick="addMobileVerify()">Verify &amp; sign in</button>
+                    <button type="button" id="btnAmVerify" class="btn btn-primary w-100 py-2" onclick="addMobileVerify()">Verify &amp; sign in</button>
                 </div>
                 <div id="amMsg" class="small fw-bold mt-3 text-center"></div>
                 <div class="text-center mt-3 small"><a href="#" onclick="showAuthTab('login'); return false;">Back to sign in</a></div>
@@ -293,15 +293,18 @@
 
             async function registerVerify() {
                 const otp = document.getElementById('regOtp').value.trim();
+                const btn = document.getElementById('btnRegVerify');
+                if (btn) btn.disabled = true;
                 try {
                     const res = await postForm('/Home/RegisterVerify', {
                         mobile: document.getElementById('regMobile').value.trim(), otp
                     });
-                    if (res.success) window.location.href = res.redirectUrl;
-                    else setRegMsg(res.message, false);
+                    if (res.success) { window.location.href = res.redirectUrl; return; }
+                    setRegMsg(res.message, false);
                 } catch (e) {
                     setRegMsg(e.message, false);
                 }
+                if (btn) btn.disabled = false;
             }
 
             // ---------------- ADD MOBILE (purane players) ----------------
@@ -331,13 +334,16 @@
             async function addMobileVerify() {
                 const mobile = document.getElementById('amMobile').value.trim();
                 const otp = document.getElementById('amOtp').value.trim();
+                const btn = document.getElementById('btnAmVerify');
+                if (btn) btn.disabled = true;
                 try {
                     const res = await postForm('/Home/AddMobileVerify', { mobile, otp });
-                    if (res.success) window.location.href = res.redirectUrl;
-                    else setAmMsg(res.message, false);
+                    if (res.success) { window.location.href = res.redirectUrl; return; }
+                    setAmMsg(res.message, false);
                 } catch (e) {
                     setAmMsg(e.message, false);
                 }
+                if (btn) btn.disabled = false;
             }
 
             // Server ne bola mobile chahiye -> seedha wahi panel kholo

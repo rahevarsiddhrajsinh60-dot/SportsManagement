@@ -50,7 +50,7 @@
             var m = document.querySelector('meta[name="theme-color"]');
             if (m) m.setAttribute('content', look === 'volt' ? '#f1efe8' : '#fff3ee');
             window.__sfCssBase = '@Url.Content("~/css/")';
-            window.__sfCssVer = '6';
+            window.__sfCssVer = '7';
             document.write('<link id="spLook" rel="stylesheet" href="' + window.__sfCssBase + 'sportify-' + look + '.css?v=' + window.__sfCssVer + '">');
         })();
     </script>
@@ -149,6 +149,8 @@
                     <a class="sf-link @Active("events", "create")" href="/Events/Create"><i class="bi bi-plus-circle-fill"></i> Create event</a>
                     <a class="sf-link @(Active("events", "myevents") + Active("events", "details") + Active("events", "edit"))" href="/Events/MyEvents"><i class="bi bi-calendar-event-fill"></i> My events</a>
                     <a class="sf-link @Active("events", "teams")" href="/Events/Teams"><i class="bi bi-people-fill"></i> Participating teams</a>
+                    <a class="sf-link @(Active("home", "matches") + Active("home", "matchdetails"))" href="/Home/Matches"><i class="bi bi-calendar2-week-fill"></i> Matches</a>
+                    <a class="sf-link @Active("home", "results")" href="/Home/Results"><i class="bi bi-clipboard2-data-fill"></i> Results</a>
                     <a class="sf-link @ActiveCtrl("venues")" href="/Venues"><i class="bi bi-geo-alt-fill"></i> Venues</a>
                     <a class="sf-link @ActiveCtrl("fixtures")" href="/Fixtures/Index"><i class="bi bi-diagram-3-fill"></i> Fixtures &amp; standings</a>
                     <a class="sf-link @ActiveCtrl("tickets")" href="/Tickets/Verify"><i class="bi bi-qr-code-scan"></i> Verify tickets</a>

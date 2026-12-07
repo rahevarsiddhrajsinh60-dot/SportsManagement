@@ -20,8 +20,8 @@
         <span asp-validation-for="Sport" class="text-danger small"></span>
     </div>
 
-    <div class="col-md-5">
-        <label class="form-label">Venue</label>
+    <div class="col-md-5" id="venueSelBox">
+        <label class="form-label">Venue <span class="text-danger">*</span></label>
         <select asp-for="VenueId" class="form-select" id="venueSel" onchange="toggleVenue()">
             <option value="">Other (type the venue below)</option>
             @foreach (var v in venues) { <option value="@v.Id">@v.Name, @v.Address</option> }
@@ -30,25 +30,28 @@
         <div class="small mt-1" style="color:var(--muted)">Not listed? <a href="/Venues" target="_blank">Add a venue</a> and refresh this page.</div>
     </div>
     <div class="col-md-7" id="venueTextBox">
-        <label class="form-label">Venue name &amp; address</label>
+        <label class="form-label">Venue name &amp; address <span class="text-danger">*</span></label>
         <input asp-for="Venue" class="form-control" placeholder="Riverfront Sports Arena, Ahmedabad" />
         <span asp-validation-for="Venue" class="text-danger small"></span>
     </div>
+    <div class="w-100 m-0"></div>
 
     <div class="col-md-4">
+        <label class="form-label" for="EventDate">Start Date <span class="text-danger">*</span></label>
         <input type="date" id="EventDate" name="EventDate"
-               value="@Model.EventDate.ToString("yyyy-MM-dd")" class="form-control" />
-
+               value="@Model.EventDate.ToString("yyyy-MM-dd")" class="form-control" required />
         <span asp-validation-for="EventDate" class="text-danger small"></span>
     </div>
     <div class="col-md-4">
+        <label class="form-label" for="EndDate">End Date <span class="text-muted fw-normal">(optional)</span></label>
         <input type="date" id="EndDate" name="EndDate"
                value="@(Model.EndDate?.ToString("yyyy-MM-dd"))" class="form-control" />
         <span asp-validation-for="EndDate" class="text-danger small"></span>
     </div>
     <div class="col-md-4">
+        <label class="form-label" for="RegistrationDeadline">Form Fill Last Date <span class="text-danger">*</span></label>
         <input type="date" id="RegistrationDeadline" name="RegistrationDeadline"
-               value="@Model.RegistrationDeadline.ToString("yyyy-MM-dd")" class="form-control" />
+               value="@Model.RegistrationDeadline.ToString("yyyy-MM-dd")" class="form-control" required />
         <span asp-validation-for="RegistrationDeadline" class="text-danger small"></span>
     </div>
 
@@ -130,7 +133,14 @@
         document.getElementById('maxLabel').innerText = isTeam ? 'Max teams' : 'Max players';
     }
     function toggleVenue() {
-        document.getElementById('venueTextBox').style.display = document.getElementById('venueSel').value ? 'none' : '';
+        var hasVenue = !!document.getElementById('venueSel').value;
+        var selBox = document.getElementById('venueSelBox');
+        var txtBox = document.getElementById('venueTextBox');
+        if (txtBox) txtBox.style.display = hasVenue ? 'none' : '';
+        if (selBox) {
+            selBox.classList.toggle('col-md-12', hasVenue);
+            selBox.classList.toggle('col-md-5', !hasVenue);
+        }
     }
     function togglePrivate() {
         document.getElementById('codeBox').style.display = document.getElementById('privSw').checked ? '' : 'none';

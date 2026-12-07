@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using SportsManagement.Models;
+using SportsManagement.Services;
 
 namespace SportsManagement.Controllers
 {
@@ -33,9 +34,14 @@ namespace SportsManagement.Controllers
             if (!CanUse()) return RedirectToAction("Login", "Home");
 
             ModelState.Remove("AddedByEmail");
-            if (!string.IsNullOrWhiteSpace(form.MapLink) &&
-                !(form.MapLink.StartsWith("http://") || form.MapLink.StartsWith("https://")))
-                ModelState.AddModelError("MapLink", "Map link must start with http:// or https://");
+            if (!string.IsNullOrWhiteSpace(form.MapLink))
+            {
+                var normalized = MapHelper.NormalizeExternalUrl(form.MapLink);
+                if (string.IsNullOrEmpty(normalized))
+                    ModelState.AddModelError("MapLink", "Map link must be a valid URL starting with http:// or https://");
+                else
+                    form.MapLink = normalized;
+            }
 
             if (!ModelState.IsValid)
             {

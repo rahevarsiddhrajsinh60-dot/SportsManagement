@@ -106,8 +106,10 @@ namespace SportsManagement.Controllers
                 ev.InviteCode = null;
             }
 
-            if (ev.EventDate <= DateTime.Today)
+            if (ev.Id == 0 && ev.EventDate <= DateTime.Today)
                 ModelState.AddModelError("EventDate", "Event date must be after today.");
+            else if (ev.Id > 0 && ev.EventDate < DateTime.Today)
+                ModelState.AddModelError("EventDate", "Event date cannot be in the past.");
 
             if (ev.RegistrationDeadline >= ev.EventDate)
                 ModelState.AddModelError("RegistrationDeadline", "Deadline must be before the event date.");
@@ -219,8 +221,8 @@ namespace SportsManagement.Controllers
         }
 
         // =========================================================
-        // EDIT (sirf Pending ya Rejected event, jab tak koi registration na ho)
-        // Rejected event edit karke dobara Pending ho jata hai (resubmit)
+        // EDIT (Pending, Rejected ya Approved event edit karne ki suvidha)
+        // Completed / Cancelled event edit nahi ho sakte.
         // =========================================================
         [HttpGet]
         public IActionResult Edit(int id)
@@ -230,9 +232,9 @@ namespace SportsManagement.Controllers
             var ev = GetMyEvent(id);
             if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("MyEvents"); }
 
-            if (ev.Status != "Pending" && ev.Status != "Rejected")
+            if (ev.Status == "Completed" || ev.Status == "Cancelled")
             {
-                TempData["Error"] = "Only Pending or Rejected events can be edited.";
+                TempData["Error"] = "Completed or Cancelled events cannot be edited.";
                 return RedirectToAction("Details", new { id });
             }
             LoadVenues();
@@ -248,9 +250,9 @@ namespace SportsManagement.Controllers
             var ev = GetMyEvent(id);
             if (ev == null) { TempData["Error"] = "Event not found."; return RedirectToAction("MyEvents"); }
 
-            if (ev.Status != "Pending" && ev.Status != "Rejected")
+            if (ev.Status == "Completed" || ev.Status == "Cancelled")
             {
-                TempData["Error"] = "Only Pending or Rejected events can be edited.";
+                TempData["Error"] = "Completed or Cancelled events cannot be edited.";
                 return RedirectToAction("Details", new { id });
             }
 
@@ -259,6 +261,8 @@ namespace SportsManagement.Controllers
             if (!ModelState.IsValid) { form.Id = id; form.Status = ev.Status; LoadVenues(); return View(form); }
 
             bool wasRejected = ev.Status == "Rejected";
+            bool wasApproved = ev.Status == "Approved";
+            bool scheduleChanged = ev.EventDate != form.EventDate || ev.Venue != form.Venue;
 
             ev.Title = form.Title;
             ev.Sport = form.Sport;
@@ -279,7 +283,7 @@ namespace SportsManagement.Controllers
             ev.MinTeamSize = form.MinTeamSize;
             ev.MaxTeamSize = form.MaxTeamSize;
             ev.Description = form.Description;
-            ev.Status = "Pending";          // edit ke baad admin dobara approve karega
+            ev.Status = wasRejected ? "Pending" : ev.Status;
 
             await _context.SaveChangesAsync();
             await SyncBookingAsync(ev);
@@ -293,9 +297,22 @@ namespace SportsManagement.Controllers
                 }
                 catch { }
             }
+            else if (wasApproved && scheduleChanged)
+            {
+                try
+                {
+                    foreach (var em in GetEventPlayerEmails(id))
+                        await _notify.NotifyAsync(em, "Event Updated",
+                            $"\"{ev.Title}\" details updated: {ev.EventDate:dd MMM yyyy} at {ev.Venue}.",
+                            $"/PlayerEvents/Details/{ev.Id}", "EventUpdated");
+                }
+                catch { }
+            }
 
-            TempData["Success"] = "Event updated and sent for approval.";
-            return RedirectToAction("MyEvents");
+            TempData["Success"] = wasRejected
+                ? "Event updated and sent for approval."
+                : "Event updated successfully.";
+            return RedirectToAction("Details", new { id = ev.Id });
         }
 
         // =========================================================

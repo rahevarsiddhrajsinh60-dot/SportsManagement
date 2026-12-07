@@ -1,4 +1,4 @@
-﻿@model IEnumerable<SportsManagement.Models.Venue>
+@model IEnumerable<SportsManagement.Models.Venue>
 @{
     ViewData["Title"] = "Venues";
     var usage = ViewBag.Usage as Dictionary<int, int> ?? new Dictionary<int, int>();
@@ -26,30 +26,38 @@ else
         @foreach (var v in Model)
         {
             string q = Uri.EscapeDataString($"{v.Name} {v.Address} {v.City}");
-            string link = !string.IsNullOrWhiteSpace(v.MapLink) ? v.MapLink : $"https://www.google.com/maps/search/?api=1&query={q}";
+            string link = SportsManagement.Services.MapHelper.BuildDirectionsLink(v, $"{v.Name} {v.Address} {v.City}");
+            string embed = SportsManagement.Services.MapHelper.BuildEmbedUrl(v, $"{v.Name} {v.Address} {v.City}");
             int used = usage.ContainsKey(v.Id) ? usage[v.Id] : 0;
             <div class="col-md-6 col-xl-4" data-search>
                 <div class="card h-100">
-                    <iframe title="Map of @v.Name" loading="lazy" style="width:100%;height:170px;border:0;filter:saturate(.9)" src="https://maps.google.com/maps?q=@q&output=embed"></iframe>
+                    <iframe title="Map of @v.Name" loading="lazy" style="width:100%;height:170px;border:0;filter:saturate(.9)" src="@embed"></iframe>
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-start gap-2">
-                            <h5 class="mb-1">@v.Name</h5>
+                            <h5 class="mb-1">
+                                <a href="@link" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-reset" title="Open posted map link">
+                                    @v.Name <i class="bi bi-box-arrow-up-right small text-primary ms-1"></i>
+                                </a>
+                            </h5>
                             @if (used > 0) { <span class="badge bg-primary">@used active</span> }
                         </div>
-                        <div class="small mb-1" style="color:var(--text-soft)"><i class="bi bi-geo-alt-fill text-primary"></i> @v.Address@(string.IsNullOrWhiteSpace(v.City) ? "" : ", " + v.City)</div>
+                        <div class="small mb-1" style="color:var(--text-soft)">
+                            <a href="@link" target="_blank" rel="noopener noreferrer" class="text-decoration-none" style="color:inherit;">
+                                <i class="bi bi-geo-alt-fill text-primary"></i> @v.Address@(string.IsNullOrWhiteSpace(v.City) ? "" : ", " + v.City)
+                            </a>
+                        </div>
                         @if (v.Capacity != null) { <div class="small" style="color:var(--muted)"><i class="bi bi-people-fill"></i> Capacity @v.Capacity</div> }
-                        <div class="d-flex gap-2 mt-3 flex-wrap">
-                            <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener" href="@link"><i class="bi bi-sign-turn-right-fill"></i> Get directions</a>
-                            @if (isAdmin)
-                            {
+                        @if (isAdmin)
+                        {
+                            <div class="d-flex gap-2 mt-3 flex-wrap">
                                 <button type="button" class="btn btn-outline-secondary btn-sm"
                                         data-id="@v.Id" data-name="@v.Name" data-address="@v.Address" data-city="@v.City" data-map="@v.MapLink" data-cap="@v.Capacity"
                                         onclick="editVenue(this)"><i class="bi bi-pencil"></i> Edit</button>
                                 <form method="post" asp-action="Delete" asp-route-id="@v.Id" onsubmit="return confirm('Delete this venue?');">
                                     <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
                                 </form>
-                            }
-                        </div>
+                            </div>
+                        }
                     </div>
                 </div>
             </div>
